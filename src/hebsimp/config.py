@@ -55,13 +55,31 @@ ANALYZER_BATCH_SIZE = 32
 
 WIKIPEDIA_DATASET = "wikimedia/wikipedia"
 WIKIPEDIA_CONFIG = "20231101.he"
+# Dataset commit hash on the Hub, recorded 2026-11-20. The 20231101 dump is
+# fixed, but the pin also guards against the repository being reorganized.
+WIKIPEDIA_REVISION = "b04c8d1ceb2f5cd4588862100d08de323dccfbaa"
+
+# Abbreviations after which a period does not end a sentence, one per line.
+ABBREVIATIONS_PATH = FIXTURES_DIR / "hebrew_abbreviations.txt"
 
 # --- Step 1: whitelist -------------------------------------------------------
+
+# Part-of-speech tags that mark content words (see docs/GLOSSARY.md). Only
+# these are counted for the whitelist and checked against it.
+CONTENT_WORD_TAGS = frozenset({"NOUN", "VERB", "ADJ", "ADV"})
+
+# Sentences analyzed per saved chunk when building the whitelist (count).
+# After each chunk the analysis is appended to the cache, so an interrupted
+# run loses at most this many sentences of work (about 2 minutes on CPU).
+ANALYSIS_CHUNK_SIZE = 1_000
 
 # Sentences analyzed to count lemma frequencies (count). The plan asks for
 # 200,000 on a GPU and 50,000 on CPU; Step 1 picks one by device.
 WHITELIST_SAMPLE_SENTENCES_GPU = 200_000
 WHITELIST_SAMPLE_SENTENCES_CPU = 50_000
+
+# Seed offset for the Step 1 Wikipedia shuffle (integer, added to RANDOM_SEED).
+WHITELIST_SEED_OFFSET = 0
 
 # Number of most frequent content lemmas that count as "simple" (count).
 # Revisit at the Step 1 report by looking at the words near the cutoff.

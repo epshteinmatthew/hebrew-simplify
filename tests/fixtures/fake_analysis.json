@@ -1,0 +1,568 @@
+{
+ "whitelist": [
+  "ילד",
+  "הלך",
+  "בית",
+  "ספר",
+  "שנה",
+  "גדול"
+ ],
+ "sentences": {
+  "source": {
+   "text": "הילדים הלכו לבית הספר בשנת 1948 עם דני.",
+   "tokens": [
+    {
+     "surface": "הילדים",
+     "lemma": "ילד",
+     "pos": "NOUN",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "הלכו",
+     "lemma": "הלך",
+     "pos": "VERB",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "לבית",
+     "lemma": "בית",
+     "pos": "NOUN",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "הספר",
+     "lemma": "ספר",
+     "pos": "NOUN",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "בשנת",
+     "lemma": "שנה",
+     "pos": "NOUN",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "1948",
+     "lemma": "1948",
+     "pos": "NUM",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "עם",
+     "lemma": "עם",
+     "pos": "ADP",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "דני",
+     "lemma": "דני",
+     "pos": "PROPN",
+     "is_proper_noun": true,
+     "features": {}
+    },
+    {
+     "surface": ".",
+     "lemma": ".",
+     "pos": "PUNCT",
+     "is_proper_noun": false,
+     "features": {}
+    }
+   ]
+  },
+  "good_output": {
+   "text": "הילדים הלכו לבית הספר עם דני בשנת 1948.",
+   "tokens": [
+    {
+     "surface": "הילדים",
+     "lemma": "ילד",
+     "pos": "NOUN",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "הלכו",
+     "lemma": "הלך",
+     "pos": "VERB",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "לבית",
+     "lemma": "בית",
+     "pos": "NOUN",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "הספר",
+     "lemma": "ספר",
+     "pos": "NOUN",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "עם",
+     "lemma": "עם",
+     "pos": "ADP",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "דני",
+     "lemma": "דני",
+     "pos": "PROPN",
+     "is_proper_noun": true,
+     "features": {}
+    },
+    {
+     "surface": "בשנת",
+     "lemma": "שנה",
+     "pos": "NOUN",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "1948",
+     "lemma": "1948",
+     "pos": "NUM",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": ".",
+     "lemma": ".",
+     "pos": "PUNCT",
+     "is_proper_noun": false,
+     "features": {}
+    }
+   ]
+  },
+  "offlist_output": {
+   "text": "התלמידים הלכו לבית הספר בשנת 1948 עם דני.",
+   "tokens": [
+    {
+     "surface": "התלמידים",
+     "lemma": "תלמיד",
+     "pos": "NOUN",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "הלכו",
+     "lemma": "הלך",
+     "pos": "VERB",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "לבית",
+     "lemma": "בית",
+     "pos": "NOUN",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "הספר",
+     "lemma": "ספר",
+     "pos": "NOUN",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "בשנת",
+     "lemma": "שנה",
+     "pos": "NOUN",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "1948",
+     "lemma": "1948",
+     "pos": "NUM",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "עם",
+     "lemma": "עם",
+     "pos": "ADP",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "דני",
+     "lemma": "דני",
+     "pos": "PROPN",
+     "is_proper_noun": true,
+     "features": {}
+    },
+    {
+     "surface": ".",
+     "lemma": ".",
+     "pos": "PUNCT",
+     "is_proper_noun": false,
+     "features": {}
+    }
+   ]
+  },
+  "missing_number_output": {
+   "text": "הילדים הלכו לבית הספר עם דני.",
+   "tokens": [
+    {
+     "surface": "הילדים",
+     "lemma": "ילד",
+     "pos": "NOUN",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "הלכו",
+     "lemma": "הלך",
+     "pos": "VERB",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "לבית",
+     "lemma": "בית",
+     "pos": "NOUN",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "הספר",
+     "lemma": "ספר",
+     "pos": "NOUN",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "עם",
+     "lemma": "עם",
+     "pos": "ADP",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "דני",
+     "lemma": "דני",
+     "pos": "PROPN",
+     "is_proper_noun": true,
+     "features": {}
+    },
+    {
+     "surface": ".",
+     "lemma": ".",
+     "pos": "PUNCT",
+     "is_proper_noun": false,
+     "features": {}
+    }
+   ]
+  },
+  "missing_name_output": {
+   "text": "הילדים הלכו לבית הספר בשנת 1948.",
+   "tokens": [
+    {
+     "surface": "הילדים",
+     "lemma": "ילד",
+     "pos": "NOUN",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "הלכו",
+     "lemma": "הלך",
+     "pos": "VERB",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "לבית",
+     "lemma": "בית",
+     "pos": "NOUN",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "הספר",
+     "lemma": "ספר",
+     "pos": "NOUN",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "בשנת",
+     "lemma": "שנה",
+     "pos": "NOUN",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "1948",
+     "lemma": "1948",
+     "pos": "NUM",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": ".",
+     "lemma": ".",
+     "pos": "PUNCT",
+     "is_proper_noun": false,
+     "features": {}
+    }
+   ]
+  },
+  "name_with_prefix_output": {
+   "text": "הילדים הלכו לבית הספר בשנת 1948 ועם דני.",
+   "tokens": [
+    {
+     "surface": "הילדים",
+     "lemma": "ילד",
+     "pos": "NOUN",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "הלכו",
+     "lemma": "הלך",
+     "pos": "VERB",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "לבית",
+     "lemma": "בית",
+     "pos": "NOUN",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "הספר",
+     "lemma": "ספר",
+     "pos": "NOUN",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "בשנת",
+     "lemma": "שנה",
+     "pos": "NOUN",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "1948",
+     "lemma": "1948",
+     "pos": "NUM",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "ועם",
+     "lemma": "עם",
+     "pos": "ADP",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "דני",
+     "lemma": "דני",
+     "pos": "NOUN",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": ".",
+     "lemma": ".",
+     "pos": "PUNCT",
+     "is_proper_noun": false,
+     "features": {}
+    }
+   ]
+  },
+  "blank_lemma_output": {
+   "text": "הילדים יצאו לבית הספר בשנת 1948 עם דני.",
+   "tokens": [
+    {
+     "surface": "הילדים",
+     "lemma": "ילד",
+     "pos": "NOUN",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "יצאו",
+     "lemma": null,
+     "pos": "VERB",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "לבית",
+     "lemma": "בית",
+     "pos": "NOUN",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "הספר",
+     "lemma": "ספר",
+     "pos": "NOUN",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "בשנת",
+     "lemma": "שנה",
+     "pos": "NOUN",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "1948",
+     "lemma": "1948",
+     "pos": "NUM",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "עם",
+     "lemma": "עם",
+     "pos": "ADP",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "דני",
+     "lemma": "דני",
+     "pos": "PROPN",
+     "is_proper_noun": true,
+     "features": {}
+    },
+    {
+     "surface": ".",
+     "lemma": ".",
+     "pos": "PUNCT",
+     "is_proper_noun": false,
+     "features": {}
+    }
+   ]
+  },
+  "short_on_list_source": {
+   "text": "הילדים הלכו לבית הספר.",
+   "tokens": [
+    {
+     "surface": "הילדים",
+     "lemma": "ילד",
+     "pos": "NOUN",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "הלכו",
+     "lemma": "הלך",
+     "pos": "VERB",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "לבית",
+     "lemma": "בית",
+     "pos": "NOUN",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "הספר",
+     "lemma": "ספר",
+     "pos": "NOUN",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": ".",
+     "lemma": ".",
+     "pos": "PUNCT",
+     "is_proper_noun": false,
+     "features": {}
+    }
+   ]
+  },
+  "latin_output": {
+   "text": "The kids went home in 1948 with Dani.",
+   "tokens": [
+    {
+     "surface": "The",
+     "lemma": "the",
+     "pos": "DET",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "kids",
+     "lemma": "kid",
+     "pos": "NOUN",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "went",
+     "lemma": "go",
+     "pos": "VERB",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "home",
+     "lemma": "home",
+     "pos": "NOUN",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "in",
+     "lemma": "in",
+     "pos": "ADP",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "1948",
+     "lemma": "1948",
+     "pos": "NUM",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "with",
+     "lemma": "with",
+     "pos": "ADP",
+     "is_proper_noun": false,
+     "features": {}
+    },
+    {
+     "surface": "Dani",
+     "lemma": "Dani",
+     "pos": "PROPN",
+     "is_proper_noun": true,
+     "features": {}
+    },
+    {
+     "surface": ".",
+     "lemma": ".",
+     "pos": "PUNCT",
+     "is_proper_noun": false,
+     "features": {}
+    }
+   ]
+  }
+ }
+}

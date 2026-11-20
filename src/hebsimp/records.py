@@ -8,11 +8,12 @@ Example:
           features={"Gender": "Fem", "Number": "Sing"})
 
 Terms such as lemma and part of speech are defined in docs/GLOSSARY.md.
-More record types (validation results, generation results) are added in the
+More record types (for example generation results) are added in the
 steps that first need them.
 """
 
 from dataclasses import dataclass, field
+from enum import StrEnum
 
 
 @dataclass(frozen=True)
@@ -48,3 +49,56 @@ class SourceSentence:
     text: str
     n_words: int
     offlist_lemmas: list[str]
+
+
+def token_from_dict(data: dict) -> Token:
+    """Rebuild a Token from its JSON form (as written by jsonl_io)."""
+    return Token(
+        surface=data["surface"],
+        lemma=data["lemma"],
+        pos=data["pos"],
+        is_proper_noun=data["is_proper_noun"],
+        features=dict(data["features"]),
+    )
+
+
+def analyzed_sentence_from_dict(data: dict) -> AnalyzedSentence:
+    """Rebuild an AnalyzedSentence from its JSON form (as written by jsonl_io)."""
+    tokens = []
+    for token_data in data["tokens"]:
+        tokens.append(token_from_dict(token_data))
+    return AnalyzedSentence(text=data["text"], tokens=tokens)
+
+
+class FailureReason(StrEnum):
+    """Why the validator rejected a simplification. See validator.py."""
+
+    OUTPUT_NOT_HEBREW = "OUTPUT_NOT_HEBREW"
+    UNCHANGED = "UNCHANGED"
+    OFF_LIST_LEMMA = "OFF_LIST_LEMMA"
+    SENTENCE_TOO_LONG = "SENTENCE_TOO_LONG"
+    TOO_MANY_SENTENCES = "TOO_MANY_SENTENCES"
+    NUMBER_MISSING = "NUMBER_MISSING"
+    NAME_MISSING = "NAME_MISSING"
+    MEANING_DRIFT = "MEANING_DRIFT"
+
+
+@dataclass(frozen=True)
+class Failure:
+    """One failed validator check."""
+
+    reason: FailureReason
+    # Human-readable specifics, e.g. which lemmas were off the list.
+    detail: str
+
+
+@dataclass(frozen=True)
+class ValidationResult:
+    """The validator's verdict on one (source, output) pair."""
+
+    passed: bool
+    # Every failed check, not only the first: the histogram of reasons is
+    # used to improve the prompt.
+    failures: list[Failure]
+    # LaBSE cosine similarity between source and output (-1 to 1).
+    similarity: float

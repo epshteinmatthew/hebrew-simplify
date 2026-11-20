@@ -1,0 +1,9 @@
+{"name": "two plain sentences", "paragraph": "הילדים הלכו לבית הספר. הם חזרו בערב.", "sentences": ["הילדים הלכו לבית הספר.", "הם חזרו בערב."]}
+{"name": "question and exclamation", "paragraph": "מה קרה שם? איזה יום יפה! הכול בסדר.", "sentences": ["מה קרה שם?", "איזה יום יפה!", "הכול בסדר."]}
+{"name": "decimal number", "paragraph": "המחיר עלה ב-3.5 אחוזים בשנה. זה הרבה.", "sentences": ["המחיר עלה ב-3.5 אחוזים בשנה.", "זה הרבה."]}
+{"name": "abbreviation", "paragraph": "הוא גר בבית מס. 5 ברחוב הרצל. שם נולד.", "sentences": ["הוא גר בבית מס. 5 ברחוב הרצל.", "שם נולד."]}
+{"name": "abbreviation with prefix-free title", "paragraph": "פרופ. כהן לימד באוניברסיטה. הוא פרש.", "sentences": ["פרופ. כהן לימד באוניברסיטה.", "הוא פרש."]}
+{"name": "initials", "paragraph": "הסופר א. ב. יהושע כתב רומנים. הם תורגמו.", "sentences": ["הסופר א. ב. יהושע כתב רומנים.", "הם תורגמו."]}
+{"name": "closing quote stays with its sentence", "paragraph": "הוא אמר \"שלום.\" אחר כך הלך.", "sentences": ["הוא אמר \"שלום.\"", "אחר כך הלך."]}
+{"name": "no terminal punctuation", "paragraph": "כותרת בלי נקודה", "sentences": ["כותרת בלי נקודה"]}
+{"name": "empty", "paragraph": "   ", "sentences": []}

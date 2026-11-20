@@ -21,6 +21,9 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
+# rw-r--r--: owner can write, everyone can read.
+NEW_FILE_PERMISSIONS = 0o644
+
 
 def to_json_dict(record: Any) -> dict[str, Any]:
     """Return a dataclass record as a dict; pass dicts through unchanged."""
@@ -59,8 +62,11 @@ def read_jsonl(path: Path) -> list[dict[str, Any]]:
     return records
 
 
-def write_jsonl_atomic(path: Path, records: Iterable[Any], force: bool = False) -> int:
-    """Write records to path via a temp file and rename; return the count written."""
+def write_lines_atomic(path: Path, lines: Iterable[str], force: bool = False) -> int:
+    """Write text lines to path via a temp file and rename; return the count.
+
+    Each line must already end with a newline.
+    """
     if path.exists() and not force:
         raise FileExistsError(f"{path} already exists. Pass --force to overwrite it.")
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -72,9 +78,12 @@ def write_jsonl_atomic(path: Path, records: Iterable[Any], force: bool = False) 
     count = 0
     try:
         with os.fdopen(file_descriptor, "w", encoding="utf-8") as file:
-            for record in records:
-                file.write(encode_line(record))
+            for line in lines:
+                file.write(line)
                 count += 1
+        # mkstemp makes the file readable only by its owner; use the normal
+        # permissions a plain open() would give instead.
+        os.chmod(temp_name, NEW_FILE_PERMISSIONS)
         os.replace(temp_name, path)
     except BaseException:
         Path(temp_name).unlink(missing_ok=True)
@@ -82,10 +91,22 @@ def write_jsonl_atomic(path: Path, records: Iterable[Any], force: bool = False) 
     return count
 
 
+def write_jsonl_atomic(path: Path, records: Iterable[Any], force: bool = False) -> int:
+    """Write records to path via a temp file and rename; return the count written."""
+    lines = (encode_line(record) for record in records)
+    return write_lines_atomic(path, lines, force)
+
+
 def append_jsonl(path: Path, record: Any) -> None:
     """Append one record to path, flushing so a crash loses at most this line."""
+    append_jsonl_many(path, [record])
+
+
+def append_jsonl_many(path: Path, records: Iterable[Any]) -> None:
+    """Append records to path, flushing to disk once at the end."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as file:
-        file.write(encode_line(record))
+        for record in records:
+            file.write(encode_line(record))
         file.flush()
         os.fsync(file.fileno())
