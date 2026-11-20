@@ -1,0 +1,49 @@
+[project]
+name = "hebsimp"
+version = "0.1.0"
+description = "Synthetic complex-to-simple Hebrew sentence pairs"
+authors = [
+    { name = "epshteinmatthew", email = "64236644+epshteinmatthew@users.noreply.github.com" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "anthropic>=2.12.0",
+    "datasets>=5.2.0",
+    "python-dotenv>=1.2.4",
+    "sentence-transformers>=6.3.0",
+    "torch>=2.15.0",
+    "tqdm>=4.70.1",
+    "transformers>=5.23.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.6,<0.14.0"]
+build-backend = "uv_build"
+
+# This machine has no CUDA GPU, so use the much smaller CPU-only torch wheels.
+# On a machine with an NVIDIA GPU, delete this block and the [tool.uv.sources]
+# entry below, then run `uv sync` again.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: runs the real Hugging Face models (deselect with -m 'not slow')"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]

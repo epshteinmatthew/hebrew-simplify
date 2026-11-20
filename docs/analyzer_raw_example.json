@@ -1,0 +1,1364 @@
+[
+  {
+    "text": "הילדים הלכו לבית הספר בבוקר.",
+    "tokens": [
+      {
+        "token": "הילדים",
+        "offsets": {
+          "start": 0,
+          "end": 6
+        },
+        "syntax": {
+          "word": "הילדים",
+          "dep_head_idx": 1,
+          "dep_func": "nsubj",
+          "dep_head": "הלכו"
+        },
+        "seg": [
+          "ה",
+          "ילדים"
+        ],
+        "lex": "ילד",
+        "morph": {
+          "token": "הילדים",
+          "pos": "NOUN",
+          "feats": {
+            "Gender": "Masc",
+            "Number": "Plur"
+          },
+          "prefixes": [
+            "DET"
+          ],
+          "suffix": false
+        }
+      },
+      {
+        "token": "הלכו",
+        "offsets": {
+          "start": 7,
+          "end": 11
+        },
+        "syntax": {
+          "word": "הלכו",
+          "dep_head_idx": -1,
+          "dep_func": "root",
+          "dep_head": "."
+        },
+        "seg": [
+          "הלכו"
+        ],
+        "lex": "[BLANK]",
+        "morph": {
+          "token": "הלכו",
+          "pos": "VERB",
+          "feats": {
+            "Gender": "Masc",
+            "Number": "Plur",
+            "Person": "3",
+            "Tense": "Past"
+          },
+          "prefixes": [],
+          "suffix": false
+        }
+      },
+      {
+        "token": "לבית",
+        "offsets": {
+          "start": 12,
+          "end": 16
+        },
+        "syntax": {
+          "word": "לבית",
+          "dep_head_idx": 1,
+          "dep_func": "obl",
+          "dep_head": "הלכו"
+        },
+        "seg": [
+          "ל",
+          "בית"
+        ],
+        "lex": "בית",
+        "morph": {
+          "token": "לבית",
+          "pos": "NOUN",
+          "feats": {
+            "Gender": "Masc",
+            "Number": "Sing"
+          },
+          "prefixes": [
+            "ADP"
+          ],
+          "suffix": false
+        }
+      },
+      {
+        "token": "הספר",
+        "offsets": {
+          "start": 17,
+          "end": 21
+        },
+        "syntax": {
+          "word": "הספר",
+          "dep_head_idx": 2,
+          "dep_func": "compound:smixut",
+          "dep_head": "לבית"
+        },
+        "seg": [
+          "ה",
+          "ספר"
+        ],
+        "lex": "ספר",
+        "morph": {
+          "token": "הספר",
+          "pos": "NOUN",
+          "feats": {
+            "Gender": "Masc",
+            "Number": "Sing"
+          },
+          "prefixes": [
+            "DET"
+          ],
+          "suffix": false
+        }
+      },
+      {
+        "token": "בבוקר",
+        "offsets": {
+          "start": 22,
+          "end": 27
+        },
+        "syntax": {
+          "word": "בבוקר",
+          "dep_head_idx": 1,
+          "dep_func": "obl",
+          "dep_head": "הלכו"
+        },
+        "seg": [
+          "ב",
+          "בוקר"
+        ],
+        "lex": "בוקר",
+        "morph": {
+          "token": "בבוקר",
+          "pos": "NOUN",
+          "feats": {
+            "Gender": "Masc",
+            "Number": "Sing"
+          },
+          "prefixes": [
+            "DET",
+            "ADP"
+          ],
+          "suffix": false
+        }
+      },
+      {
+        "token": ".",
+        "offsets": {
+          "start": 27,
+          "end": 28
+        },
+        "syntax": {
+          "word": ".",
+          "dep_head_idx": 1,
+          "dep_func": "punct",
+          "dep_head": "הלכו"
+        },
+        "seg": [
+          "."
+        ],
+        "lex": ".",
+        "morph": {
+          "token": ".",
+          "pos": "PUNCT",
+          "feats": {},
+          "prefixes": [],
+          "suffix": false
+        }
+      }
+    ],
+    "root_idx": 1,
+    "ner_entities": []
+  },
+  {
+    "text": "ממשלת ישראל אישרה בשנת 2019 תוכנית לשיפור התחבורה הציבורית בערים הגדולות.",
+    "tokens": [
+      {
+        "token": "ממשלת",
+        "offsets": {
+          "start": 0,
+          "end": 5
+        },
+        "syntax": {
+          "word": "ממשלת",
+          "dep_head_idx": 2,
+          "dep_func": "nsubj",
+          "dep_head": "אישרה"
+        },
+        "seg": [
+          "ממשלת"
+        ],
+        "lex": "ממשלה",
+        "morph": {
+          "token": "ממשלת",
+          "pos": "NOUN",
+          "feats": {
+            "Gender": "Fem",
+            "Number": "Sing"
+          },
+          "prefixes": [],
+          "suffix": false
+        }
+      },
+      {
+        "token": "ישראל",
+        "offsets": {
+          "start": 6,
+          "end": 11
+        },
+        "syntax": {
+          "word": "ישראל",
+          "dep_head_idx": 0,
+          "dep_func": "compound:smixut",
+          "dep_head": "ממשלת"
+        },
+        "seg": [
+          "ישראל"
+        ],
+        "lex": "ישראל",
+        "morph": {
+          "token": "ישראל",
+          "pos": "PROPN",
+          "feats": {},
+          "prefixes": [],
+          "suffix": false
+        }
+      },
+      {
+        "token": "אישרה",
+        "offsets": {
+          "start": 12,
+          "end": 17
+        },
+        "syntax": {
+          "word": "אישרה",
+          "dep_head_idx": -1,
+          "dep_func": "root",
+          "dep_head": "."
+        },
+        "seg": [
+          "אישרה"
+        ],
+        "lex": "אישר",
+        "morph": {
+          "token": "אישרה",
+          "pos": "VERB",
+          "feats": {
+            "Gender": "Fem",
+            "Number": "Sing",
+            "Person": "3",
+            "Tense": "Past"
+          },
+          "prefixes": [],
+          "suffix": false
+        }
+      },
+      {
+        "token": "בשנת",
+        "offsets": {
+          "start": 18,
+          "end": 22
+        },
+        "syntax": {
+          "word": "בשנת",
+          "dep_head_idx": 2,
+          "dep_func": "obl",
+          "dep_head": "אישרה"
+        },
+        "seg": [
+          "ב",
+          "שנת"
+        ],
+        "lex": "שנה",
+        "morph": {
+          "token": "בשנת",
+          "pos": "NOUN",
+          "feats": {
+            "Gender": "Fem",
+            "Number": "Sing"
+          },
+          "prefixes": [
+            "ADP"
+          ],
+          "suffix": false
+        }
+      },
+      {
+        "token": "2019",
+        "offsets": {
+          "start": 23,
+          "end": 27
+        },
+        "syntax": {
+          "word": "2019",
+          "dep_head_idx": 3,
+          "dep_func": "compound:smixut",
+          "dep_head": "בשנת"
+        },
+        "seg": [
+          "2019"
+        ],
+        "lex": "2019",
+        "morph": {
+          "token": "2019",
+          "pos": "NUM",
+          "feats": {},
+          "prefixes": [],
+          "suffix": false
+        }
+      },
+      {
+        "token": "תוכנית",
+        "offsets": {
+          "start": 28,
+          "end": 34
+        },
+        "syntax": {
+          "word": "תוכנית",
+          "dep_head_idx": 2,
+          "dep_func": "obj",
+          "dep_head": "אישרה"
+        },
+        "seg": [
+          "תוכנית"
+        ],
+        "lex": "תוכנית",
+        "morph": {
+          "token": "תוכנית",
+          "pos": "NOUN",
+          "feats": {
+            "Gender": "Fem",
+            "Number": "Sing"
+          },
+          "prefixes": [],
+          "suffix": false
+        }
+      },
+      {
+        "token": "לשיפור",
+        "offsets": {
+          "start": 35,
+          "end": 41
+        },
+        "syntax": {
+          "word": "לשיפור",
+          "dep_head_idx": 5,
+          "dep_func": "nmod",
+          "dep_head": "תוכנית"
+        },
+        "seg": [
+          "ל",
+          "שיפור"
+        ],
+        "lex": "שיפור",
+        "morph": {
+          "token": "לשיפור",
+          "pos": "NOUN",
+          "feats": {
+            "Gender": "Masc",
+            "Number": "Sing"
+          },
+          "prefixes": [
+            "ADP"
+          ],
+          "suffix": false
+        }
+      },
+      {
+        "token": "התחבורה",
+        "offsets": {
+          "start": 42,
+          "end": 49
+        },
+        "syntax": {
+          "word": "התחבורה",
+          "dep_head_idx": 6,
+          "dep_func": "compound:smixut",
+          "dep_head": "לשיפור"
+        },
+        "seg": [
+          "ה",
+          "תחבורה"
+        ],
+        "lex": "תחבורה",
+        "morph": {
+          "token": "התחבורה",
+          "pos": "NOUN",
+          "feats": {
+            "Gender": "Fem",
+            "Number": "Sing"
+          },
+          "prefixes": [
+            "DET"
+          ],
+          "suffix": false
+        }
+      },
+      {
+        "token": "הציבורית",
+        "offsets": {
+          "start": 50,
+          "end": 58
+        },
+        "syntax": {
+          "word": "הציבורית",
+          "dep_head_idx": 7,
+          "dep_func": "amod",
+          "dep_head": "התחבורה"
+        },
+        "seg": [
+          "ה",
+          "ציבורית"
+        ],
+        "lex": "[BLANK]",
+        "morph": {
+          "token": "הציבורית",
+          "pos": "ADJ",
+          "feats": {
+            "Gender": "Fem",
+            "Number": "Sing"
+          },
+          "prefixes": [
+            "DET"
+          ],
+          "suffix": false
+        }
+      },
+      {
+        "token": "בערים",
+        "offsets": {
+          "start": 59,
+          "end": 64
+        },
+        "syntax": {
+          "word": "בערים",
+          "dep_head_idx": 7,
+          "dep_func": "nmod",
+          "dep_head": "התחבורה"
+        },
+        "seg": [
+          "ב",
+          "ערים"
+        ],
+        "lex": "עיר",
+        "morph": {
+          "token": "בערים",
+          "pos": "NOUN",
+          "feats": {
+            "Gender": "Fem",
+            "Number": "Plur"
+          },
+          "prefixes": [
+            "DET",
+            "ADP"
+          ],
+          "suffix": false
+        }
+      },
+      {
+        "token": "הגדולות",
+        "offsets": {
+          "start": 65,
+          "end": 72
+        },
+        "syntax": {
+          "word": "הגדולות",
+          "dep_head_idx": 9,
+          "dep_func": "amod",
+          "dep_head": "בערים"
+        },
+        "seg": [
+          "ה",
+          "גדולות"
+        ],
+        "lex": "גדול",
+        "morph": {
+          "token": "הגדולות",
+          "pos": "ADJ",
+          "feats": {
+            "Gender": "Fem",
+            "Number": "Plur"
+          },
+          "prefixes": [
+            "DET"
+          ],
+          "suffix": false
+        }
+      },
+      {
+        "token": ".",
+        "offsets": {
+          "start": 72,
+          "end": 73
+        },
+        "syntax": {
+          "word": ".",
+          "dep_head_idx": 2,
+          "dep_func": "punct",
+          "dep_head": "אישרה"
+        },
+        "seg": [
+          "."
+        ],
+        "lex": ".",
+        "morph": {
+          "token": ".",
+          "pos": "PUNCT",
+          "feats": {},
+          "prefixes": [],
+          "suffix": false
+        }
+      }
+    ],
+    "root_idx": 2,
+    "ner_entities": [
+      {
+        "phrase": "ממשלת ישראל",
+        "label": "ORG",
+        "start": 0,
+        "end": 11,
+        "token_start": 0,
+        "token_end": 1
+      },
+      {
+        "phrase": "בשנת 2019",
+        "label": "TIMEX",
+        "start": 18,
+        "end": 27,
+        "token_start": 3,
+        "token_end": 4
+      }
+    ]
+  },
+  {
+    "text": "בעקבות ההתפתחויות הטכנולוגיות המואצות שחלו במהלך המאה העשרים, החלו אוניברסיטאות רבות ברחבי העולם, ובהן האוניברסיטה העברית בירושלים, להקים מכוני מחקר ייעודיים לחקר הבינה המלאכותית.",
+    "tokens": [
+      {
+        "token": "בעקבות",
+        "offsets": {
+          "start": 0,
+          "end": 6
+        },
+        "syntax": {
+          "word": "בעקבות",
+          "dep_head_idx": 1,
+          "dep_func": "case",
+          "dep_head": "ההתפתחויות"
+        },
+        "seg": [
+          "בעקבות"
+        ],
+        "lex": "בעקבות",
+        "morph": {
+          "token": "בעקבות",
+          "pos": "ADP",
+          "feats": {},
+          "prefixes": [],
+          "suffix": false
+        }
+      },
+      {
+        "token": "ההתפתחויות",
+        "offsets": {
+          "start": 7,
+          "end": 17
+        },
+        "syntax": {
+          "word": "ההתפתחויות",
+          "dep_head_idx": 9,
+          "dep_func": "obl",
+          "dep_head": "החלו"
+        },
+        "seg": [
+          "ה",
+          "התפתחויות"
+        ],
+        "lex": "התפתחות",
+        "morph": {
+          "token": "ההתפתחויות",
+          "pos": "NOUN",
+          "feats": {
+            "Gender": "Fem",
+            "Number": "Plur"
+          },
+          "prefixes": [
+            "DET"
+          ],
+          "suffix": false
+        }
+      },
+      {
+        "token": "הטכנולוגיות",
+        "offsets": {
+          "start": 18,
+          "end": 29
+        },
+        "syntax": {
+          "word": "הטכנולוגיות",
+          "dep_head_idx": 1,
+          "dep_func": "amod",
+          "dep_head": "ההתפתחויות"
+        },
+        "seg": [
+          "ה",
+          "טכנולוגיות"
+        ],
+        "lex": "טכנולוגי",
+        "morph": {
+          "token": "הטכנולוגיות",
+          "pos": "ADJ",
+          "feats": {
+            "Gender": "Fem",
+            "Number": "Plur"
+          },
+          "prefixes": [
+            "DET"
+          ],
+          "suffix": false
+        }
+      },
+      {
+        "token": "המואצות",
+        "offsets": {
+          "start": 30,
+          "end": 37
+        },
+        "syntax": {
+          "word": "המואצות",
+          "dep_head_idx": 1,
+          "dep_func": "amod",
+          "dep_head": "ההתפתחויות"
+        },
+        "seg": [
+          "ה",
+          "מואצות"
+        ],
+        "lex": "[BLANK]",
+        "morph": {
+          "token": "המואצות",
+          "pos": "ADJ",
+          "feats": {
+            "Gender": "Fem",
+            "Number": "Plur"
+          },
+          "prefixes": [
+            "DET"
+          ],
+          "suffix": false
+        }
+      },
+      {
+        "token": "שחלו",
+        "offsets": {
+          "start": 38,
+          "end": 42
+        },
+        "syntax": {
+          "word": "שחלו",
+          "dep_head_idx": 1,
+          "dep_func": "acl:relcl",
+          "dep_head": "ההתפתחויות"
+        },
+        "seg": [
+          "ש",
+          "חלו"
+        ],
+        "lex": "חל",
+        "morph": {
+          "token": "שחלו",
+          "pos": "VERB",
+          "feats": {
+            "Gender": "Fem",
+            "Number": "Plur",
+            "Person": "3",
+            "Tense": "Past"
+          },
+          "prefixes": [
+            "SCONJ"
+          ],
+          "suffix": false
+        }
+      },
+      {
+        "token": "במהלך",
+        "offsets": {
+          "start": 43,
+          "end": 48
+        },
+        "syntax": {
+          "word": "במהלך",
+          "dep_head_idx": 6,
+          "dep_func": "case",
+          "dep_head": "המאה"
+        },
+        "seg": [
+          "ב",
+          "מהלך"
+        ],
+        "lex": "מהלך",
+        "morph": {
+          "token": "במהלך",
+          "pos": "NOUN",
+          "feats": {
+            "Gender": "Masc",
+            "Number": "Sing"
+          },
+          "prefixes": [
+            "ADP"
+          ],
+          "suffix": false
+        }
+      },
+      {
+        "token": "המאה",
+        "offsets": {
+          "start": 49,
+          "end": 53
+        },
+        "syntax": {
+          "word": "המאה",
+          "dep_head_idx": 4,
+          "dep_func": "obl",
+          "dep_head": "שחלו"
+        },
+        "seg": [
+          "ה",
+          "מאה"
+        ],
+        "lex": "מאה",
+        "morph": {
+          "token": "המאה",
+          "pos": "NOUN",
+          "feats": {
+            "Gender": "Fem",
+            "Number": "Sing"
+          },
+          "prefixes": [
+            "DET"
+          ],
+          "suffix": false
+        }
+      },
+      {
+        "token": "העשרים",
+        "offsets": {
+          "start": 54,
+          "end": 60
+        },
+        "syntax": {
+          "word": "העשרים",
+          "dep_head_idx": 6,
+          "dep_func": "amod",
+          "dep_head": "המאה"
+        },
+        "seg": [
+          "ה",
+          "עשרים"
+        ],
+        "lex": "עשרה",
+        "morph": {
+          "token": "העשרים",
+          "pos": "ADJ",
+          "feats": {
+            "Gender": "Fem",
+            "Number": "Sing"
+          },
+          "prefixes": [
+            "DET"
+          ],
+          "suffix": false
+        }
+      },
+      {
+        "token": ",",
+        "offsets": {
+          "start": 60,
+          "end": 61
+        },
+        "syntax": {
+          "word": ",",
+          "dep_head_idx": 1,
+          "dep_func": "punct",
+          "dep_head": "ההתפתחויות"
+        },
+        "seg": [
+          ","
+        ],
+        "lex": ",",
+        "morph": {
+          "token": ",",
+          "pos": "PUNCT",
+          "feats": {},
+          "prefixes": [],
+          "suffix": false
+        }
+      },
+      {
+        "token": "החלו",
+        "offsets": {
+          "start": 62,
+          "end": 66
+        },
+        "syntax": {
+          "word": "החלו",
+          "dep_head_idx": -1,
+          "dep_func": "root",
+          "dep_head": "."
+        },
+        "seg": [
+          "החלו"
+        ],
+        "lex": "החל",
+        "morph": {
+          "token": "החלו",
+          "pos": "VERB",
+          "feats": {
+            "Gender": "Fem",
+            "Number": "Plur",
+            "Person": "3",
+            "Tense": "Past"
+          },
+          "prefixes": [],
+          "suffix": false
+        }
+      },
+      {
+        "token": "אוניברסיטאות",
+        "offsets": {
+          "start": 67,
+          "end": 79
+        },
+        "syntax": {
+          "word": "אוניברסיטאות",
+          "dep_head_idx": 9,
+          "dep_func": "nsubj",
+          "dep_head": "החלו"
+        },
+        "seg": [
+          "אוניברסיטאות"
+        ],
+        "lex": "אוניברסיטה",
+        "morph": {
+          "token": "אוניברסיטאות",
+          "pos": "NOUN",
+          "feats": {
+            "Gender": "Fem",
+            "Number": "Plur"
+          },
+          "prefixes": [],
+          "suffix": false
+        }
+      },
+      {
+        "token": "רבות",
+        "offsets": {
+          "start": 80,
+          "end": 84
+        },
+        "syntax": {
+          "word": "רבות",
+          "dep_head_idx": 10,
+          "dep_func": "amod",
+          "dep_head": "אוניברסיטאות"
+        },
+        "seg": [
+          "רבות"
+        ],
+        "lex": "רב",
+        "morph": {
+          "token": "רבות",
+          "pos": "ADJ",
+          "feats": {
+            "Gender": "Fem",
+            "Number": "Plur"
+          },
+          "prefixes": [],
+          "suffix": false
+        }
+      },
+      {
+        "token": "ברחבי",
+        "offsets": {
+          "start": 85,
+          "end": 90
+        },
+        "syntax": {
+          "word": "ברחבי",
+          "dep_head_idx": 9,
+          "dep_func": "obl",
+          "dep_head": "החלו"
+        },
+        "seg": [
+          "ב",
+          "רחבי"
+        ],
+        "lex": "רחב",
+        "morph": {
+          "token": "ברחבי",
+          "pos": "NOUN",
+          "feats": {
+            "Gender": "Masc",
+            "Number": "Plur"
+          },
+          "prefixes": [
+            "ADP"
+          ],
+          "suffix": false
+        }
+      },
+      {
+        "token": "העולם",
+        "offsets": {
+          "start": 91,
+          "end": 96
+        },
+        "syntax": {
+          "word": "העולם",
+          "dep_head_idx": 12,
+          "dep_func": "compound:smixut",
+          "dep_head": "ברחבי"
+        },
+        "seg": [
+          "ה",
+          "עולם"
+        ],
+        "lex": "עולם",
+        "morph": {
+          "token": "העולם",
+          "pos": "NOUN",
+          "feats": {
+            "Gender": "Masc",
+            "Number": "Sing"
+          },
+          "prefixes": [
+            "DET"
+          ],
+          "suffix": false
+        }
+      },
+      {
+        "token": ",",
+        "offsets": {
+          "start": 96,
+          "end": 97
+        },
+        "syntax": {
+          "word": ",",
+          "dep_head_idx": 16,
+          "dep_func": "punct",
+          "dep_head": "האוניברסיטה"
+        },
+        "seg": [
+          ","
+        ],
+        "lex": ",",
+        "morph": {
+          "token": ",",
+          "pos": "PUNCT",
+          "feats": {},
+          "prefixes": [],
+          "suffix": false
+        }
+      },
+      {
+        "token": "ובהן",
+        "offsets": {
+          "start": 98,
+          "end": 102
+        },
+        "syntax": {
+          "word": "ובהן",
+          "dep_head_idx": 16,
+          "dep_func": "orphan",
+          "dep_head": "האוניברסיטה"
+        },
+        "seg": [
+          "ו",
+          "בהן"
+        ],
+        "lex": "הוא",
+        "morph": {
+          "token": "ובהן",
+          "pos": "PRON",
+          "feats": {
+            "Gender": "Fem",
+            "Number": "Plur",
+            "Person": "3"
+          },
+          "prefixes": [
+            "CCONJ",
+            "ADP"
+          ],
+          "suffix": false
+        }
+      },
+      {
+        "token": "האוניברסיטה",
+        "offsets": {
+          "start": 103,
+          "end": 114
+        },
+        "syntax": {
+          "word": "האוניברסיטה",
+          "dep_head_idx": 9,
+          "dep_func": "conj",
+          "dep_head": "החלו"
+        },
+        "seg": [
+          "ה",
+          "אוניברסיטה"
+        ],
+        "lex": "אוניברסיטה",
+        "morph": {
+          "token": "האוניברסיטה",
+          "pos": "PROPN",
+          "feats": {
+            "Gender": "Fem",
+            "Number": "Sing"
+          },
+          "prefixes": [
+            "DET"
+          ],
+          "suffix": false
+        }
+      },
+      {
+        "token": "העברית",
+        "offsets": {
+          "start": 115,
+          "end": 121
+        },
+        "syntax": {
+          "word": "העברית",
+          "dep_head_idx": 16,
+          "dep_func": "amod",
+          "dep_head": "האוניברסיטה"
+        },
+        "seg": [
+          "ה",
+          "עברית"
+        ],
+        "lex": "עברי",
+        "morph": {
+          "token": "העברית",
+          "pos": "ADJ",
+          "feats": {
+            "Gender": "Fem",
+            "Number": "Sing"
+          },
+          "prefixes": [
+            "DET"
+          ],
+          "suffix": false
+        }
+      },
+      {
+        "token": "בירושלים",
+        "offsets": {
+          "start": 122,
+          "end": 130
+        },
+        "syntax": {
+          "word": "בירושלים",
+          "dep_head_idx": 16,
+          "dep_func": "nmod",
+          "dep_head": "האוניברסיטה"
+        },
+        "seg": [
+          "ב",
+          "ירושלים"
+        ],
+        "lex": "ירושלים",
+        "morph": {
+          "token": "בירושלים",
+          "pos": "PROPN",
+          "feats": {},
+          "prefixes": [
+            "ADP"
+          ],
+          "suffix": false
+        }
+      },
+      {
+        "token": ",",
+        "offsets": {
+          "start": 130,
+          "end": 131
+        },
+        "syntax": {
+          "word": ",",
+          "dep_head_idx": 20,
+          "dep_func": "punct",
+          "dep_head": "להקים"
+        },
+        "seg": [
+          ","
+        ],
+        "lex": ",",
+        "morph": {
+          "token": ",",
+          "pos": "PUNCT",
+          "feats": {},
+          "prefixes": [],
+          "suffix": false
+        }
+      },
+      {
+        "token": "להקים",
+        "offsets": {
+          "start": 132,
+          "end": 137
+        },
+        "syntax": {
+          "word": "להקים",
+          "dep_head_idx": 9,
+          "dep_func": "xcomp",
+          "dep_head": "החלו"
+        },
+        "seg": [
+          "להקים"
+        ],
+        "lex": "הקים",
+        "morph": {
+          "token": "להקים",
+          "pos": "VERB",
+          "feats": {},
+          "prefixes": [],
+          "suffix": false
+        }
+      },
+      {
+        "token": "מכוני",
+        "offsets": {
+          "start": 138,
+          "end": 143
+        },
+        "syntax": {
+          "word": "מכוני",
+          "dep_head_idx": 20,
+          "dep_func": "obj",
+          "dep_head": "להקים"
+        },
+        "seg": [
+          "מכוני"
+        ],
+        "lex": "מכון",
+        "morph": {
+          "token": "מכוני",
+          "pos": "NOUN",
+          "feats": {
+            "Gender": "Masc",
+            "Number": "Plur"
+          },
+          "prefixes": [],
+          "suffix": false
+        }
+      },
+      {
+        "token": "מחקר",
+        "offsets": {
+          "start": 144,
+          "end": 148
+        },
+        "syntax": {
+          "word": "מחקר",
+          "dep_head_idx": 21,
+          "dep_func": "compound:smixut",
+          "dep_head": "מכוני"
+        },
+        "seg": [
+          "מחקר"
+        ],
+        "lex": "מחקר",
+        "morph": {
+          "token": "מחקר",
+          "pos": "NOUN",
+          "feats": {
+            "Gender": "Masc",
+            "Number": "Sing"
+          },
+          "prefixes": [],
+          "suffix": false
+        }
+      },
+      {
+        "token": "ייעודיים",
+        "offsets": {
+          "start": 149,
+          "end": 157
+        },
+        "syntax": {
+          "word": "ייעודיים",
+          "dep_head_idx": 21,
+          "dep_func": "amod",
+          "dep_head": "מכוני"
+        },
+        "seg": [
+          "ייעודיים"
+        ],
+        "lex": "ייעודי",
+        "morph": {
+          "token": "ייעודיים",
+          "pos": "ADJ",
+          "feats": {
+            "Gender": "Masc",
+            "Number": "Plur"
+          },
+          "prefixes": [],
+          "suffix": false
+        }
+      },
+      {
+        "token": "לחקר",
+        "offsets": {
+          "start": 158,
+          "end": 162
+        },
+        "syntax": {
+          "word": "לחקר",
+          "dep_head_idx": 21,
+          "dep_func": "nmod",
+          "dep_head": "מכוני"
+        },
+        "seg": [
+          "ל",
+          "חקר"
+        ],
+        "lex": "חקר",
+        "morph": {
+          "token": "לחקר",
+          "pos": "NOUN",
+          "feats": {
+            "Gender": "Masc",
+            "Number": "Sing"
+          },
+          "prefixes": [
+            "ADP"
+          ],
+          "suffix": false
+        }
+      },
+      {
+        "token": "הבינה",
+        "offsets": {
+          "start": 163,
+          "end": 168
+        },
+        "syntax": {
+          "word": "הבינה",
+          "dep_head_idx": 24,
+          "dep_func": "compound:smixut",
+          "dep_head": "לחקר"
+        },
+        "seg": [
+          "ה",
+          "בינה"
+        ],
+        "lex": "בינה",
+        "morph": {
+          "token": "הבינה",
+          "pos": "NOUN",
+          "feats": {
+            "Gender": "Fem",
+            "Number": "Sing"
+          },
+          "prefixes": [
+            "DET"
+          ],
+          "suffix": false
+        }
+      },
+      {
+        "token": "המלאכותית",
+        "offsets": {
+          "start": 169,
+          "end": 178
+        },
+        "syntax": {
+          "word": "המלאכותית",
+          "dep_head_idx": 25,
+          "dep_func": "amod",
+          "dep_head": "הבינה"
+        },
+        "seg": [
+          "ה",
+          "מלאכותית"
+        ],
+        "lex": "מלאכותי",
+        "morph": {
+          "token": "המלאכותית",
+          "pos": "ADJ",
+          "feats": {
+            "Gender": "Fem",
+            "Number": "Sing"
+          },
+          "prefixes": [
+            "DET"
+          ],
+          "suffix": false
+        }
+      },
+      {
+        "token": ".",
+        "offsets": {
+          "start": 178,
+          "end": 179
+        },
+        "syntax": {
+          "word": ".",
+          "dep_head_idx": 9,
+          "dep_func": "punct",
+          "dep_head": "החלו"
+        },
+        "seg": [
+          "."
+        ],
+        "lex": ".",
+        "morph": {
+          "token": ".",
+          "pos": "PUNCT",
+          "feats": {},
+          "prefixes": [],
+          "suffix": false
+        }
+      }
+    ],
+    "root_idx": 9,
+    "ner_entities": [
+      {
+        "phrase": "המאה",
+        "label": "TIMEX",
+        "start": 49,
+        "end": 53,
+        "token_start": 6,
+        "token_end": 6
+      },
+      {
+        "phrase": "האוניברסיטה העברית",
+        "label": "ORG",
+        "start": 103,
+        "end": 121,
+        "token_start": 16,
+        "token_end": 17
+      },
+      {
+        "phrase": "בירושלים",
+        "label": "GPE",
+        "start": 122,
+        "end": 130,
+        "token_start": 18,
+        "token_end": 18
+      }
+    ]
+  }
+]

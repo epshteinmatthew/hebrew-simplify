@@ -1,0 +1,12 @@
+# Secrets: the Anthropic API key lives here. Never commit it.
+.env
+
+# Generated data and caches (large, reproducible from the scripts).
+data/
+
+# Python and tooling
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
