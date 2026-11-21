@@ -1,3 +1,5 @@
+> **Superseded by PLAN_FINAL.md** (2026-11-21). Kept for history.
+
 # Hebrew simplification: synthetic data pipeline
 
 Build ~20,000 validated (complex → simple) Hebrew sentence pairs for
