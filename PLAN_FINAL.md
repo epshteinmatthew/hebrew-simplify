@@ -654,6 +654,7 @@ Code shape:
 ```python
 class Generator(Protocol):
     name: str
+
     def generate_candidates(self, sentence: str) -> list[str]:
         """Proposed simplifications, best first. May be empty."""
 ```

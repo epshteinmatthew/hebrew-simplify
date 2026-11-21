@@ -19,7 +19,9 @@ def data_in_tmp(tmp_path, monkeypatch) -> None:
         monkeypatch.setattr(batch_runner, name, path)
         if hasattr(budget, name):
             monkeypatch.setattr(budget, name, path)
-    monkeypatch.setattr(budget, "PILOT_RAW_PATH", tmp_path / "pilot_raw.jsonl")
+    monkeypatch.setattr(
+        budget, "pilot_raw_path", lambda n: tmp_path / f"pilot{n}.jsonl"
+    )
     monkeypatch.setattr(budget, "SPEND_LIMIT_USD", 1.0)
 
 
@@ -56,7 +58,9 @@ def test_spending_includes_pilot_and_outstanding_requests() -> None:
     # Pilot: one call of 100,000 output tokens = $1.00 at standard prices.
     result = GenerationResult("o", "end_turn", 0, 100_000, 0, 0)
     write_jsonl_atomic(
-        budget.PILOT_RAW_PATH, [raw_record(Job("a", MODEL, "plain"), result)], True
+        budget.pilot_raw_path(budget.PILOT_ROUND),
+        [raw_record(Job("a", MODEL, "plain"), result)],
+        True,
     )
     assert budget.pilot_spend() == pytest.approx(1.0)
     # Before any fetch, a request is priced from the pilot at batch prices.

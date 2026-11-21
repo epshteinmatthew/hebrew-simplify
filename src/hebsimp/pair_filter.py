@@ -15,8 +15,7 @@ from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 
-from hebsimp.config import MAX_LENGTH_RATIO
-from hebsimp.hebrew_text import count_words, normalize_for_dedup
+from hebsimp.hebrew_text import normalize_for_dedup
 from hebsimp.jsonl_io import append_jsonl_many, read_jsonl, to_json_dict
 from hebsimp.records import Failure, FailureReason, SourceSentence, ValidationResult
 from hebsimp.validator import validate_many
@@ -30,7 +29,6 @@ FINISHED_STOP_REASON = "end_turn"
 # Reasons given before the validator runs, and after it.
 STOP_REASON = "STOP_REASON"
 EMPTY_OUTPUT = "EMPTY_OUTPUT"
-TOO_LONG = "OUTPUT_TOO_LONG"
 DUPLICATE_OUTPUT = "DUPLICATE_OUTPUT"
 
 
@@ -58,8 +56,6 @@ def precheck_reason(raw: dict, output: str) -> str | None:
         return STOP_REASON
     if not output:
         return EMPTY_OUTPUT
-    if count_words(output) > MAX_LENGTH_RATIO * count_words(raw["source"]):
-        return TOO_LONG
     return None
 
 

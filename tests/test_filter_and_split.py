@@ -9,7 +9,6 @@ from hebsimp.jsonl_io import read_jsonl
 from hebsimp.pair_filter import (
     DUPLICATE_OUTPUT,
     STOP_REASON,
-    TOO_LONG,
     audit_error_counts,
     clean_output,
     filter_pairs,
@@ -54,7 +53,6 @@ def test_filter_rejects_with_reasons_and_dedups() -> None:
     records = [
         raw("a", "fine."),
         raw("b", "cut", stop="max_tokens"),
-        raw("c", "x " * 20),
         raw("d", "bad."),
         raw("e", "fine!"),
     ]
@@ -64,7 +62,6 @@ def test_filter_rejects_with_reasons_and_dedups() -> None:
     reasons = {pair["id"]: pair["reasons"] for pair in rejected}
     assert reasons == {
         "b": [STOP_REASON],
-        "c": [TOO_LONG],
         "d": ["MEANING_DRIFT"],
         "e": [DUPLICATE_OUTPUT],
     }
@@ -119,12 +116,12 @@ def test_audit_counts_only_y_and_n() -> None:
 def test_dataset_card_counts_are_computed() -> None:
     valid = [{"article_id": "1", "n_words": 10}, {"article_id": "2", "n_words": 30}]
     splits = split_pairs(valid)
-    rejected = [{"reasons": [TOO_LONG]}]
+    rejected = [{"reasons": [STOP_REASON]}]
     card = dataset_card(
         valid, rejected, splits, "m", "abc", ((8, 15), (16, 25), (26, 40))
     )
     assert "Valid pairs: 2 from 2 articles" in card
-    assert f"{TOO_LONG}: 1" in card
+    assert f"{STOP_REASON}: 1" in card
 
 
 @pytest.mark.slow

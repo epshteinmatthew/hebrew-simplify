@@ -190,3 +190,11 @@ def test_name_with_a_wrong_lemma_counts_as_kept_by_its_spelling() -> None:
     gone = AnalyzedSentence("He y", [Token("He", "he", "PRON", False)])
     assert check_names_kept(source, kept) is None
     assert check_names_kept(source, gone).detail == "Gascoigne"
+
+
+def test_output_much_longer_than_source_fails() -> None:
+    from hebsimp.validator import check_overall_length
+
+    assert check_overall_length("a " * 10, "b " * 13) is None
+    failure = check_overall_length("a " * 10, "b " * 14)
+    assert failure.reason == FailureReason.TOO_LONG_OVERALL

@@ -159,16 +159,25 @@ PROMPT_VARIANTS = ("plain", "with_hints")
 # Cut from the plan's 200 to keep the pilot near $5 of a $100 budget.
 PILOT_SAMPLE_SIZE = 100
 
+# Pilot rounds allowed (count), and the one 03_pilot.py runs by default.
+# Round 2 uses the prompt revised after round 1, on the same sources.
+MAX_PILOT_ROUNDS = 2
+PILOT_ROUND = 2
+
+# Lowest best pilot pass rate at which paid generation may go on (fraction,
+# 0-1). Below it after the last round, paid work stops (PLAN_FINAL).
+MIN_PILOT_PASS_RATE = 0.5
+
 # Added to RANDOM_SEED when sampling pilot sources (integer offset).
 PILOT_SEED_OFFSET = 2
 
 # Concurrent API calls in the pilot (count).
 PILOT_THREADS = 4
 
-# Pilot scores closer than this to the best count as a tie, and the
-# cheaper combination wins (fraction, 0-1). With 100 sources, one standard
-# error of a pass rate near 50% is about 0.05.
-PASS_RATE_TIE = 0.05
+# Pilot pass rates closer than this to the best count as a tie: the
+# cheaper model wins, then the plain variant (fraction, 0-1; PLAN_FINAL's
+# 3 percentage points).
+PASS_RATE_TIE = 0.03
 
 # Output tokens per call assumed by the pilot's cost estimate before any
 # call is made (tokens): about 150 of Hebrew plus low-effort thinking.

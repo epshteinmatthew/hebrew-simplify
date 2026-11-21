@@ -26,11 +26,21 @@ from hebsimp.sources import bucket_index
 from hebsimp.validator import validate_many
 from hebsimp.whitelist import pick_random
 
-PILOT_RAW_PATH = DATA_DIR / "pilot_raw.jsonl"
-PILOT_REVIEW_PATH = DATA_DIR / "pilot_review.csv"
+
+def pilot_raw_path(round_number: int) -> Path:
+    """Return where one pilot round's calls are saved: 1 -> pilot_raw_round1.jsonl."""
+    return DATA_DIR / f"pilot_raw_round{round_number}.jsonl"
+
+
+def pilot_review_path(round_number: int) -> Path:
+    return DATA_DIR / f"pilot_review_round{round_number}.csv"
+
 
 # Only this stop reason counts as a finished generation.
 FINISHED_STOP_REASON = "end_turn"
+
+# The user-message variant without hard words; preferred on a tie.
+PLAIN_VARIANT = "plain"
 
 GenerateFunction = Callable[[str, str, SourceSentence], GenerationResult]
 
@@ -280,30 +290,29 @@ def summarize(
     return summaries
 
 
-def expected_pass_share(summary: ComboSummary, budget_usd: float) -> float:
-    """Return the share of all sources expected to pass within the budget.
+def model_costs(summaries: list[ComboSummary]) -> dict[str, float]:
+    """Return each model's cheapest projected cost over its variants (USD)."""
+    costs: dict[str, float] = {}
+    for summary in summaries:
+        cost = summary.projected_cost_usd
+        costs[summary.model] = min(cost, costs.get(summary.model, cost))
+    return costs
 
-    The budget is compared with the no-cache cost, so a full run that only
-    fits when the cache works counts as not fitting.
+
+def choose_combo(summaries: list[ComboSummary]) -> ComboSummary:
+    """Return the combination with the highest pass rate (PLAN_FINAL rule).
+
+    Pass rates within PASS_RATE_TIE (fraction) of the best count as tied;
+    among those the cheaper model wins, then the plain variant.
     """
-    affordable = min(1.0, budget_usd / summary.projected_cost_no_cache_usd)
-    return summary.pass_rate * affordable
-
-
-def choose_combo(summaries: list[ComboSummary], budget_usd: float) -> ComboSummary:
-    """Return the combination expected to give the most passing pairs.
-
-    Scores within PASS_RATE_TIE (fraction) of the best count as tied,
-    because 100 sources cannot separate smaller differences, and the
-    cheaper one wins.
-    """
-    scores = [expected_pass_share(s, budget_usd) for s in summaries]
-    best = max(scores)
+    best_rate = max(summary.pass_rate for summary in summaries)
+    costs = model_costs(summaries)
     tied = []
-    for summary, score in zip(summaries, scores, strict=True):
-        if best - score <= PASS_RATE_TIE:
-            tied.append(summary)
-    return min(tied, key=lambda summary: summary.projected_cost_usd)
+    for summary in summaries:
+        if best_rate - summary.pass_rate <= PASS_RATE_TIE:
+            plain_first = 0 if summary.variant == PLAIN_VARIANT else 1
+            tied.append((costs[summary.model], plain_first, summary))
+    return min(tied, key=lambda entry: entry[:2])[2]
 
 
 # --- Review CSV -----------------------------------------------------------------

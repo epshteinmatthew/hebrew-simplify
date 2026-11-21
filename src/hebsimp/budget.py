@@ -25,16 +25,17 @@ from hebsimp.batch_runner import (
     usage_from_record,
 )
 from hebsimp.claude_client import cost_usd
-from hebsimp.config import SPEND_LIMIT_USD
+from hebsimp.config import MAX_PILOT_ROUNDS, PILOT_ROUND, SPEND_LIMIT_USD
 from hebsimp.jsonl_io import read_jsonl
-from hebsimp.pilot import PILOT_RAW_PATH, load_raw, uncached
+from hebsimp.pilot import load_raw, pilot_raw_path, uncached
 
 
 def pilot_spend() -> float:
-    """Return what the pilot calls cost (US dollars, standard prices)."""
+    """Return what the calls of every pilot round cost (USD, standard prices)."""
     total = 0.0
-    for job, result in load_raw(PILOT_RAW_PATH).items():
-        total += cost_usd(result, job.model, batch=False)
+    for round_number in range(1, MAX_PILOT_ROUNDS + 1):
+        for job, result in load_raw(pilot_raw_path(round_number)).items():
+            total += cost_usd(result, job.model, batch=False)
     return total
 
 
@@ -75,12 +76,17 @@ def cost_per_request(model: str, variant: str) -> float:
         costs = [cost_usd(usage_from_record(r), model, batch=True) for r in fetched]
         return sum(costs) / len(costs)
     costs = []
-    for job, result in load_raw(PILOT_RAW_PATH).items():
+    for job, result in load_raw(pilot_raw_path(PILOT_ROUND)).items():
         if job.model == model and job.variant == variant:
             costs.append(cost_usd(uncached(result), model, batch=True))
     if not costs:
         raise SystemExit(f"No pilot results for {model} / {variant}.")
     return sum(costs) / len(costs)
+
+
+def billed_spend() -> float:
+    """Return what the pilot and the fetched batch results cost (USD)."""
+    return pilot_spend() + batch_spend()
 
 
 def committed_spend(model: str, variant: str) -> float:

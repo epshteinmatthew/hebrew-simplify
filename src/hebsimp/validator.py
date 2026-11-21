@@ -25,6 +25,7 @@ from collections.abc import Callable
 
 from hebsimp.analyzer import analyze
 from hebsimp.config import (
+    MAX_LENGTH_RATIO,
     MIN_HEBREW_LETTER_RATIO,
     MIN_SIMILARITY,
     MONTH_NAMES_PATH,
@@ -182,6 +183,15 @@ def check_lemmas_on_list(
     return None
 
 
+def check_overall_length(source_text: str, output_text: str) -> Failure | None:
+    # A rewrite much longer than its source has probably added content.
+    limit = MAX_LENGTH_RATIO * count_words(source_text)
+    if count_words(output_text) > limit:
+        detail = f"{count_words(output_text)} words, limit {limit:.0f}"
+        return Failure(FailureReason.TOO_LONG_OVERALL, detail)
+    return None
+
+
 def check_sentence_lengths(output_text: str) -> Failure | None:
     too_long = []
     for sentence in split_sentences(output_text):
@@ -253,6 +263,7 @@ def check_pair(
         check_lemmas_on_list(source, output, whitelist),
         check_sentence_lengths(output.text),
         check_sentence_count(output.text),
+        check_overall_length(source.text, output.text),
         check_numbers_kept(source.text, output.text),
         check_names_kept(source, output),
         check_meaning_kept(similarity),

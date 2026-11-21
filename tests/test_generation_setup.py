@@ -134,13 +134,16 @@ def make_summary(model: str, pass_rate: float, cost: float) -> ComboSummary:
 
 
 def test_choose_combo_prefers_cheaper_when_tied() -> None:
-    summaries = [make_summary("a", 0.80, 100), make_summary("b", 0.77, 50)]
-    assert choose_combo(summaries, budget_usd=1000).model == "b"
-    summaries = [make_summary("a", 0.80, 100), make_summary("b", 0.70, 50)]
-    assert choose_combo(summaries, budget_usd=1000).model == "a"
+    summaries = [make_summary("a", 0.80, 100), make_summary("b", 0.78, 50)]
+    assert choose_combo(summaries).model == "b"
+    summaries = [make_summary("a", 0.80, 100), make_summary("b", 0.76, 50)]
+    assert choose_combo(summaries).model == "a"
 
 
-def test_choose_combo_counts_what_the_budget_affords() -> None:
-    # "a" can only pay for half the sources: 0.4 of all sources pass.
-    summaries = [make_summary("a", 0.80, 100), make_summary("b", 0.70, 50)]
-    assert choose_combo(summaries, budget_usd=50).model == "b"
+def test_choose_combo_prefers_plain_among_equal_cost() -> None:
+    plain = ComboSummary("a", "plain", 200, 0.78, Counter(), 0.9, 1.0, 1, 1, 100, 100)
+    # The hints variant projects slightly cheaper; the model is the same.
+    hints = ComboSummary(
+        "a", "with_hints", 200, 0.80, Counter(), 0.9, 1.0, 1, 1, 99, 99
+    )
+    assert choose_combo([hints, plain]).variant == "plain"
