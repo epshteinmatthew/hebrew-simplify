@@ -280,14 +280,29 @@ def summarize(
     return summaries
 
 
-def choose_combo(summaries: list[ComboSummary]) -> ComboSummary:
-    """Return the combination with the highest pass rate, cheaper on ties.
+def expected_pass_share(summary: ComboSummary, budget_usd: float) -> float:
+    """Return the share of all sources expected to pass within the budget.
 
-    Pass rates within PASS_RATE_TIE (fraction) of the best count as tied,
-    because 200 sources cannot separate smaller differences.
+    The budget is compared with the no-cache cost, so a full run that only
+    fits when the cache works counts as not fitting.
     """
-    best_rate = max(summary.pass_rate for summary in summaries)
-    tied = [s for s in summaries if best_rate - s.pass_rate <= PASS_RATE_TIE]
+    affordable = min(1.0, budget_usd / summary.projected_cost_no_cache_usd)
+    return summary.pass_rate * affordable
+
+
+def choose_combo(summaries: list[ComboSummary], budget_usd: float) -> ComboSummary:
+    """Return the combination expected to give the most passing pairs.
+
+    Scores within PASS_RATE_TIE (fraction) of the best count as tied,
+    because 100 sources cannot separate smaller differences, and the
+    cheaper one wins.
+    """
+    scores = [expected_pass_share(s, budget_usd) for s in summaries]
+    best = max(scores)
+    tied = []
+    for summary, score in zip(summaries, scores, strict=True):
+        if best - score <= PASS_RATE_TIE:
+            tied.append(summary)
     return min(tied, key=lambda summary: summary.projected_cost_usd)
 
 

@@ -134,7 +134,13 @@ def make_summary(model: str, pass_rate: float, cost: float) -> ComboSummary:
 
 
 def test_choose_combo_prefers_cheaper_when_tied() -> None:
-    summaries = [make_summary("a", 0.80, 100), make_summary("b", 0.78, 50)]
-    assert choose_combo(summaries).model == "b"
+    summaries = [make_summary("a", 0.80, 100), make_summary("b", 0.77, 50)]
+    assert choose_combo(summaries, budget_usd=1000).model == "b"
     summaries = [make_summary("a", 0.80, 100), make_summary("b", 0.70, 50)]
-    assert choose_combo(summaries).model == "a"
+    assert choose_combo(summaries, budget_usd=1000).model == "a"
+
+
+def test_choose_combo_counts_what_the_budget_affords() -> None:
+    # "a" can only pay for half the sources: 0.4 of all sources pass.
+    summaries = [make_summary("a", 0.80, 100), make_summary("b", 0.70, 50)]
+    assert choose_combo(summaries, budget_usd=50).model == "b"

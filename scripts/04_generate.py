@@ -4,8 +4,10 @@ Subcommands, in the order they are used:
     freeze-prompt        save the rendered system prompt and its SHA-256
     estimate             print the request count and projected cost
     check                send ONE source through the normal Messages API
-    submit --max-cost-usd N [--yes]
-                         send every not-yet-submitted source in batches
+    submit --max-cost-usd N [--limit K] [--yes]
+                         send not-yet-submitted sources in batches; before
+                         any batch result is fetched, only a seeded random
+                         FIRST_BATCH_FRACTION of them
     status               print each batch's status (run it again to refresh)
     fetch                download the results of every ended batch
     retry --max-cost-usd N [--yes]
@@ -17,6 +19,7 @@ Usage:
 """
 
 import argparse
+import math
 
 from hebsimp.batch_runner import (
     FAILURES_PATH,
@@ -34,18 +37,28 @@ from hebsimp.batch_runner import (
     submitted_ids,
     usage_from_record,
 )
+from hebsimp.budget import (
+    affordable_count,
+    committed_spend,
+    cost_per_request,
+    fetched_pairs,
+)
 from hebsimp.claude_client import cost_usd, make_client, simplify_once
 from hebsimp.config import (
     BATCH_CHUNK_SIZE,
     BATCH_PRICE_FACTOR,
+    BATCH_SEED_OFFSET,
+    FIRST_BATCH_FRACTION,
     GENERATION_MODEL,
     GENERATION_VARIANT,
+    RANDOM_SEED,
+    SPEND_LIMIT_USD,
 )
 from hebsimp.jsonl_io import read_jsonl
-from hebsimp.pilot import PILOT_RAW_PATH, load_raw
 from hebsimp.prompt import build_user_message
 from hebsimp.records import SourceSentence
 from hebsimp.sources import SOURCES_PATH
+from hebsimp.whitelist import pick_random
 
 
 def chosen_model_and_variant() -> tuple[str, str]:
@@ -62,23 +75,20 @@ def load_sources() -> dict[str, SourceSentence]:
     return {record.id: record for record in records}
 
 
-def mean_pilot_cost(model: str, variant: str) -> float:
-    """Return the mean batch cost per request measured in the pilot (USD)."""
-    costs = []
-    for job, result in load_raw(PILOT_RAW_PATH).items():
-        if job.model == model and job.variant == variant:
-            costs.append(cost_usd(result, model, batch=True))
-    if not costs:
-        raise SystemExit(
-            f"No pilot results for {model} / {variant} in {PILOT_RAW_PATH}."
-        )
-    return sum(costs) / len(costs)
-
-
 def print_estimate(count: int) -> float:
     model, variant = chosen_model_and_variant()
-    estimate = mean_pilot_cost(model, variant) * count
+    estimate = cost_per_request(model, variant) * count
+    committed = committed_spend(model, variant)
     print(f"{count:,} requests to {model} ({variant}); projected cost ${estimate:,.2f}")
+    print(
+        f"Committed so far ${committed:,.2f}; room for "
+        f"{affordable_count(model, variant):,} more under ${SPEND_LIMIT_USD:,.0f}"
+    )
+    if committed + estimate > SPEND_LIMIT_USD:
+        raise SystemExit(
+            f"${committed:,.2f} + ${estimate:,.2f} exceeds SPEND_LIMIT_USD; "
+            "pass a smaller --limit."
+        )
     return estimate
 
 
@@ -133,12 +143,24 @@ def submit_ids(ids: list[str], args, retry: bool) -> None:
         print(f"Submitted {batch_id} with {len(requests):,} requests")
 
 
+def submit_count(pending: int, limit: int | None) -> int:
+    """Return how many pending sources to submit now."""
+    count = pending if limit is None else min(pending, limit)
+    if not fetched_pairs():
+        # Nothing measured yet: send a first slice, priced with no cache.
+        count = min(count, math.ceil(pending * FIRST_BATCH_FRACTION))
+    return count
+
+
 def command_submit(args) -> None:
-    pending = set(load_sources()) - submitted_ids(load_manifest())
+    pending = sorted(set(load_sources()) - submitted_ids(load_manifest()))
     if not pending:
         print(f"Every source is already in {MANIFEST_PATH}.")
         return
-    submit_ids(list(pending), args, retry=False)
+    count = submit_count(len(pending), args.limit)
+    ids = pick_random(pending, count, RANDOM_SEED + BATCH_SEED_OFFSET)
+    print(f"{len(pending):,} sources not yet submitted; submitting {count:,}.")
+    submit_ids(ids, args, retry=False)
 
 
 def command_status(args) -> None:
@@ -199,6 +221,10 @@ def command_cost(args) -> None:
         cache_read += usage.cache_read_input_tokens
     print(f"Actual cost (batch prices, factor {BATCH_PRICE_FACTOR}): ${total:,.2f}")
     print(f"Cache-read share of input tokens: {cache_read / max(input_tokens, 1):.1%}")
+    model, variant = chosen_model_and_variant()
+    print(
+        f"Committed spending, pilot included: ${committed_spend(model, variant):,.2f}"
+    )
 
 
 def add_spend_options(parser: argparse.ArgumentParser) -> None:
@@ -215,7 +241,9 @@ def main() -> None:
     freeze.add_argument("--force", action="store_true")
     for name in ("estimate", "check", "status", "fetch", "cost"):
         commands.add_parser(name)
-    add_spend_options(commands.add_parser("submit"))
+    submit = commands.add_parser("submit")
+    add_spend_options(submit)
+    submit.add_argument("--limit", type=int, help="submit at most this many")
     add_spend_options(commands.add_parser("retry"))
     args = parser.parse_args()
     handlers = {

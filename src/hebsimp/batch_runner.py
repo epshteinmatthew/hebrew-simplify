@@ -90,15 +90,18 @@ def build_request(
     }
 
 
-def load_manifest(path: Path = MANIFEST_PATH) -> list[dict]:
+def load_manifest(path: Path | None = None) -> list[dict]:
     """Return the recorded batches, oldest first."""
+    # Looked up at call time, so tests can point MANIFEST_PATH elsewhere.
+    path = path or MANIFEST_PATH
     if not path.exists():
         return []
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def save_manifest(manifest: list[dict], path: Path = MANIFEST_PATH) -> None:
+def save_manifest(manifest: list[dict], path: Path | None = None) -> None:
     """Rewrite the manifest atomically."""
+    path = path or MANIFEST_PATH
     text = json.dumps(manifest, ensure_ascii=False, indent=1) + "\n"
     write_lines_atomic(path, [text], force=True)
 

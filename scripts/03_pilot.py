@@ -1,4 +1,4 @@
-"""Step 3: pilot each (model, prompt variant) on 200 sources and compare.
+"""Step 3: pilot each (model, prompt variant) on 100 sources and compare.
 
 Prints a cost estimate and asks for "yes" before calling the API (or pass
 --yes). Every result is saved to data/pilot_raw.jsonl as it arrives, so a
@@ -11,6 +11,7 @@ Usage:
 
 import argparse
 
+from hebsimp.budget import pilot_spend
 from hebsimp.claude_client import make_client, simplify_once
 from hebsimp.config import (
     ESTIMATE_OUTPUT_TOKENS,
@@ -21,6 +22,7 @@ from hebsimp.config import (
     PILOT_THREADS,
     PROMPT_VARIANTS,
     RANDOM_SEED,
+    SPEND_LIMIT_USD,
 )
 from hebsimp.csv_io import write_csv_atomic
 from hebsimp.jsonl_io import read_jsonl
@@ -68,6 +70,8 @@ def estimate_cost(client, system_prompt: str, jobs: list[Job]) -> float:
 
 def confirm(estimate: float, assume_yes: bool) -> None:
     print(f"Estimated pilot cost: at most ${estimate:.2f}")
+    if estimate > SPEND_LIMIT_USD / 10:
+        raise SystemExit("The pilot would use over a tenth of the budget.")
     if assume_yes:
         return
     if input('Type "yes" to call the API: ').strip() != "yes":
@@ -132,8 +136,10 @@ def main() -> None:
     summaries = summarize(outcomes, sources_by_id, full_run_size=len(records))
     for summary in summaries:
         print_summary(summary)
-    best = choose_combo(summaries)
-    print(f"\nBest: {best.model} / {best.variant}")
+    spent = pilot_spend()
+    print(f"\nPilot cost: ${spent:.2f}")
+    best = choose_combo(summaries, budget_usd=SPEND_LIMIT_USD - spent)
+    print(f"Best: {best.model} / {best.variant}")
 
 
 if __name__ == "__main__":

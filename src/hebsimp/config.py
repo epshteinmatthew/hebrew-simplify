@@ -156,7 +156,8 @@ PILOT_MODELS = ("claude-sonnet-5-5", "claude-opus-5-5")
 PROMPT_VARIANTS = ("plain", "with_hints")
 
 # Sources in the pilot (count), spread as evenly as possible over buckets.
-PILOT_SAMPLE_SIZE = 200
+# Cut from the plan's 200 to keep the pilot near $5 of a $100 budget.
+PILOT_SAMPLE_SIZE = 100
 
 # Added to RANDOM_SEED when sampling pilot sources (integer offset).
 PILOT_SEED_OFFSET = 2
@@ -164,10 +165,10 @@ PILOT_SEED_OFFSET = 2
 # Concurrent API calls in the pilot (count).
 PILOT_THREADS = 4
 
-# Pilot pass rates closer than this to the best count as a tie, and the
-# cheaper combination wins (fraction, 0-1). With 200 sources, one standard
-# error of a pass rate near 50% is about 0.035.
-PASS_RATE_TIE = 0.035
+# Pilot scores closer than this to the best count as a tie, and the
+# cheaper combination wins (fraction, 0-1). With 100 sources, one standard
+# error of a pass rate near 50% is about 0.05.
+PASS_RATE_TIE = 0.05
 
 # Output tokens per call assumed by the pilot's cost estimate before any
 # call is made (tokens): about 150 of Hebrew plus low-effort thinking.
@@ -187,6 +188,19 @@ BATCH_PRICE_FACTOR = 0.5
 # The model and user-message variant chosen from the pilot. Set at Step 3.
 GENERATION_MODEL = None
 GENERATION_VARIANT = None
+
+# All API spending, pilot and batches together, must stay under this (US
+# dollars): the account has $100 of credit, and estimates can be off by a
+# few percent, so 10% is held back.
+SPEND_LIMIT_USD = 90.0
+
+# The first batch is priced as if no cache read hits (fraction of pending
+# sources, 0-1). Later batches are priced from what that batch really cost.
+FIRST_BATCH_FRACTION = 0.2
+
+# Added to RANDOM_SEED when choosing which sources to submit (integer
+# offset), so a partial run still covers every length bucket.
+BATCH_SEED_OFFSET = 4
 
 # Requests per Message Batch (count). The API allows 100,000; smaller chunks
 # limit the damage if one batch goes wrong.
