@@ -62,10 +62,13 @@ def read_jsonl(path: Path) -> list[dict[str, Any]]:
     return records
 
 
-def write_lines_atomic(path: Path, lines: Iterable[str], force: bool = False) -> int:
+def write_lines_atomic(
+    path: Path, lines: Iterable[str], force: bool = False, encoding: str = "utf-8"
+) -> int:
     """Write text lines to path via a temp file and rename; return the count.
 
-    Each line must already end with a newline.
+    Each line must already end with a newline. CSVs pass encoding="utf-8-sig"
+    (see csv_io).
     """
     if path.exists() and not force:
         raise FileExistsError(f"{path} already exists. Pass --force to overwrite it.")
@@ -77,7 +80,7 @@ def write_lines_atomic(path: Path, lines: Iterable[str], force: bool = False) ->
     )
     count = 0
     try:
-        with os.fdopen(file_descriptor, "w", encoding="utf-8") as file:
+        with os.fdopen(file_descriptor, "w", encoding=encoding) as file:
             for line in lines:
                 file.write(line)
                 count += 1

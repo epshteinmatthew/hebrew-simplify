@@ -115,6 +115,10 @@ SOURCES_PER_BUCKET = 10_000
 # sentences that Step 1 sampled for the whitelist (integer offset).
 SOURCES_SEED_OFFSET = 1
 
+# Records per length bucket in data/sources_review.csv (count), for reading
+# by hand: 3 buckets x 10 = 30 rows.
+SOURCES_REVIEW_PER_BUCKET = 10
+
 # --- What counts as simple output (validator) --------------------------------
 
 # Longest allowed sentence in a simplification (words). Revisit at Step 3.
