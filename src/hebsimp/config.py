@@ -62,6 +62,11 @@ WIKIPEDIA_REVISION = "b04c8d1ceb2f5cd4588862100d08de323dccfbaa"
 # Abbreviations after which a period does not end a sentence, one per line.
 ABBREVIATIONS_PATH = FIXTURES_DIR / "hebrew_abbreviations.txt"
 
+# Gregorian and Hebrew-calendar month names, one per line. The analyzer tags
+# them as proper nouns, but a rewrite may restate a date without them
+# ("14 May" -> "14.5"), so the name check does not require them.
+MONTH_NAMES_PATH = FIXTURES_DIR / "hebrew_month_names.txt"
+
 # --- Step 1: whitelist -------------------------------------------------------
 
 # Part-of-speech tags that mark content words (see docs/GLOSSARY.md). Only

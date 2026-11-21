@@ -15,12 +15,19 @@ from hebsimp.config import (
     SIMPLE_MAX_SENTENCES,
     SIMPLE_MAX_WORDS_PER_SENTENCE,
 )
-from hebsimp.records import AnalyzedSentence, FailureReason, analyzed_sentence_from_dict
+from hebsimp.records import (
+    AnalyzedSentence,
+    FailureReason,
+    Token,
+    analyzed_sentence_from_dict,
+)
 from hebsimp.validator import (
+    check_names_kept,
     check_pair,
     check_sentence_count,
     check_sentence_lengths,
     digit_sequences,
+    load_month_names,
     needs_simplifying,
     offlist_lemmas,
     validate_many,
@@ -110,6 +117,16 @@ def test_name_kept_when_tagging_changes() -> None:
     # The output tags the name as a common noun; it still counts as kept
     # and is not reported as an off-list lemma.
     assert reasons_for("name_with_prefix_output") == set()
+
+
+def test_month_name_is_not_required_in_output() -> None:
+    # The analyzer tags months as proper nouns; dropping one is not a
+    # missing name, because the date's digits are checked separately.
+    month = sorted(load_month_names())[0]
+    month_token = Token(month, month, "PROPN", True, {})
+    source = AnalyzedSentence(text=month, tokens=[month_token])
+    output = AnalyzedSentence(text="", tokens=[])
+    assert check_names_kept(source, output) is None
 
 
 def test_blank_lemma_is_not_flagged_as_off_list() -> None:

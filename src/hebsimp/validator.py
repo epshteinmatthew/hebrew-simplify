@@ -26,6 +26,7 @@ from hebsimp.analyzer import analyze
 from hebsimp.config import (
     MIN_HEBREW_LETTER_RATIO,
     MIN_SIMILARITY,
+    MONTH_NAMES_PATH,
     SIMILARITY_MODEL,
     SIMILARITY_REVISION,
     SIMPLE_MAX_SENTENCES,
@@ -50,6 +51,18 @@ SimilarityFunction = Callable[[list[str], list[str]], list[float]]
 
 
 # --- Shared helpers ----------------------------------------------------------
+
+
+@functools.cache
+def load_month_names() -> frozenset[str]:
+    """Return the month names that check_names_kept does not require."""
+    if not MONTH_NAMES_PATH.exists():
+        raise FileNotFoundError(
+            f"{MONTH_NAMES_PATH} not found. It ships with the repository; "
+            "restore it with `git checkout -- tests/fixtures`."
+        )
+    lines = MONTH_NAMES_PATH.read_text(encoding="utf-8").splitlines()
+    return frozenset(line.strip() for line in lines if line.strip())
 
 
 def offlist_lemmas(sentence: AnalyzedSentence, whitelist: frozenset[str]) -> list[str]:
@@ -167,9 +180,14 @@ def check_names_kept(
 ) -> Failure | None:
     # A name counts as kept if it is a lemma of the output or appears in the
     # output text, so a change of prefix letter or of tagging is not a miss.
+    # Month names are skipped: a date can be restated without them, and a
+    # dropped day or year is caught by check_numbers_kept.
     output_lemmas = all_lemmas(output)
+    month_names = load_month_names()
     missing = []
     for name in proper_noun_lemmas(source):
+        if name in month_names:
+            continue
         if name not in output_lemmas and name not in output.text:
             missing.append(name)
     if missing:
