@@ -14,12 +14,13 @@ Example:
     ->  WikiSentence(article_id="...", article_title="...", text="...")
 """
 
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 
 from datasets import Dataset, load_dataset
 
 from hebsimp.config import (
+    MAX_SENTENCES_PER_ARTICLE,
     RANDOM_SEED,
     WIKIPEDIA_CONFIG,
     WIKIPEDIA_DATASET,
@@ -56,13 +57,24 @@ def iter_article_sentences(article: dict) -> Iterator[str]:
         yield from split_sentences(paragraph)
 
 
-def iter_clean_sentences(articles: Dataset) -> Iterator[WikiSentence]:
-    """Yield sentences passing is_clean_sentence, in article order."""
+def iter_clean_sentences(
+    articles: Iterable[dict], max_per_article: int = MAX_SENTENCES_PER_ARTICLE
+) -> Iterator[WikiSentence]:
+    """Yield sentences passing is_clean_sentence, at most max_per_article each.
+
+    The cap spreads the sample over many articles, so a few long articles
+    on one topic cannot dominate word counts.
+    """
     for article in articles:
+        taken = 0
         for sentence in iter_article_sentences(article):
-            if is_clean_sentence(sentence):
-                yield WikiSentence(
-                    article_id=article["id"],
-                    article_title=article["title"],
-                    text=sentence,
-                )
+            if taken == max_per_article:
+                break
+            if not is_clean_sentence(sentence):
+                continue
+            taken += 1
+            yield WikiSentence(
+                article_id=article["id"],
+                article_title=article["title"],
+                text=sentence,
+            )

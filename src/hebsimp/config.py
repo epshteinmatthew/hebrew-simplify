@@ -96,7 +96,8 @@ SOURCE_MAX_WORDS = 40
 # sentences that are mostly Latin names, code or formulas.
 MIN_HEBREW_LETTER_RATIO = 0.7
 
-# Most sentences taken from one article (count), for topic variety.
+# Most sentences taken from one article (count), for topic variety. Used
+# for both the Step 1 whitelist sample and the Step 2 sources.
 MAX_SENTENCES_PER_ARTICLE = 3
 
 # Word-count ranges for stratifying sources (inclusive, words).
