@@ -133,9 +133,60 @@ MIN_SIMILARITY = 0.75
 
 # --- Steps 3-4: generation ---------------------------------------------------
 
-# Output token cap per request (tokens). A 40-word Hebrew sentence split in
-# three is well under 200 tokens; 400 leaves room. Revisit at Step 3.
-GENERATION_MAX_TOKENS = 400
+# Output token cap per request (tokens). The plan's 400 assumed no thinking,
+# but thinking cannot be turned off on claude-opus-5-5 and its tokens count
+# toward this cap. A 40-word Hebrew sentence split in three is under 200
+# tokens, so 2,000 leaves room for low-effort thinking. Revisit at Step 3.
+GENERATION_MAX_TOKENS = 2_000
+
+# Thinking effort for every generation request. Simplifying one sentence is
+# a simple task, and effort is the only control over thinking spend on
+# claude-opus-5-5 (whose default is "medium").
+GENERATION_EFFORT = "low"
+
+# Cache lifetime for the system prompt. The batch docs recommend 1 hour,
+# because batch requests are processed over a longer window than 5 minutes.
+PROMPT_CACHE_TTL = "1h"
+
+# The two models compared in the pilot (API model ids, checked against the
+# models page on 2026-11-21).
+PILOT_MODELS = ("claude-sonnet-5-5", "claude-opus-5-5")
+
+# The two user-message variants compared in the pilot (see prompt.py).
+PROMPT_VARIANTS = ("plain", "with_hints")
+
+# Sources in the pilot (count), spread as evenly as possible over buckets.
+PILOT_SAMPLE_SIZE = 200
+
+# Added to RANDOM_SEED when sampling pilot sources (integer offset).
+PILOT_SEED_OFFSET = 2
+
+# Concurrent API calls in the pilot (count).
+PILOT_THREADS = 4
+
+# Pilot pass rates closer than this to the best count as a tie, and the
+# cheaper combination wins (fraction, 0-1). With 200 sources, one standard
+# error of a pass rate near 50% is about 0.035.
+PASS_RATE_TIE = 0.035
+
+# Output tokens per call assumed by the pilot's cost estimate before any
+# call is made (tokens): about 150 of Hebrew plus low-effort thinking.
+ESTIMATE_OUTPUT_TOKENS = 400
+
+# US dollars per million tokens, standard (non-batch) prices on 2026-11-21:
+# (input, output, cache read, cache write with 1-hour lifetime). A 1-hour
+# cache write costs 2x the input price.
+MODEL_PRICES_PER_MTOK = {
+    "claude-sonnet-5-5": (2.00, 10.00, 0.20, 4.00),
+    "claude-opus-5-5": (4.00, 20.00, 0.20, 8.00),
+}
+
+# Batch requests cost this fraction of standard prices (fraction, 0-1).
+BATCH_PRICE_FACTOR = 0.5
+
+# The model and user-message variant chosen from the pilot. Set at Step 3.
+GENERATION_MODEL = None
+GENERATION_VARIANT = None
 
 # Requests per Message Batch (count). The API allows 100,000; smaller chunks
 # limit the damage if one batch goes wrong.
@@ -149,3 +200,17 @@ MAX_LENGTH_RATIO = 1.3
 
 # Highest acceptable error rate in the human audit (fraction, 0-1).
 MAX_AUDIT_ERROR_RATE = 0.10
+
+# Valid pairs in data/audit_sample.csv for hand-checking (count). 300 gives
+# a 95% confidence interval of about +-3.4 points around a 10% error rate.
+AUDIT_SAMPLE_SIZE = 300
+
+# Added to RANDOM_SEED when drawing the audit sample (integer offset).
+AUDIT_SEED_OFFSET = 3
+
+# z value for a two-sided 95% confidence interval (standard deviations).
+CONFIDENCE_Z = 1.96
+
+# Share of articles in each split, out of 100 hash buckets (percent). By
+# article, so no article's sentences appear in two splits.
+SPLIT_PERCENTS = (("train", 90), ("dev", 5), ("test", 5))
