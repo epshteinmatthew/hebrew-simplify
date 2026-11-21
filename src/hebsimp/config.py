@@ -185,9 +185,12 @@ MODEL_PRICES_PER_MTOK = {
 # Batch requests cost this fraction of standard prices (fraction, 0-1).
 BATCH_PRICE_FACTOR = 0.5
 
-# The model and user-message variant chosen from the pilot. Set at Step 3.
-GENERATION_MODEL = None
-GENERATION_VARIANT = None
+# The model and user-message variant chosen from the Step 3 pilot (100
+# sources, after the name-check fix): sonnet/with_hints passed 39%, opus/
+# with_hints 40% (a tie) at under half the cost; with_hints beat plain by
+# 6-7 points on both models.
+GENERATION_MODEL = "claude-sonnet-5-5"
+GENERATION_VARIANT = "with_hints"
 
 # All API spending, pilot and batches together, must stay under this (US
 # dollars): the account has $100 of credit, and estimates can be off by a

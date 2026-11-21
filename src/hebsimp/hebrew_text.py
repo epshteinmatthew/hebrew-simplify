@@ -34,6 +34,10 @@ MARKUP_CHARACTERS = frozenset("=|{}[]<>")
 HEBREW_LETTER_FIRST = "א"
 HEBREW_LETTER_LAST = "ת"
 
+# One-letter prefixes written joined to the next word (and, the, in, to,
+# from, that, as). A name may lose or gain one when a sentence is reworded.
+ONE_LETTER_PREFIXES = frozenset("ובהלמשכ")
+
 
 @functools.cache
 def load_abbreviations() -> frozenset[str]:
@@ -102,6 +106,19 @@ def hebrew_letter_ratio(text: str) -> float:
     if letter_count == 0:
         return 0.0
     return hebrew_count / letter_count
+
+
+def fold_for_matching(text: str) -> str:
+    """Return text without niqqud and in lower case, for comparing spellings.
+
+    The analyzer lower-cases Latin words and drops niqqud, so a name must be
+    compared in this form. Example: "Eugene" -> "eugene".
+    """
+    kept = []
+    for character in unicodedata.normalize("NFC", text):
+        if unicodedata.category(character) != "Mn":
+            kept.append(character)
+    return "".join(kept).casefold()
 
 
 def normalize_for_dedup(text: str) -> str:

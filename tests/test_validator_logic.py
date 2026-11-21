@@ -180,3 +180,13 @@ def test_validate_many_keeps_pair_order() -> None:
     assert [result.passed for result in results] == [True, False, False]
     assert results[1].failures[0].reason == FailureReason.NUMBER_MISSING
     assert results[2].failures[0].reason == FailureReason.OFF_LIST_LEMMA
+
+
+def test_name_with_a_wrong_lemma_counts_as_kept_by_its_spelling() -> None:
+    # The analyzer gave this unknown name the lemma of another name.
+    name = Token("(Gascoigne,", "Clayton", "PROPN", True)
+    source = AnalyzedSentence("(Gascoigne, x)", [name])
+    kept = AnalyzedSentence("GASCOIGNE y", [Token("gascoigne", "smith", "PROPN", True)])
+    gone = AnalyzedSentence("He y", [Token("He", "he", "PRON", False)])
+    assert check_names_kept(source, kept) is None
+    assert check_names_kept(source, gone).detail == "Gascoigne"

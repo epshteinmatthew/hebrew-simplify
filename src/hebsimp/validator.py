@@ -20,6 +20,7 @@ a fake analyzer and fixed similarity scores.
 
 import functools
 import re
+import string
 from collections.abc import Callable
 
 from hebsimp.analyzer import analyze
@@ -33,12 +34,20 @@ from hebsimp.config import (
     SIMPLE_MAX_WORDS_PER_SENTENCE,
 )
 from hebsimp.hebrew_text import (
+    ONE_LETTER_PREFIXES,
     count_words,
+    fold_for_matching,
     hebrew_letter_ratio,
     normalize_for_dedup,
     split_sentences,
 )
-from hebsimp.records import AnalyzedSentence, Failure, FailureReason, ValidationResult
+from hebsimp.records import (
+    AnalyzedSentence,
+    Failure,
+    FailureReason,
+    Token,
+    ValidationResult,
+)
 from hebsimp.runtime import detect_device
 from hebsimp.whitelist import countable_lemma, load_whitelist
 
@@ -91,17 +100,39 @@ def digit_sequences(text: str) -> list[str]:
     return DIGIT_RUN.findall(THOUSANDS_COMMA.sub("", text))
 
 
-def proper_noun_lemmas(sentence: AnalyzedSentence) -> list[str]:
-    """Return the lemmas of proper-noun tokens, in order, without repeats."""
+def proper_noun_tokens(sentence: AnalyzedSentence) -> list[Token]:
+    """Return the proper-noun tokens, in order, without repeated surfaces."""
     found = []
+    surfaces = set()
     for token in sentence.tokens:
-        if (
-            token.is_proper_noun
-            and token.lemma is not None
-            and token.lemma not in found
-        ):
-            found.append(token.lemma)
+        if token.is_proper_noun and token.surface not in surfaces:
+            surfaces.add(token.surface)
+            found.append(token)
     return found
+
+
+def bare_word(token: Token) -> str:
+    """Return the surface without the punctuation around it."""
+    return token.surface.strip(string.punctuation + " ")
+
+
+def name_forms(token: Token) -> list[str]:
+    """Return the spellings that count as keeping a proper noun.
+
+    The lemma alone is not enough: for a name it does not know, the
+    analyzer often gives the lemma of a different, known name.
+
+    Forms are folded (see fold_for_matching).
+
+    Example: surface "(Gascoigne," lemma "Clayton"
+             ->  ["clayton", "gascoigne"]; a word starting with a
+             one-letter prefix also gives the word without it.
+    """
+    word = fold_for_matching(bare_word(token))
+    forms = [fold_for_matching(form) for form in (token.lemma, word) if form]
+    if len(word) > 2 and word[0] in ONE_LETTER_PREFIXES:
+        forms.append(word[1:])
+    return forms
 
 
 def all_lemmas(sentence: AnalyzedSentence) -> set[str]:
@@ -135,11 +166,16 @@ def check_lemmas_on_list(
     source: AnalyzedSentence, output: AnalyzedSentence, whitelist: frozenset[str]
 ) -> Failure | None:
     # Names from the source are allowed even if the analyzer tags them as
-    # common nouns in the output.
-    source_names = proper_noun_lemmas(source)
+    # common nouns in the output, or gives them a different lemma there.
+    source_names = set()
+    for token in proper_noun_tokens(source):
+        source_names.update(name_forms(token))
     lemmas = []
-    for lemma in offlist_lemmas(output, whitelist):
-        if lemma not in source_names:
+    for token in output.tokens:
+        lemma = countable_lemma(token)
+        if lemma is None or lemma in whitelist or lemma in lemmas:
+            continue
+        if not source_names.intersection(name_forms(token)):
             lemmas.append(lemma)
     if lemmas:
         return Failure(FailureReason.OFF_LIST_LEMMA, ", ".join(lemmas))
@@ -178,18 +214,21 @@ def check_numbers_kept(source_text: str, output_text: str) -> Failure | None:
 def check_names_kept(
     source: AnalyzedSentence, output: AnalyzedSentence
 ) -> Failure | None:
-    # A name counts as kept if it is a lemma of the output or appears in the
-    # output text, so a change of prefix letter or of tagging is not a miss.
+    # A name counts as kept if any of its forms is a lemma of the output or
+    # appears in the output text, so a change of prefix letter or of tagging
+    # is not a miss. A missing name is reported by its surface spelling.
     # Month names are skipped: a date can be restated without them, and a
     # dropped day or year is caught by check_numbers_kept.
-    output_lemmas = all_lemmas(output)
+    output_lemmas = {fold_for_matching(lemma) for lemma in all_lemmas(output)}
+    output_text = fold_for_matching(output.text)
     month_names = load_month_names()
     missing = []
-    for name in proper_noun_lemmas(source):
-        if name in month_names:
+    for token in proper_noun_tokens(source):
+        forms = name_forms(token)
+        if any(form in month_names for form in forms):
             continue
-        if name not in output_lemmas and name not in output.text:
-            missing.append(name)
+        if not any(form in output_lemmas or form in output_text for form in forms):
+            missing.append(bare_word(token))
     if missing:
         return Failure(FailureReason.NAME_MISSING, ", ".join(missing))
     return None
