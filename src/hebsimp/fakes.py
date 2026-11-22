@@ -20,6 +20,7 @@ Nothing here calls the network or a paid service.
 import functools
 import json
 import re
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 from types import SimpleNamespace
@@ -35,14 +36,24 @@ CHARACTERS_PER_TOKEN = 3
 EXPIRE_EVERY = 25
 
 
+# The pilot calls the client from several threads; the models and the
+# analyzer's disk cache are not safe to use from more than one at a time.
+MODEL_LOCK = threading.Lock()
+
+
 @functools.cache
-def fake_teacher_output(sentence: str) -> str:
-    """Return the real fallback's output for the sentence (the fake teacher)."""
+def fallback_output(sentence: str) -> str:
     from hebsimp.analyzer import analyze
     from hebsimp.substitutor import real_fallback_tools, substitute_hard_words
 
     analyzed = analyze([sentence], show_progress=False)[0]
     return substitute_hard_words(analyzed, real_fallback_tools()).text
+
+
+def fake_teacher_output(sentence: str) -> str:
+    """Return the real fallback's output for the sentence (the fake teacher)."""
+    with MODEL_LOCK:
+        return fallback_output(sentence)
 
 
 def sentence_of(user_message: str) -> str:

@@ -7,10 +7,15 @@ authors = [
 ]
 requires-python = ">=3.11"
 dependencies = [
+    "accelerate>=1.0",
     "anthropic>=2.12.0",
     "datasets>=5.2.0",
+    "evaluate>=0.4",
+    "protobuf>=5.0",
     "python-dotenv>=1.2.4",
+    "sacrebleu>=2.4",
     "sentence-transformers>=6.3.0",
+    "sentencepiece>=0.2",
     "torch>=2.15.0",
     "tqdm>=4.70.1",
     "transformers>=5.23.0",
@@ -20,16 +25,30 @@ dependencies = [
 requires = ["uv_build>=0.13.6,<0.14.0"]
 build-backend = "uv_build"
 
-# This machine has no CUDA GPU, so use the much smaller CPU-only torch wheels.
-# On a machine with an NVIDIA GPU, delete this block and the [tool.uv.sources]
-# entry below, then run `uv sync` again.
+# Which torch build to install. By default (`uv sync`) the CPU-only build,
+# much smaller, for a machine without an NVIDIA GPU. On the GPU machine:
+#     uv sync --no-group cpu --group gpu
+#     export UV_NO_SYNC=1    # so later `uv run`s keep the CUDA build
+# The gpu group also installs bitsandbytes, needed only for --llm-4bit.
+[tool.uv]
+default-groups = ["dev", "cpu"]
+conflicts = [[{ group = "cpu" }, { group = "gpu" }]]
+
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cpu", group = "cpu" },
+    { index = "pytorch-cu132", group = "gpu" },
+]
+
 [[tool.uv.index]]
 name = "pytorch-cpu"
 url = "https://download.pytorch.org/whl/cpu"
 explicit = true
 
-[tool.uv.sources]
-torch = { index = "pytorch-cpu" }
+[[tool.uv.index]]
+name = "pytorch-cu132"
+url = "https://download.pytorch.org/whl/cu132"
+explicit = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -43,6 +62,8 @@ target-version = "py311"
 select = ["E", "F", "W", "I", "B", "UP", "SIM"]
 
 [dependency-groups]
+cpu = ["torch>=2.15.0"]
+gpu = ["torch>=2.15.0", "bitsandbytes>=0.45"]
 dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.6",
