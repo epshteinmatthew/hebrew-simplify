@@ -55,3 +55,30 @@ they are recorded here so the build matches the final plan's bookkeeping.
 10. **No repair pass.** PLAN_FINAL B4 says never repair an output; the
     allowed way to get more pairs is the D8 top-up. The repair pass
     proposed earlier is dropped.
+
+11. **The length check moved into the validator** (`TOO_LONG_OVERALL`, as
+    PLAN_FINAL B2 lists it). It had only been a Step 5 precheck, so the
+    round-1 pilot never counted it. Round 1 re-scored: sonnet plain 26%,
+    sonnet with_hints 31%, opus plain 33%, opus with_hints 35%.
+
+12. **Four few-shot examples were rewritten** because they failed
+    `validate` themselves (off-list words), as D4 requires. The rejected
+    drafts are in `prompts/fewshot_candidates.md`.
+
+13. **Pilot round 2 used a revised `system.md`** (a stricter basic-
+    vocabulary rule and an explicit length cap of +25% words), on the same
+    100 sources. Pass rates: sonnet plain 27%, sonnet with_hints 37%, opus
+    plain 33%, opus with_hints 47%. Cost $2.70.
+
+14. **Paid work stopped after pilot round 2.** The best pass rate, 47%, is
+    below the 50% PLAN_FINAL requires after the second round, so the D8
+    top-up was not run. Total API spend: $28.54 of $90 (pilot $0.95 +
+    $2.70, batches $24.89). Alternative: top up anyway with opus/with_hints
+    (about $115 for 30,000 sources at the measured round-2 cost, so only
+    part would have fit); not allowed by the plan's rule.
+
+15. **The dataset mixes prompts in one sense only:** all 30,000 generated
+    pairs used the round-1 prompt (frozen SHA-256 `3746761e...`). The
+    round-2 prompt and examples now in `prompts/` were never used for
+    batch generation; `04_generate.py` will refuse to run until the
+    prompt is re-frozen, which is intended.
