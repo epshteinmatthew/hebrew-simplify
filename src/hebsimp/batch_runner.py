@@ -16,6 +16,7 @@ Example:
 
 import json
 from collections.abc import Iterable
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -26,18 +27,23 @@ from hebsimp.claude_client import (
     request_params,
     result_from_message,
 )
-from hebsimp.config import DATA_DIR
+from hebsimp.config import DATA_DIR, MODEL_PRICES_PER_MTOK, PROMPT_VARIANTS
 from hebsimp.jsonl_io import (
     append_jsonl_many,
     read_jsonl,
+    to_json_dict,
     write_jsonl_atomic,
     write_lines_atomic,
 )
-from hebsimp.prompt import build_system_prompt, build_user_message, prompt_sha256
+from hebsimp.prompt import (
+    build_system_prompt,
+    build_user_message,
+    load_fewshot,
+    prompt_sha256,
+)
 from hebsimp.records import SourceSentence
 
-FROZEN_PROMPT_PATH = DATA_DIR / "prompt_frozen.md"
-FROZEN_HASH_PATH = DATA_DIR / "prompt_frozen.sha256"
+FROZEN_PROMPT_PATH = DATA_DIR / "prompt_frozen.json"
 MANIFEST_PATH = DATA_DIR / "batches.json"
 RAW_PAIRS_PATH = DATA_DIR / "raw_pairs.jsonl"
 FAILURES_PATH = DATA_DIR / "generation_failures.jsonl"
@@ -50,28 +56,55 @@ RETRYABLE_RESULT_TYPES = ("expired", "errored")
 # --- Frozen prompt ------------------------------------------------------------
 
 
-def freeze_prompt(force: bool) -> str:
-    """Render the system prompt, save it and its SHA-256; return the hash."""
+@dataclass(frozen=True)
+class FrozenPrompt:
+    """The exact system prompt, model and variant every batch request uses."""
+
+    model: str
+    variant: str
+    sha256: str
+    system_prompt: str
+    frozen_at: str
+
+
+def freeze_prompt(model: str, variant: str, force: bool) -> FrozenPrompt:
+    """Render the system prompt and save it with the model, variant and hash."""
+    if model not in MODEL_PRICES_PER_MTOK:
+        raise ValueError(f"No prices for {model!r} in MODEL_PRICES_PER_MTOK.")
+    if variant not in PROMPT_VARIANTS:
+        raise ValueError(f"Unknown variant {variant!r}; use one of {PROMPT_VARIANTS}.")
     system_prompt = build_system_prompt()
-    digest = prompt_sha256(system_prompt)
-    write_lines_atomic(FROZEN_PROMPT_PATH, [system_prompt], force)
-    write_lines_atomic(FROZEN_HASH_PATH, [digest + "\n"], force)
-    return digest
+    frozen = FrozenPrompt(
+        model=model,
+        variant=variant,
+        sha256=prompt_sha256(system_prompt),
+        system_prompt=system_prompt,
+        frozen_at=datetime.now(UTC).isoformat(),
+    )
+    text = json.dumps(to_json_dict(frozen), ensure_ascii=False, indent=1) + "\n"
+    write_lines_atomic(FROZEN_PROMPT_PATH, [text], force)
+    return frozen
 
 
-def load_frozen_prompt() -> tuple[str, str]:
-    """Return the frozen prompt and its hash, if the prompt files still match."""
-    if not FROZEN_HASH_PATH.exists():
+def read_frozen_prompt() -> FrozenPrompt:
+    """Return the frozen record without checking it against prompts/."""
+    if not FROZEN_PROMPT_PATH.exists():
         raise FileNotFoundError(
-            f"{FROZEN_HASH_PATH} not found. Run `04_generate.py freeze-prompt` first."
+            f"{FROZEN_PROMPT_PATH} not found. Run `04_generate.py freeze-prompt "
+            "--model <model> --variant <variant>` first."
         )
-    digest = FROZEN_HASH_PATH.read_text(encoding="utf-8").strip()
-    if prompt_sha256(build_system_prompt()) != digest:
+    return FrozenPrompt(**json.loads(FROZEN_PROMPT_PATH.read_text(encoding="utf-8")))
+
+
+def load_frozen_prompt() -> FrozenPrompt:
+    """Return the frozen record, if the prompt files still match its hash."""
+    frozen = read_frozen_prompt()
+    if prompt_sha256(build_system_prompt()) != frozen.sha256:
         raise RuntimeError(
             "prompts/ changed since the prompt was frozen. Undo the change, or "
             "run `04_generate.py freeze-prompt --force` if no batch was sent yet."
         )
-    return FROZEN_PROMPT_PATH.read_text(encoding="utf-8"), digest
+    return frozen
 
 
 # --- Requests and manifest ------------------------------------------------------
@@ -83,6 +116,15 @@ def chunk(items: list, size: int) -> list[list]:
     for start in range(0, len(items), size):
         chunks.append(items[start : start + size])
     return chunks
+
+
+def fewshot_source_ids(sources: dict[str, SourceSentence]) -> set[str]:
+    """Return the ids of sources whose text is a few-shot example's source.
+
+    Those are never sent for generation, so no example leaks into the data.
+    """
+    example_texts = {pair["source"] for pair in load_fewshot()}
+    return {source_id for source_id, s in sources.items() if s.text in example_texts}
 
 
 def build_request(

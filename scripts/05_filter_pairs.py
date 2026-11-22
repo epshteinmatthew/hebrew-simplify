@@ -12,24 +12,23 @@ Usage:
     uv run scripts/05_filter_pairs.py --summarize-audit
 """
 
-import argparse
 import csv
 
-from hebsimp.batch_runner import FROZEN_HASH_PATH, RAW_PAIRS_PATH
+from hebsimp.batch_runner import RAW_PAIRS_PATH, read_frozen_prompt
+from hebsimp.cli import make_parser, print_mode, write_report
 from hebsimp.config import (
     ANALYSIS_CHUNK_SIZE,
     AUDIT_SAMPLE_SIZE,
     AUDIT_SEED_OFFSET,
     CONFIDENCE_Z,
     DATA_DIR,
-    GENERATION_MODEL,
     LENGTH_BUCKETS,
     MAX_AUDIT_ERROR_RATE,
     RANDOM_SEED,
     REPORTS_DIR,
 )
 from hebsimp.csv_io import CSV_ENCODING, write_csv_atomic
-from hebsimp.dataset_card import dataset_card
+from hebsimp.dataset_card import GenerationInfo, dataset_card
 from hebsimp.jsonl_io import read_jsonl, write_jsonl_atomic, write_lines_atomic
 from hebsimp.pair_filter import (
     AUDIT_HEADER,
@@ -80,25 +79,36 @@ def write_outputs(valid, rejected, splits, force: bool) -> None:
     write_csv_atomic(AUDIT_PATH, AUDIT_HEADER, rows, force)
 
 
-def print_report(raw_count: int, valid, rejected, splits) -> None:
-    print("\nFunnel:")
-    print(f"  {raw_count:>7,}  raw pairs")
-    print(f"  {len(valid):>7,}  valid ({len(valid) / raw_count:.1%})")
-    print(f"  {len(rejected):>7,}  rejected")
-    print("\nRejection reasons (a pair can have several):")
+def report_lines(raw_count: int, valid, rejected, splits) -> list[str]:
+    lines = [
+        "# Pair filter",
+        "",
+        "| count | stage |",
+        "|---|---|",
+        f"| {raw_count:,} | raw pairs |",
+        f"| {len(valid):,} | valid ({len(valid) / max(raw_count, 1):.1%}) |",
+        f"| {len(rejected):,} | rejected |",
+        "",
+        "Rejection reasons (a pair can have several):",
+        "",
+    ]
     for reason, count in rejection_histogram(rejected).most_common():
-        print(f"  {count:>7,}  {reason}")
-    print("\nSplits: " + ", ".join(f"{n} {len(p):,}" for n, p in splits.items()))
-    print(f"Audit sample to fill in: {AUDIT_PATH}")
+        lines.append(f"- {reason}: {count:,}")
+    lines += [
+        "",
+        "Splits: " + ", ".join(f"{n} {len(p):,}" for n, p in splits.items()),
+        f"Dataset card: {CARD_PATH}",
+        f"Audit sample to fill in by hand: {AUDIT_PATH}",
+    ]
+    return lines
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
-    )
+    parser = make_parser(__doc__)
     parser.add_argument("--force", action="store_true", help="overwrite outputs")
     parser.add_argument("--summarize-audit", action="store_true")
     args = parser.parse_args()
+    print_mode()
     if args.summarize_audit:
         print("\n".join(audit_lines()))
         return
@@ -112,12 +122,15 @@ def main() -> None:
     splits = split_pairs(valid)
     write_outputs(valid, rejected, splits, args.force)
 
-    digest = FROZEN_HASH_PATH.read_text(encoding="utf-8").strip()
-    card = dataset_card(
-        valid, rejected, splits, GENERATION_MODEL, digest, LENGTH_BUCKETS
+    frozen = read_frozen_prompt()
+    generation = GenerationInfo(
+        frozen.model, frozen.variant, frozen.sha256, source_count=len(sources)
     )
+    card = dataset_card(valid, rejected, splits, generation, LENGTH_BUCKETS)
     write_lines_atomic(CARD_PATH, [card], args.force)
-    print_report(len(raw), valid, rejected, splits)
+    lines = report_lines(len(raw), valid, rejected, splits)
+    print("\n".join(lines))
+    write_report("filter.md", lines)
 
 
 if __name__ == "__main__":

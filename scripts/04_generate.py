@@ -23,14 +23,17 @@ import math
 
 from hebsimp.batch_runner import (
     FAILURES_PATH,
+    FROZEN_PROMPT_PATH,
     MANIFEST_PATH,
     RAW_PAIRS_PATH,
     build_request,
     chunk,
     drop_recovered_failures,
+    fewshot_source_ids,
     freeze_prompt,
     load_frozen_prompt,
     load_manifest,
+    read_frozen_prompt,
     retryable_failures,
     store_results,
     submit_chunk,
@@ -44,13 +47,13 @@ from hebsimp.budget import (
     fetched_pairs,
 )
 from hebsimp.claude_client import cost_usd, make_client, record_spend, simplify_once
+from hebsimp.cli import add_rehearsal_option, make_parser, print_mode, write_report
 from hebsimp.config import (
     BATCH_CHUNK_SIZE,
     BATCH_PRICE_FACTOR,
     BATCH_SEED_OFFSET,
     FIRST_BATCH_FRACTION,
-    GENERATION_MODEL,
-    GENERATION_VARIANT,
+    PROMPT_VARIANTS,
     RANDOM_SEED,
     SPEND_LIMIT_USD,
 )
@@ -62,12 +65,9 @@ from hebsimp.whitelist import pick_random
 
 
 def chosen_model_and_variant() -> tuple[str, str]:
-    if GENERATION_MODEL is None or GENERATION_VARIANT is None:
-        raise SystemExit(
-            "Set GENERATION_MODEL and GENERATION_VARIANT in config.py from the "
-            "Step 3 pilot first."
-        )
-    return GENERATION_MODEL, GENERATION_VARIANT
+    """Return the model and variant saved by freeze-prompt."""
+    frozen = read_frozen_prompt()
+    return frozen.model, frozen.variant
 
 
 def load_sources() -> dict[str, SourceSentence]:
@@ -104,8 +104,9 @@ def confirm_spend(estimate: float, max_cost: float, assume_yes: bool) -> None:
 
 
 def command_freeze_prompt(args) -> None:
-    digest = freeze_prompt(args.force)
-    print(f"Frozen prompt SHA-256: {digest}")
+    frozen = freeze_prompt(args.model, args.variant, args.force)
+    print(f"Froze the prompt for {frozen.model} / {frozen.variant}")
+    print(f"SHA-256: {frozen.sha256}, saved to {FROZEN_PROMPT_PATH}")
 
 
 def command_estimate(args) -> None:
@@ -115,7 +116,7 @@ def command_estimate(args) -> None:
 
 def command_check(args) -> None:
     model, variant = chosen_model_and_variant()
-    system_prompt, _digest = load_frozen_prompt()
+    system_prompt = load_frozen_prompt().system_prompt
     sources = load_sources()
     source = sources[min(sources)]
     message = build_user_message(source, variant)
@@ -127,7 +128,8 @@ def command_check(args) -> None:
 def submit_ids(ids: list[str], args, retry: bool) -> None:
     """Estimate, confirm, then submit ids in chunks of BATCH_CHUNK_SIZE."""
     model, variant = chosen_model_and_variant()
-    system_prompt, digest = load_frozen_prompt()
+    frozen = load_frozen_prompt()
+    system_prompt, digest = frozen.system_prompt, frozen.sha256
     sources = load_sources()
     confirm_spend(print_estimate(len(ids)), args.max_cost_usd, args.yes)
     client = make_client()
@@ -158,6 +160,10 @@ def command_submit(args) -> None:
     if not pending:
         print(f"Every source is already in {MANIFEST_PATH}.")
         return
+    excluded = fewshot_source_ids(load_sources())
+    if excluded:
+        print(f"Leaving out {len(excluded)} sources used as few-shot examples.")
+        pending = [source_id for source_id in pending if source_id not in excluded]
     count = submit_count(len(pending), args.limit)
     ids = pick_random(pending, count, RANDOM_SEED + BATCH_SEED_OFFSET)
     print(f"{len(pending):,} sources not yet submitted; submitting {count:,}.")
@@ -211,7 +217,8 @@ def command_cost(args) -> None:
     total = 0.0
     input_tokens = 0
     cache_read = 0
-    for record in read_jsonl(RAW_PAIRS_PATH):
+    records = read_jsonl(RAW_PAIRS_PATH)
+    for record in records:
         usage = usage_from_record(record)
         total += cost_usd(usage, record["model"], batch=True)
         input_tokens += (
@@ -220,12 +227,22 @@ def command_cost(args) -> None:
             + usage.cache_creation_input_tokens
         )
         cache_read += usage.cache_read_input_tokens
-    print(f"Actual cost (batch prices, factor {BATCH_PRICE_FACTOR}): ${total:,.2f}")
-    print(f"Cache-read share of input tokens: {cache_read / max(input_tokens, 1):.1%}")
     model, variant = chosen_model_and_variant()
-    print(
-        f"Committed spending, pilot included: ${committed_spend(model, variant):,.2f}"
-    )
+    failures = read_jsonl(FAILURES_PATH) if FAILURES_PATH.exists() else []
+    lines = [
+        "# Generation",
+        "",
+        f"- Model and variant: {model} / {variant}",
+        f"- Batches: {len(load_manifest())}",
+        f"- Pairs fetched: {len(records):,}; failures still unresolved: "
+        f"{len(failures):,}",
+        f"- Actual cost at batch prices (factor {BATCH_PRICE_FACTOR}): ${total:,.2f}",
+        f"- Cache-read share of input tokens: {cache_read / max(input_tokens, 1):.1%}",
+        f"- Committed spending, pilot included: "
+        f"${committed_spend(model, variant):,.2f} of ${SPEND_LIMIT_USD:,.0f}",
+    ]
+    print("\n".join(lines))
+    write_report("generation.md", lines)
 
 
 def add_spend_options(parser: argparse.ArgumentParser) -> None:
@@ -234,19 +251,26 @@ def add_spend_options(parser: argparse.ArgumentParser) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
-    )
+    parser = make_parser(__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     freeze = commands.add_parser("freeze-prompt")
-    freeze.add_argument("--force", action="store_true")
+    freeze.add_argument(
+        "--model", required=True, help="API model id, e.g. claude-sonnet-5-5"
+    )
+    freeze.add_argument(
+        "--variant", required=True, choices=PROMPT_VARIANTS, help="user-message variant"
+    )
+    freeze.add_argument("--force", action="store_true", help="overwrite the record")
     for name in ("estimate", "check", "status", "fetch", "cost"):
         commands.add_parser(name)
     submit = commands.add_parser("submit")
     add_spend_options(submit)
     submit.add_argument("--limit", type=int, help="submit at most this many")
     add_spend_options(commands.add_parser("retry"))
+    for subparser in commands.choices.values():
+        add_rehearsal_option(subparser)
     args = parser.parse_args()
+    print_mode()
     handlers = {
         "freeze-prompt": command_freeze_prompt,
         "estimate": command_estimate,

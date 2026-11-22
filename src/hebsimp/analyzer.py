@@ -15,6 +15,7 @@ See docs/GLOSSARY.md for lemma, prefix and part of speech.
 """
 
 import functools
+import hashlib
 from dataclasses import dataclass
 from typing import Any
 
@@ -25,11 +26,13 @@ from transformers import AutoModel, AutoTokenizer
 from hebsimp.config import (
     ANALYZER_BATCH_SIZE,
     ANALYZER_BLANK_LEMMA,
+    ANALYZER_CACHE_PATH,
     ANALYZER_MODEL,
     ANALYZER_REVISION,
 )
-from hebsimp.records import AnalyzedSentence, Token
-from hebsimp.runtime import detect_device
+from hebsimp.device import detect_device
+from hebsimp.jsonl_io import append_jsonl_many, read_jsonl, to_json_dict
+from hebsimp.records import AnalyzedSentence, Token, analyzed_sentence_from_dict
 
 PROPER_NOUN_TAG = "PROPN"
 
@@ -98,6 +101,7 @@ def token_from_raw(raw_token: dict[str, Any]) -> Token:
         pos=morph["pos"],
         is_proper_noun=morph["pos"] == PROPER_NOUN_TAG,
         features=dict(morph["feats"]),
+        prefixes=tuple(morph.get("prefixes") or ()),
     )
 
 
@@ -109,26 +113,75 @@ def sentence_from_raw(raw_sentence: dict[str, Any]) -> AnalyzedSentence:
     return AnalyzedSentence(text=raw_sentence["text"], tokens=tokens)
 
 
-def analyze(
-    sentences: list[str],
-    analyzer: LoadedAnalyzer | None = None,
-    show_progress: bool = True,
+# --- Disk cache ---------------------------------------------------------------
+
+
+def cache_key(text: str) -> str:
+    """Return the cache key: a hash of the analyzer revision and the text."""
+    return hashlib.sha256(f"{ANALYZER_REVISION}\n{text}".encode()).hexdigest()
+
+
+@functools.cache
+def load_disk_cache() -> dict[str, AnalyzedSentence]:
+    """Return every cached analysis, keyed by cache_key (loaded once)."""
+    cache = {}
+    if ANALYZER_CACHE_PATH.exists():
+        for data in read_jsonl(ANALYZER_CACHE_PATH):
+            cache[data["key"]] = analyzed_sentence_from_dict(data["sentence"])
+    return cache
+
+
+def save_to_disk_cache(keys: list[str], sentences: list[AnalyzedSentence]) -> None:
+    """Add new analyses to the in-memory cache and append them to the file."""
+    cache = load_disk_cache()
+    lines = []
+    for key, sentence in zip(keys, sentences, strict=True):
+        cache[key] = sentence
+        lines.append({"key": key, "sentence": to_json_dict(sentence)})
+    append_jsonl_many(ANALYZER_CACHE_PATH, lines)
+
+
+# --- Public entry point ------------------------------------------------------
+
+
+def analyze_uncached(
+    sentences: list[str], analyzer: LoadedAnalyzer, show_progress: bool
 ) -> list[AnalyzedSentence]:
     """Analyze sentences in batches of ANALYZER_BATCH_SIZE, keeping their order."""
-    if analyzer is None:
-        analyzer = get_shared_analyzer()
     results = []
-    batch_starts = range(0, len(sentences), ANALYZER_BATCH_SIZE)
     progress = tqdm(
         total=len(sentences),
         desc="Analyzing",
         unit="sent",
         disable=not show_progress,
     )
-    for start in batch_starts:
+    for start in range(0, len(sentences), ANALYZER_BATCH_SIZE):
         batch = sentences[start : start + ANALYZER_BATCH_SIZE]
         for raw_sentence in analyze_raw(analyzer, batch):
             results.append(sentence_from_raw(raw_sentence))
         progress.update(len(batch))
     progress.close()
     return results
+
+
+def analyze(
+    sentences: list[str],
+    analyzer: LoadedAnalyzer | None = None,
+    show_progress: bool = True,
+) -> list[AnalyzedSentence]:
+    """Analyze sentences, keeping their order; each text is analyzed only once.
+
+    Results are cached on disk (ANALYZER_CACHE_PATH), so a sentence seen in
+    an earlier step or run is read back instead of analyzed again.
+    """
+    cache = load_disk_cache()
+    missing = []
+    for text in dict.fromkeys(sentences):
+        if cache_key(text) not in cache:
+            missing.append(text)
+    if missing:
+        if analyzer is None:
+            analyzer = get_shared_analyzer()
+        new = analyze_uncached(missing, analyzer, show_progress)
+        save_to_disk_cache([cache_key(text) for text in missing], new)
+    return [cache[cache_key(text)] for text in sentences]

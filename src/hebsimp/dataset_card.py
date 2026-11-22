@@ -6,6 +6,7 @@ Example:
 """
 
 import math
+from dataclasses import dataclass
 
 from hebsimp import config
 from hebsimp.pair_filter import rejection_histogram
@@ -24,9 +25,18 @@ THRESHOLD_NAMES = (
     "MAX_LENGTH_RATIO",
     "GENERATION_MAX_TOKENS",
     "GENERATION_EFFORT",
-    "GENERATION_VARIANT",
     "MAX_AUDIT_ERROR_RATE",
 )
+
+
+@dataclass(frozen=True)
+class GenerationInfo:
+    """How the pairs were generated, for the card."""
+
+    model: str
+    variant: str
+    prompt_sha256: str
+    source_count: int
 
 
 def split_table(splits: dict[str, list[dict]], buckets: tuple) -> list[str]:
@@ -60,25 +70,32 @@ def dataset_card(
     valid: list[dict],
     rejected: list[dict],
     splits: dict[str, list[dict]],
-    model: str,
-    prompt_sha256: str,
+    generation: GenerationInfo,
     buckets: tuple,
 ) -> str:
     """Return the text of DATASET.md."""
+    generated = len(valid) + len(rejected)
     articles = {pair["article_id"] for pair in valid}
     lines = [
         "# Hebrew simplification pairs",
         "",
         "Complex Hebrew Wikipedia sentences paired with simple rewrites.",
         "",
-        f"- Valid pairs: {len(valid):,} from {len(articles):,} articles",
-        f"- Rejected pairs: {len(rejected):,}",
-        f"- Generated pairs: {len(valid) + len(rejected):,} "
-        f"(pass rate {len(valid) / max(len(valid) + len(rejected), 1):.1%})",
-        f"- Generation model: {model}",
-        f"- Prompt SHA-256: {prompt_sha256}",
+        "## Funnel",
         "",
-        *shortfall_lines(len(valid), len(valid) + len(rejected)),
+        f"- Source sentences: {generation.source_count:,}",
+        f"- Generated pairs: {generated:,}",
+        f"- Valid pairs: {len(valid):,} from {len(articles):,} articles "
+        f"(pass rate {len(valid) / max(generated, 1):.1%})",
+        f"- Rejected pairs: {len(rejected):,}",
+        "",
+        *shortfall_lines(len(valid), generated),
+        "",
+        "## Generation",
+        "",
+        f"- Model: {generation.model}",
+        f"- User-message variant: {generation.variant}",
+        f"- Prompt SHA-256: {generation.prompt_sha256}",
         "",
         "## Pairs per split and source length",
         "",

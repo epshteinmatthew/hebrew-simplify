@@ -33,3 +33,9 @@ def write_csv_atomic(
     for row in rows:
         lines.append(csv_line(row))
     return write_lines_atomic(path, lines, force, encoding=CSV_ENCODING) - 1
+
+
+def read_csv_rows(path: Path) -> list[dict[str, str]]:
+    """Return every row of a CSV as a dict keyed by the header."""
+    with path.open(encoding=CSV_ENCODING, newline="") as file:
+        return list(csv.DictReader(file))

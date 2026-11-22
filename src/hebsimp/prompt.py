@@ -13,12 +13,11 @@ Example:
 
 import hashlib
 
-from hebsimp.config import PROMPT_VARIANTS, PROMPTS_DIR
+from hebsimp.config import FEWSHOT_PATH, PROMPT_VARIANTS, PROMPTS_DIR
 from hebsimp.jsonl_io import read_jsonl
 from hebsimp.records import SourceSentence
 
 SYSTEM_RULES_PATH = PROMPTS_DIR / "system.md"
-FEWSHOT_PATH = PROMPTS_DIR / "fewshot.jsonl"
 
 
 def load_fewshot() -> list[dict]:
@@ -55,9 +54,15 @@ def build_user_message(source: SourceSentence, variant: str) -> str:
     """Return the user message for one source in the given variant."""
     if variant not in PROMPT_VARIANTS:
         raise ValueError(f"Unknown variant {variant!r}; use one of {PROMPT_VARIANTS}.")
-    message = f"<sentence>{source.text}</sentence>"
-    if variant == "with_hints" and source.offlist_lemmas:
-        message += f"\n<hard_words>{', '.join(source.offlist_lemmas)}</hard_words>"
+    hard_words = source.offlist_lemmas if variant == "with_hints" else None
+    return build_message_for_text(source.text, hard_words)
+
+
+def build_message_for_text(text: str, hard_words: list[str] | None = None) -> str:
+    """Return the user message for a sentence, listing hard words if given."""
+    message = f"<sentence>{text}</sentence>"
+    if hard_words:
+        message += f"\n<hard_words>{', '.join(hard_words)}</hard_words>"
     return message
 
 

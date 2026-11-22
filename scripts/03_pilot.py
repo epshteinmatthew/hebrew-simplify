@@ -2,8 +2,9 @@
 
 Prints a cost estimate and asks for "yes" before calling the API (or pass
 --yes). Every result is saved to data/pilot_raw.jsonl as it arrives, so a
-rerun only makes the missing calls. Then validates every output, writes
-data/pilot_review.csv and prints one summary line per combination.
+rerun only makes the missing calls. Then validates every output and writes
+reports/pilot_review_round<N>.csv (every output) and reports/pilot.md (one
+summary per combination).
 
 Round 2 runs the revised prompt on the same sources; each round has its
 own files (data/pilot_raw_round<N>.jsonl, data/pilot_review_round<N>.csv).
@@ -12,11 +13,11 @@ Usage:
     uv run scripts/03_pilot.py [--round N] [--yes] [--force]
 """
 
-import argparse
 import threading
 
 from hebsimp.budget import billed_spend, pilot_spend
 from hebsimp.claude_client import cost_usd, make_client, record_spend, simplify_once
+from hebsimp.cli import make_parser, print_mode, write_report
 from hebsimp.config import (
     ESTIMATE_OUTPUT_TOKENS,
     MAX_PILOT_ROUNDS,
@@ -32,6 +33,7 @@ from hebsimp.config import (
     SPEND_LIMIT_USD,
 )
 from hebsimp.csv_io import write_csv_atomic
+from hebsimp.device import set_seed
 from hebsimp.jsonl_io import read_jsonl
 from hebsimp.pilot import (
     ComboSummary,
@@ -50,7 +52,6 @@ from hebsimp.pilot import (
 )
 from hebsimp.prompt import build_system_prompt, build_user_message
 from hebsimp.records import SourceSentence
-from hebsimp.runtime import set_seed
 from hebsimp.sources import SOURCES_PATH
 
 TOKENS_PER_MILLION = 1_000_000
@@ -88,27 +89,47 @@ def confirm(estimate: float, assume_yes: bool) -> None:
         raise SystemExit("Not confirmed; nothing was sent.")
 
 
-def print_summary(summary: ComboSummary) -> None:
+def summary_lines(summary: ComboSummary, full_run_size: int) -> list[str]:
     reasons = ", ".join(f"{r} {n}" for r, n in summary.reasons.most_common())
-    print(f"\n{summary.model} / {summary.variant}  ({summary.calls} calls)")
-    print(f"  pass rate          {summary.pass_rate:.1%}")
-    print(f"  failure reasons    {reasons or '-'}")
-    print(f"  mean similarity    {summary.mean_similarity:.3f}")
-    print(f"  mean length ratio  {summary.mean_length_ratio:.2f} (output/source words)")
-    print(
-        f"  mean tokens        {summary.mean_input_tokens:,.0f} in, "
-        f"{summary.mean_output_tokens:,.0f} out"
-    )
-    print(
-        f"  30,000 at batch    ${summary.projected_cost_usd:,.0f} "
-        f"(${summary.projected_cost_no_cache_usd:,.0f} with no cache hits)"
-    )
+    return [
+        f"## {summary.model} / {summary.variant} ({summary.calls} calls)",
+        "",
+        f"- Pass rate: {summary.pass_rate:.1%}",
+        f"- Failure reasons: {reasons or '-'}",
+        f"- Mean similarity: {summary.mean_similarity:.3f}",
+        f"- Mean length ratio: {summary.mean_length_ratio:.2f} (output/source words)",
+        f"- Mean tokens: {summary.mean_input_tokens:,.0f} in, "
+        f"{summary.mean_output_tokens:,.0f} out",
+        f"- {full_run_size:,} sources at batch prices: "
+        f"${summary.projected_cost_usd:,.0f} "
+        f"(${summary.projected_cost_no_cache_usd:,.0f} with no cache hits)",
+        "",
+    ]
+
+
+def report_lines(
+    summaries: list[ComboSummary], round_number: int, full_run_size: int
+) -> list[str]:
+    best = choose_combo(summaries)
+    lines = [f"# Pilot, round {round_number}", ""]
+    for summary in summaries:
+        lines += summary_lines(summary, full_run_size)
+    lines += [
+        f"Pilot cost so far (all rounds): ${pilot_spend():.2f}",
+        "",
+        f"Best by the plan's rule: {best.model} / {best.variant} "
+        f"({best.pass_rate:.1%}).",
+    ]
+    if best.pass_rate < MIN_PILOT_PASS_RATE:
+        lines.append(
+            f"Below {MIN_PILOT_PASS_RATE:.0%}: after the last round, stop paid work."
+        )
+    lines.append(f"Every output: {pilot_review_path(round_number)}")
+    return lines
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
-    )
+    parser = make_parser(__doc__)
     parser.add_argument("--yes", action="store_true", help="skip the confirmation")
     parser.add_argument("--force", action="store_true", help="overwrite the CSV")
     parser.add_argument(
@@ -119,6 +140,7 @@ def main() -> None:
         help=f"pilot round to run or re-score (default {PILOT_ROUND})",
     )
     args = parser.parse_args()
+    print_mode()
     raw_path = pilot_raw_path(args.round)
     review_path = pilot_review_path(args.round)
     set_seed()
@@ -158,17 +180,9 @@ def main() -> None:
         write_csv_atomic(review_path, review_header(combos), rows, args.force)
 
     summaries = summarize(outcomes, sources_by_id, full_run_size=len(records))
-    for summary in summaries:
-        print_summary(summary)
-    spent = pilot_spend()
-    print(f"\nPilot cost: ${spent:.2f}")
-    best = choose_combo(summaries)
-    print(f"Best: {best.model} / {best.variant}")
-    if best.pass_rate < MIN_PILOT_PASS_RATE:
-        print(
-            f"Best pass rate {best.pass_rate:.0%} is below "
-            f"{MIN_PILOT_PASS_RATE:.0%}: after the last round, stop paid work."
-        )
+    lines = report_lines(summaries, args.round, len(records))
+    print("\n".join(lines))
+    write_report("pilot.md", lines)
 
 
 if __name__ == "__main__":

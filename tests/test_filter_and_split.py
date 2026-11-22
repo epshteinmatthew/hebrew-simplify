@@ -4,7 +4,7 @@ import pytest
 
 import hebsimp.pair_filter as pair_filter
 from hebsimp.config import RANDOM_SEED
-from hebsimp.dataset_card import dataset_card
+from hebsimp.dataset_card import GenerationInfo, dataset_card
 from hebsimp.jsonl_io import read_jsonl
 from hebsimp.pair_filter import (
     DUPLICATE_OUTPUT,
@@ -126,8 +126,9 @@ def test_dataset_card_counts_are_computed() -> None:
     ]
     splits = split_pairs(valid)
     rejected = [{"reasons": [STOP_REASON]}]
+    generation = GenerationInfo("m", "plain", "abc", source_count=5)
     card = dataset_card(
-        valid, rejected, splits, "m", "abc", ((8, 15), (16, 25), (26, 40))
+        valid, rejected, splits, generation, ((8, 15), (16, 25), (26, 40))
     )
     assert "Valid pairs: 2 from 2 articles" in card
     assert f"{STOP_REASON}: 1" in card

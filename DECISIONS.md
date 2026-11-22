@@ -92,3 +92,74 @@ they are recorded here so the build matches the final plan's bookkeeping.
 17. **The `split` field was added to the existing `data/sources.jsonl`**
     (train 27,028, dev 1,438, test 1,534). It is computed from the article
     id alone, so this changes no source; Step 5 now splits pairs by it.
+
+## Made while building B6-B10
+
+18. **Rehearsal mode is decided in `config.py` at import time**, from the
+    `--rehearsal` flag or `HEBSIMP_REHEARSAL=1`, so every path constant in
+    every module already points under `rehearsal/`. Alternative: pass a
+    run folder through every function; far more code for the same effect.
+
+19. **Review reports (`reports/*.md`) are always rewritten**; they are
+    summaries of the data, not data. Data files, bundles, `models/best/`
+    and the hand-filled sheets (`audit_sample.csv`, `human_rating.csv`,
+    `gold_sources.csv`) still need `--force`. Alternative: `--force` for
+    reports too, which would make every rerun fail.
+
+20. **The frozen prompt is now `data/prompt_frozen.json`** with the model,
+    variant, SHA-256 and text, as B4 asks. `GENERATION_MODEL` and
+    `GENERATION_VARIANT` were removed from `config.py`; the frozen record
+    is the one source of truth. The existing record was converted from
+    `prompt_frozen.md` and `.sha256` (same text and hash).
+
+21. **Local LLM: `dicta-il/DictaLM-3.0-Nemotron-12B-Instruct`** (check
+    item 3). It is the newest instruct-tuned DictaLM; the newer 24B models
+    are "Thinking" or "Base" variants, not instruct. Its output cap is 400
+    tokens (`LOCAL_LLM_MAX_NEW_TOKENS`, the plan's number) rather than
+    `GENERATION_MAX_TOKENS` (2,000, raised for Claude's thinking).
+
+22. **Analysis is cached on disk for every step** (`data/analyzer_cache.jsonl`,
+    keyed by analyzer revision and text). Similarity is cached per pair
+    (`data/validation_cache.jsonl`), not per embedding: the pair cache
+    already existed and covers every repeated use. Alternative: an
+    embedding cache, which saves nothing extra here.
+
+23. **Only the newest checkpoint keeps its optimizer state.** Keeping every
+    mT5-base checkpoint in full is about 7 GB each (70 GB for 10 epochs);
+    the optimizer state only matters for `--resume`, which uses the newest.
+    Disk for training falls to about 35 GB. Alternative:
+    `save_only_model=True`, which would break `--resume`.
+
+24. **The fallback finds words in the text ignoring niqqud**, because the
+    analyzer drops vowel marks from its tokens. If a sentence's analysis
+    still does not line up with its text, the fallback changes nothing
+    (the safe answer) instead of raising.
+
+25. **Rehearsal checks NaN but not `SANITY_MAX_LOSS`** in the sanity run:
+    two training steps cannot reach a low loss. The full sanity run checks
+    both.
+
+26. **Rehearsal runs `submit` twice**: the first submit sends only a first
+    slice of the sources (`FIRST_BATCH_FRACTION`) until results exist,
+    the budget guard added in the data run.
+
+27. **`teacher` is scored only on sources with a valid Claude output**, so
+    it is an upper reference, not a like-for-like row. The report says so.
+
+28. **`fallback_only` runs the ladder with no generator.** Its outputs are
+    exactly the fallback's (partial changes included), and it gets a path
+    distribution like the hybrids.
+
+29. **The fallback was built exactly as B6 specifies, and was not tuned.**
+    On real dev sentences it often swaps a word for a plausible but
+    different word (limestone to sand, evacuation to dismantling), which
+    LaBSE similarity does not catch. See the build report; this is the
+    first thing to tighten in `candidate_is_acceptable`.
+
+30. **Source ids used as few-shot examples are excluded at submit**, as B4
+    asks. The current examples come from outside `sources.jsonl`
+    (entry 5), so this excludes nothing today.
+
+31. **The rating sheet is written from whichever of `fallback_only`,
+    `seq2seq_hybrid` and `llm_hybrid` have saved outputs**, and is never
+    replaced without `--force` once it exists, since it may be filled in.

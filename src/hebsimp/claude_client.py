@@ -28,6 +28,7 @@ from hebsimp.config import (
     GENERATION_MAX_TOKENS,
     MODEL_PRICES_PER_MTOK,
     PROMPT_CACHE_TTL,
+    REHEARSAL,
     REPO_ROOT,
 )
 from hebsimp.jsonl_io import append_jsonl, read_jsonl
@@ -65,7 +66,14 @@ def load_api_key() -> str:
 
 
 def make_client() -> anthropic.Anthropic:
-    """Return a client that uses the .env key and the SDK's default retries."""
+    """Return a client that uses the .env key and the SDK's default retries.
+
+    In rehearsal mode, return the fake client instead: no key, no network.
+    """
+    if REHEARSAL:
+        from hebsimp.fakes import FakeClaudeClient
+
+        return FakeClaudeClient()
     return anthropic.Anthropic(api_key=load_api_key())
 
 

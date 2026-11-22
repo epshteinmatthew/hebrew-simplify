@@ -1,0 +1,319 @@
+{
+ "_note": "Fake analyses for tests/test_substitutor.py. The hard word is at token position 3 of 'sentence'; each candidate replaces it. 'niqqud_sentence' is the same sentence with vowel marks on the hard word; the analyzer's token surfaces have none.",
+ "whitelist": [
+  "ילד",
+  "קרא",
+  "ספר",
+  "מעניין",
+  "טוב",
+  "מאוד",
+  "יפה"
+ ],
+ "lemma_counts": [
+  [
+   "ילד",
+   50
+  ],
+  [
+   "קרא",
+   40
+  ],
+  [
+   "ספר",
+   30
+  ],
+  [
+   "טוב",
+   20
+  ],
+  [
+   "מעניין",
+   10
+  ]
+ ],
+ "hard_position": 3,
+ "sentence": {
+  "text": "הילד קרא ספר מרתק.",
+  "tokens": [
+   {
+    "surface": "הילד",
+    "lemma": "ילד",
+    "pos": "NOUN",
+    "is_proper_noun": false,
+    "features": {
+     "Gender": "Masc",
+     "Number": "Sing"
+    },
+    "prefixes": [
+     "DET"
+    ]
+   },
+   {
+    "surface": "קרא",
+    "lemma": "קרא",
+    "pos": "VERB",
+    "is_proper_noun": false,
+    "features": {
+     "Gender": "Masc",
+     "Number": "Sing",
+     "Person": "3",
+     "Tense": "Past"
+    },
+    "prefixes": []
+   },
+   {
+    "surface": "ספר",
+    "lemma": "ספר",
+    "pos": "NOUN",
+    "is_proper_noun": false,
+    "features": {
+     "Gender": "Masc",
+     "Number": "Sing"
+    },
+    "prefixes": []
+   },
+   {
+    "surface": "מרתק",
+    "lemma": "מרתק",
+    "pos": "ADJ",
+    "is_proper_noun": false,
+    "features": {
+     "Gender": "Masc",
+     "Number": "Sing"
+    },
+    "prefixes": []
+   },
+   {
+    "surface": ".",
+    "lemma": ".",
+    "pos": "PUNCT",
+    "is_proper_noun": false,
+    "features": {},
+    "prefixes": []
+   }
+  ]
+ },
+ "simple_sentence": {
+  "text": "הילד קרא ספר טוב.",
+  "tokens": [
+   {
+    "surface": "הילד",
+    "lemma": "ילד",
+    "pos": "NOUN",
+    "is_proper_noun": false,
+    "features": {
+     "Gender": "Masc",
+     "Number": "Sing"
+    },
+    "prefixes": [
+     "DET"
+    ]
+   },
+   {
+    "surface": "קרא",
+    "lemma": "קרא",
+    "pos": "VERB",
+    "is_proper_noun": false,
+    "features": {
+     "Gender": "Masc",
+     "Number": "Sing",
+     "Person": "3",
+     "Tense": "Past"
+    },
+    "prefixes": []
+   },
+   {
+    "surface": "ספר",
+    "lemma": "ספר",
+    "pos": "NOUN",
+    "is_proper_noun": false,
+    "features": {
+     "Gender": "Masc",
+     "Number": "Sing"
+    },
+    "prefixes": []
+   },
+   {
+    "surface": "טוב",
+    "lemma": "טוב",
+    "pos": "ADJ",
+    "is_proper_noun": false,
+    "features": {
+     "Gender": "Masc",
+     "Number": "Sing"
+    },
+    "prefixes": []
+   },
+   {
+    "surface": ".",
+    "lemma": ".",
+    "pos": "PUNCT",
+    "is_proper_noun": false,
+    "features": {},
+    "prefixes": []
+   }
+  ]
+ },
+ "candidates": {
+  "good": {
+   "surface": "מעניין",
+   "lemma": "מעניין",
+   "pos": "ADJ",
+   "is_proper_noun": false,
+   "features": {
+    "Gender": "Masc",
+    "Number": "Sing"
+   },
+   "prefixes": []
+  },
+  "second_good": {
+   "surface": "יפה",
+   "lemma": "יפה",
+   "pos": "ADJ",
+   "is_proper_noun": false,
+   "features": {
+    "Gender": "Masc",
+    "Number": "Sing"
+   },
+   "prefixes": []
+  },
+  "off_list": {
+   "surface": "נפלא",
+   "lemma": "נפלא",
+   "pos": "ADJ",
+   "is_proper_noun": false,
+   "features": {
+    "Gender": "Masc",
+    "Number": "Sing"
+   },
+   "prefixes": []
+  },
+  "pos_changed": {
+   "surface": "מאוד",
+   "lemma": "מאוד",
+   "pos": "ADV",
+   "is_proper_noun": false,
+   "features": {},
+   "prefixes": []
+  },
+  "prefixes_changed": {
+   "surface": "והמעניין",
+   "lemma": "מעניין",
+   "pos": "ADJ",
+   "is_proper_noun": false,
+   "features": {
+    "Gender": "Masc",
+    "Number": "Sing"
+   },
+   "prefixes": [
+    "CCONJ",
+    "DET"
+   ]
+  },
+  "agreement_changed": {
+   "surface": "מעניינת",
+   "lemma": "מעניין",
+   "pos": "ADJ",
+   "is_proper_noun": false,
+   "features": {
+    "Gender": "Fem",
+    "Number": "Sing"
+   },
+   "prefixes": []
+  },
+  "same_lemma": {
+   "surface": "מרתקים",
+   "lemma": "מרתק",
+   "pos": "ADJ",
+   "is_proper_noun": false,
+   "features": {
+    "Gender": "Masc",
+    "Number": "Plur"
+   },
+   "prefixes": []
+  },
+  "no_lemma": {
+   "surface": "טובב",
+   "lemma": null,
+   "pos": "ADJ",
+   "is_proper_noun": false,
+   "features": {
+    "Gender": "Masc",
+    "Number": "Sing"
+   },
+   "prefixes": []
+  },
+  "latin": {
+   "surface": "good",
+   "lemma": "good",
+   "pos": "ADJ",
+   "is_proper_noun": false,
+   "features": {
+    "Gender": "Masc",
+    "Number": "Sing"
+   },
+   "prefixes": []
+  }
+ },
+ "niqqud_sentence": {
+  "text": "הילד קרא ספר מְרַתֵּק.",
+  "tokens": [
+   {
+    "surface": "הילד",
+    "lemma": "ילד",
+    "pos": "NOUN",
+    "is_proper_noun": false,
+    "features": {
+     "Gender": "Masc",
+     "Number": "Sing"
+    },
+    "prefixes": [
+     "DET"
+    ]
+   },
+   {
+    "surface": "קרא",
+    "lemma": "קרא",
+    "pos": "VERB",
+    "is_proper_noun": false,
+    "features": {
+     "Gender": "Masc",
+     "Number": "Sing",
+     "Person": "3",
+     "Tense": "Past"
+    },
+    "prefixes": []
+   },
+   {
+    "surface": "ספר",
+    "lemma": "ספר",
+    "pos": "NOUN",
+    "is_proper_noun": false,
+    "features": {
+     "Gender": "Masc",
+     "Number": "Sing"
+    },
+    "prefixes": []
+   },
+   {
+    "surface": "מרתק",
+    "lemma": "מרתק",
+    "pos": "ADJ",
+    "is_proper_noun": false,
+    "features": {
+     "Gender": "Masc",
+     "Number": "Sing"
+    },
+    "prefixes": []
+   },
+   {
+    "surface": ".",
+    "lemma": ".",
+    "pos": "PUNCT",
+    "is_proper_noun": false,
+    "features": {},
+    "prefixes": []
+   }
+  ]
+ }
+}

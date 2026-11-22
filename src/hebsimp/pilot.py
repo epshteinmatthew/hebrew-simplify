@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from hebsimp.claude_client import GenerationResult, cost_usd
-from hebsimp.config import DATA_DIR, LENGTH_BUCKETS, PASS_RATE_TIE
+from hebsimp.config import DATA_DIR, LENGTH_BUCKETS, PASS_RATE_TIE, REPORTS_DIR
 from hebsimp.hebrew_text import count_words
 from hebsimp.jsonl_io import append_jsonl, read_jsonl
 from hebsimp.records import SourceSentence
@@ -33,7 +33,7 @@ def pilot_raw_path(round_number: int) -> Path:
 
 
 def pilot_review_path(round_number: int) -> Path:
-    return DATA_DIR / f"pilot_review_round{round_number}.csv"
+    return REPORTS_DIR / f"pilot_review_round{round_number}.csv"
 
 
 # Only this stop reason counts as a finished generation.

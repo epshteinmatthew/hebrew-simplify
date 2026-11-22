@@ -34,6 +34,7 @@ from hebsimp.config import (
     SIMPLE_MAX_SENTENCES,
     SIMPLE_MAX_WORDS_PER_SENTENCE,
 )
+from hebsimp.device import detect_device
 from hebsimp.hebrew_text import (
     ONE_LETTER_PREFIXES,
     count_words,
@@ -49,7 +50,6 @@ from hebsimp.records import (
     Token,
     ValidationResult,
 )
-from hebsimp.runtime import detect_device
 from hebsimp.whitelist import countable_lemma, load_whitelist
 
 # A comma between two digits is a thousands separator: "1,000" -> "1000".

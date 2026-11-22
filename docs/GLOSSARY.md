@@ -50,3 +50,48 @@ separate word `shel` ("of").
 letters to mark vowels. Everyday Hebrew is written without them, so the
 pipeline removes them before comparing texts and asks the model not to
 produce them.
+
+**Whitelist.** The 3,000 most frequent content-word lemmas in a sample of
+Hebrew Wikipedia (`data/whitelist.txt`). A simple sentence uses only
+content words on it (names excepted).
+
+**Hard word.** A content word in a sentence whose lemma is not on the
+whitelist, and which is not a name. The fallback tries to replace these;
+`needs_simplifying` is true for a sentence with at least one (or one
+longer than 20 words).
+
+**Length bucket.** One of three ranges of sentence length in words (8–15,
+16–25, 26–40). Sources are collected evenly from each, and results are
+reported per bucket, because long sentences are much harder.
+
+**Agreement.** Hebrew adjectives and verbs change form to match the
+gender, number and person of the noun they go with. Replacing a word with
+one of a different gender or number breaks this, which is why the
+fallback requires the same features.
+
+**Masked language model.** A model trained to guess a hidden word from the
+words around it (`dicta-il/dictabert`). The fallback hides a hard word
+and asks it for likely words in that spot.
+
+**LaBSE similarity.** A number from -1 to 1 saying how close in meaning
+two sentences are, computed by the `sentence-transformers/LaBSE` model.
+The validator requires at least 0.75 between a source and its rewrite.
+
+**Validator.** The set of checks (`validator.py`) that decides whether a
+rewrite is acceptable: Hebrew, changed, only whitelisted words, short
+sentences, every number and name kept, and similar in meaning.
+
+**Decision ladder.** The policy of the final simplifier
+(`simplifier.py`): try the model's candidates, then the fallback, and
+return the first output the validator accepts, or the original.
+
+**Beam search.** A way for a sequence-to-sequence model to produce several
+likely outputs at once, keeping the best few partial outputs at every
+step. It is deterministic: the same input gives the same outputs.
+
+**Checkpoint.** A saved copy of the model during training (one per epoch
+here). The best one is chosen by validator pass rate, not by loss.
+
+**SARI.** A standard simplification score (0–100) that compares the
+output with the source and a hand-written reference, rewarding words
+correctly kept, added and deleted. It needs the hand-written gold set.

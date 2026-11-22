@@ -27,6 +27,9 @@ class Token:
     pos: str
     is_proper_noun: bool
     features: dict[str, str] = field(default_factory=dict)
+    # Parts of speech of the letters attached to the front of the word, e.g.
+    # ("CCONJ", "DET") for "and the". See docs/GLOSSARY.md (prefix).
+    prefixes: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -61,6 +64,7 @@ def token_from_dict(data: dict) -> Token:
         pos=data["pos"],
         is_proper_noun=data["is_proper_noun"],
         features=dict(data["features"]),
+        prefixes=tuple(data.get("prefixes", ())),
     )
 
 

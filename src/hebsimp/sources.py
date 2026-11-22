@@ -35,6 +35,7 @@ from hebsimp.config import (
     DATA_DIR,
     LENGTH_BUCKETS,
     MAX_SENTENCES_PER_ARTICLE,
+    REPORTS_DIR,
     SIMPLE_MAX_WORDS_PER_SENTENCE,
 )
 from hebsimp.hebrew_text import count_words, is_clean_sentence, normalize_for_dedup
@@ -46,7 +47,7 @@ from hebsimp.whitelist import load_whitelist, pick_random
 from hebsimp.wikipedia import iter_article_sentences
 
 SOURCES_PATH = DATA_DIR / "sources.jsonl"
-SOURCES_REVIEW_PATH = DATA_DIR / "sources_review.csv"
+SOURCES_REVIEW_PATH = REPORTS_DIR / "sources_review.csv"
 GOLD_SOURCES_PATH = DATA_DIR / "gold_sources.csv"
 GOLD_HEADER = ["id", "article_title", "source", "simple"]
 CHECKPOINT_PATH = DATA_DIR / "sources_checkpoint.json"
@@ -357,3 +358,23 @@ def gold_rows(records: list[SourceSentence], size: int, seed: int) -> list[list]
     for record in sorted(pick_random(test, size, seed), key=lambda r: r.id):
         rows.append([record.id, record.article_title, record.text, ""])
     return rows
+
+
+def checkpoint_for_extension(
+    existing: list[SourceSentence], checkpoint_path: Path
+) -> CollectionState:
+    """Return the saved state with the existing records, ready to collect more.
+
+    The records come from sources.jsonl (which has the split field), so the
+    ids and texts already written are carried over untouched; new sources
+    get the next ids.
+    """
+    state = load_checkpoint(checkpoint_path)
+    saved_ids = [record.id for record in state.records]
+    if saved_ids != [record.id for record in existing]:
+        raise RuntimeError(
+            f"{checkpoint_path} does not match {SOURCES_PATH}; cannot extend safely."
+        )
+    extended = CollectionState(state.funnel, state.seen, list(existing))
+    save_checkpoint(extended, checkpoint_path)
+    return extended

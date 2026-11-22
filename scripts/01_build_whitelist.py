@@ -2,15 +2,14 @@
 
 Samples clean sentences in a seeded order, analyzes them (cached in
 data/whitelist_analysis.jsonl, resumable), counts content-word lemmas, and
-writes data/lemma_counts.tsv and data/whitelist.txt. Then prints the numbers
-the Step 1 report asks for.
+writes data/lemma_counts.tsv and data/whitelist.txt. Then writes the review
+report, reports/whitelist_review.md.
 
 Usage:
     uv run scripts/01_build_whitelist.py [--sample-size N] [--force]
 """
 
-import argparse
-
+from hebsimp.cli import make_parser, print_mode, write_report
 from hebsimp.config import (
     RANDOM_SEED,
     WHITELIST_SAMPLE_SENTENCES_CPU,
@@ -18,8 +17,8 @@ from hebsimp.config import (
     WHITELIST_SEED_OFFSET,
     WHITELIST_SIZE,
 )
+from hebsimp.device import detect_device, set_seed
 from hebsimp.records import AnalyzedSentence
-from hebsimp.runtime import detect_device, set_seed
 from hebsimp.validator import needs_simplifying, offlist_lemmas
 from hebsimp.whitelist import (
     ANALYSIS_CACHE_PATH,
@@ -51,45 +50,49 @@ def default_sample_size(device: str) -> int:
     return WHITELIST_SAMPLE_SENTENCES_GPU
 
 
-def print_ranks(ranked: list[tuple[str, int]], first: int, last: int) -> None:
-    """Print rank, lemma and count for ranks first..last."""
-    print(f"\nRanks {first}-{last}:")
+def rank_lines(ranked: list[tuple[str, int]], first: int, last: int) -> list[str]:
+    """Return a table of rank, count and lemma for ranks first..last."""
+    lines = [f"Ranks {first}-{last}:", "", "| rank | count | lemma |", "|---|---|---|"]
     for rank in range(first, min(last, len(ranked)) + 1):
         lemma, count = ranked[rank - 1]
-        print(f"  {rank:>5}  {count:>7}  {lemma}")
+        lines.append(f"| {rank} | {count:,} | {lemma} |")
+    return lines + [""]
 
 
-def print_report(analyzed: list[AnalyzedSentence]) -> None:
-    """Print the Step 1 report numbers."""
+def report_lines(analyzed: list[AnalyzedSentence]) -> list[str]:
+    """Return the Step 1 review report."""
     whitelist = load_whitelist(WHITELIST_PATH)
     ranked = ranked_lemmas(count_content_lemmas(analyzed))
-    print(f"\nDistinct content lemmas: {len(ranked):,}")
-    print_ranks(ranked, *REPORT_TOP_RANKS)
-    print_ranks(ranked, *REPORT_CUTOFF_RANKS)
-
     stats = measure_coverage(analyzed, whitelist)
-    print(f"\nContent-word tokens (not names): {stats.content_tokens:,}")
-    print(f"  with no lemma from the analyzer: {stats.blank_share:.1%}")
-    print(
-        f"  covered by the whitelist (of those with a lemma): {stats.covered_share:.1%}"
-    )
-
     needing = 0
     for sentence in analyzed:
         if needs_simplifying(sentence, whitelist):
             needing += 1
-    print(f"\nSentences that need simplifying: {needing / len(analyzed):.1%}")
-
-    print(f"\n{REPORT_EXAMPLE_COUNT} random sentences and their off-list lemmas:")
+    lines = [
+        "# Whitelist review",
+        "",
+        f"- Sentences analyzed: {len(analyzed):,}",
+        f"- Distinct content lemmas: {len(ranked):,}",
+        f"- Whitelist size: {WHITELIST_SIZE:,}",
+        f"- Content-word tokens (not names): {stats.content_tokens:,}",
+        f"- With no lemma from the analyzer: {stats.blank_share:.1%}",
+        f"- Covered by the whitelist (of tokens with a lemma): "
+        f"{stats.covered_share:.1%}",
+        f"- Sentences that need simplifying: {needing / len(analyzed):.1%}",
+        "",
+        *rank_lines(ranked, *REPORT_TOP_RANKS),
+        *rank_lines(ranked, *REPORT_CUTOFF_RANKS),
+        f"{REPORT_EXAMPLE_COUNT} random sentences and their off-list lemmas:",
+        "",
+    ]
     for sentence in pick_random(analyzed, REPORT_EXAMPLE_COUNT, RANDOM_SEED):
-        print(f"\n  {sentence.text}")
-        print(f"    off-list: {', '.join(offlist_lemmas(sentence, whitelist)) or '-'}")
+        offlist = ", ".join(offlist_lemmas(sentence, whitelist)) or "-"
+        lines += [f"- {sentence.text}", f"  - off-list: {offlist}"]
+    return lines
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
-    )
+    parser = make_parser(__doc__)
     parser.add_argument("--sample-size", type=int, help="sentences to analyze")
     parser.add_argument(
         "--force",
@@ -97,7 +100,7 @@ def main() -> None:
         help="rebuild: delete the analysis cache and overwrite the outputs",
     )
     args = parser.parse_args()
-
+    print_mode()
     set_seed()
     device = detect_device()
     sample_size = args.sample_size or default_sample_size(device)
@@ -118,7 +121,7 @@ def main() -> None:
         write_whitelist(counts, WHITELIST_SIZE, WHITELIST_PATH, force=args.force)
         print(f"Wrote {LEMMA_COUNTS_PATH} and {WHITELIST_PATH}")
 
-    print_report(analyzed)
+    write_report("whitelist_review.md", report_lines(analyzed))
 
 
 if __name__ == "__main__":

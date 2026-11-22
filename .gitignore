@@ -10,3 +10,9 @@ __pycache__/
 .venv/
 .pytest_cache/
 .ruff_cache/
+
+# Trained models, rehearsal runs, logs and hand-off bundles.
+models/
+rehearsal/
+logs/
+*.tar.gz

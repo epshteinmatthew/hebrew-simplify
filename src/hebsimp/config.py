@@ -11,6 +11,9 @@ Values marked "revisit at Step N" are first guesses from PLAN.md that the
 named step is meant to check.
 """
 
+import os
+import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 # --- Reproducibility --------------------------------------------------------
@@ -19,16 +22,96 @@ from pathlib import Path
 # earlier outputs can no longer be reproduced.
 RANDOM_SEED = 42
 
+# --- Run mode: full or rehearsal ---------------------------------------------
+
+# Rehearsal mode runs the real code on tiny inputs, with fake Claude and fake
+# models where those cost money or need a GPU, reading and writing under
+# rehearsal/ instead of data/, models/ and reports/. It is switched on by the
+# --rehearsal flag of any script, or by HEBSIMP_REHEARSAL=1 (which
+# scripts/rehearse.py sets for the scripts it runs). It is decided here, at
+# import time, so that every path below already points to the right place.
+REHEARSAL_FLAG = "--rehearsal"
+REHEARSAL_ENV_VAR = "HEBSIMP_REHEARSAL"
+REHEARSAL = REHEARSAL_FLAG in sys.argv or os.environ.get(REHEARSAL_ENV_VAR) == "1"
+
 # --- Paths ------------------------------------------------------------------
 
 # Repository root: src/hebsimp/config.py -> three levels up.
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DATA_DIR = REPO_ROOT / "data"
 DOCS_DIR = REPO_ROOT / "docs"
 PROMPTS_DIR = REPO_ROOT / "prompts"
 FIXTURES_DIR = REPO_ROOT / "tests" / "fixtures"
+# Everything a run writes lives under RUN_ROOT: the repository itself in full
+# mode, rehearsal/ in rehearsal mode.
+REHEARSAL_ROOT = REPO_ROOT / "rehearsal"
+RUN_ROOT = REHEARSAL_ROOT if REHEARSAL else REPO_ROOT
+DATA_DIR = RUN_ROOT / "data"
+MODELS_DIR = RUN_ROOT / "models"
+LOGS_DIR = RUN_ROOT / "logs"
 # Review reports a person reads to judge each step (committed to git).
-REPORTS_DIR = REPO_ROOT / "reports"
+REPORTS_DIR = RUN_ROOT / "reports"
+# The few-shot examples. Rehearsal uses a small placeholder file under
+# rehearsal/prompts/ that scripts/rehearse.py writes.
+FEWSHOT_PATH = RUN_ROOT / "prompts" / "fewshot.jsonl"
+
+
+@dataclass(frozen=True)
+class Sizes:
+    """The sizes that differ between a full run and a rehearsal (counts)."""
+
+    whitelist_sample_sentences_gpu: int
+    whitelist_sample_sentences_cpu: int
+    whitelist_size: int
+    sources_per_bucket: int
+    pilot_sample_size: int
+    speed_sample_sentences: int
+    checkpoint_eval_size: int
+    fallback_eval_size: int
+    human_rating_sources: int
+    audit_sample_size: int
+    gold_set_size: int
+    substitute_top_k: int
+    eval_sources_per_split: int
+
+
+FULL = Sizes(
+    whitelist_sample_sentences_gpu=200_000,
+    whitelist_sample_sentences_cpu=50_000,
+    whitelist_size=3_000,
+    sources_per_bucket=10_000,
+    pilot_sample_size=100,
+    speed_sample_sentences=200,
+    checkpoint_eval_size=500,
+    fallback_eval_size=500,
+    human_rating_sources=60,
+    audit_sample_size=300,
+    gold_set_size=200,
+    substitute_top_k=30,
+    eval_sources_per_split=500,
+)
+
+# Small enough that the whole pipeline runs on CPU in well under an hour.
+# The whitelist is smaller because 2,000 sentences have far fewer distinct
+# lemmas; with 3,000 almost nothing would need simplifying.
+REHEARSAL_SIZES = Sizes(
+    whitelist_sample_sentences_gpu=2_000,
+    whitelist_sample_sentences_cpu=2_000,
+    whitelist_size=1_000,
+    sources_per_bucket=100,
+    pilot_sample_size=20,
+    speed_sample_sentences=20,
+    checkpoint_eval_size=20,
+    fallback_eval_size=20,
+    human_rating_sources=10,
+    audit_sample_size=20,
+    gold_set_size=10,
+    # Fewer fallback candidates, because the fake teacher runs the fallback
+    # on every rehearsal source.
+    substitute_top_k=10,
+    eval_sources_per_split=10,
+)
+
+SIZES = REHEARSAL_SIZES if REHEARSAL else FULL
 
 # --- Hugging Face models (pinned) --------------------------------------------
 
@@ -82,15 +165,15 @@ ANALYSIS_CHUNK_SIZE = 1_000
 
 # Sentences analyzed to count lemma frequencies (count). The plan asks for
 # 200,000 on a GPU and 50,000 on CPU; Step 1 picks one by device.
-WHITELIST_SAMPLE_SENTENCES_GPU = 200_000
-WHITELIST_SAMPLE_SENTENCES_CPU = 50_000
+WHITELIST_SAMPLE_SENTENCES_GPU = SIZES.whitelist_sample_sentences_gpu
+WHITELIST_SAMPLE_SENTENCES_CPU = SIZES.whitelist_sample_sentences_cpu
 
 # Seed offset for the Step 1 Wikipedia shuffle (integer, added to RANDOM_SEED).
 WHITELIST_SEED_OFFSET = 0
 
 # Number of most frequent content lemmas that count as "simple" (count).
 # Revisit at the Step 1 report by looking at the words near the cutoff.
-WHITELIST_SIZE = 3_000
+WHITELIST_SIZE = SIZES.whitelist_size
 
 # --- Step 2: source sentences ------------------------------------------------
 
@@ -111,7 +194,7 @@ MAX_SENTENCES_PER_ARTICLE = 3
 LENGTH_BUCKETS = ((8, 15), (16, 25), (26, 40))
 
 # Sources collected per length bucket (count). 3 buckets x 10,000 = 30,000.
-SOURCES_PER_BUCKET = 10_000
+SOURCES_PER_BUCKET = SIZES.sources_per_bucket
 
 # Added to RANDOM_SEED for the Step 2 shuffle, so Step 2 does not reuse the
 # sentences that Step 1 sampled for the whitelist (integer offset).
@@ -159,7 +242,7 @@ PROMPT_VARIANTS = ("plain", "with_hints")
 
 # Sources in the pilot (count), spread as evenly as possible over buckets.
 # Cut from the plan's 200 to keep the pilot near $5 of a $100 budget.
-PILOT_SAMPLE_SIZE = 100
+PILOT_SAMPLE_SIZE = SIZES.pilot_sample_size
 
 # Pilot rounds allowed (count), and the one 03_pilot.py runs by default.
 # Round 2 uses the prompt revised after round 1, on the same sources.
@@ -196,13 +279,6 @@ MODEL_PRICES_PER_MTOK = {
 # Batch requests cost this fraction of standard prices (fraction, 0-1).
 BATCH_PRICE_FACTOR = 0.5
 
-# The model and user-message variant chosen from the Step 3 pilot (100
-# sources, after the name-check fix): sonnet/with_hints passed 39%, opus/
-# with_hints 40% (a tie) at under half the cost; with_hints beat plain by
-# 6-7 points on both models.
-GENERATION_MODEL = "claude-sonnet-5-5"
-GENERATION_VARIANT = "with_hints"
-
 # All API spending, pilot and batches together, must stay under this (US
 # dollars): the account has $100 of credit, and estimates can be off by a
 # few percent, so 10% is held back.
@@ -231,7 +307,7 @@ MAX_AUDIT_ERROR_RATE = 0.10
 
 # Valid pairs in data/audit_sample.csv for hand-checking (count). 300 gives
 # a 95% confidence interval of about +-3.4 points around a 10% error rate.
-AUDIT_SAMPLE_SIZE = 300
+AUDIT_SAMPLE_SIZE = SIZES.audit_sample_size
 
 # Valid pairs the dataset aims for (count). Fewer is reported in
 # DATASET.md with the number of extra sources needed at the observed rate.
@@ -239,7 +315,7 @@ MIN_VALID_PAIRS = 20_000
 
 # Test-split sources written to data/gold_sources.csv for a hand-written
 # gold set (count), and the seed offset used to choose them.
-GOLD_SET_SIZE = 200
+GOLD_SET_SIZE = SIZES.gold_set_size
 GOLD_SEED_OFFSET = 5
 
 # Added to RANDOM_SEED when drawing the audit sample (integer offset).
@@ -251,3 +327,127 @@ CONFIDENCE_Z = 1.96
 # Share of articles in each split, out of 100 hash buckets (percent). By
 # article, so no article's sentences appear in two splits.
 SPLIT_PERCENTS = (("train", 90), ("dev", 5), ("test", 5))
+
+# Alias with the plan's name for the total budget (US dollars).
+MAX_TOTAL_SPEND_USD = SPEND_LIMIT_USD
+
+# --- Analyzer disk cache -----------------------------------------------------
+
+# Every analyzed sentence is stored here, keyed by a hash of the analyzer
+# revision and the text, so no sentence is analyzed twice across steps.
+ANALYZER_CACHE_PATH = DATA_DIR / "analyzer_cache.jsonl"
+
+# --- B6: the fallback (substitutor) ------------------------------------------
+
+# Masked language model that proposes replacement words (dicta-il/dictabert
+# is a BertForMaskedLM; check item 2, verified with fill-mask 2026-11-21).
+MASKED_LM_MODEL = "dicta-il/dictabert"
+# Commit hash on the Hub, recorded 2026-11-21 (latest commit, 2023-12-28).
+MASKED_LM_REVISION = "8884c6db002aba4002ee638fe4070c92e9ffbbf1"
+
+# Candidates asked from the masked language model per hard word (count).
+SUBSTITUTE_TOP_K = SIZES.substitute_top_k
+
+# Morphological features that a replacement must share with the original
+# word, where the original has them. They carry agreement with the words
+# around it (see docs/GLOSSARY.md).
+AGREEMENT_FEATURES = ("Gender", "Number", "Person", "Tense")
+
+# --- B6: generators ------------------------------------------------------------
+
+# Beams searched by the trained model, and candidates kept from them (count).
+NUM_BEAMS = 5
+NUM_CANDIDATES = 4
+
+# The off-the-shelf Hebrew instruct model (check item 3, read from the Hub on
+# 2026-11-21): the newest instruct-tuned DictaLM. 12.3B parameters in BF16
+# (about 25 GB of weights), NVIDIA Open Model License, not gated, needs
+# trust_remote_code (a hybrid Mamba/attention model).
+LOCAL_LLM_MODEL = "dicta-il/DictaLM-3.0-Nemotron-12B-Instruct"
+LOCAL_LLM_REVISION = "d08cd8264b74595dc38aa046b0ab9639240f6570"
+# GPU memory the model needs (GB): weights plus about 20% for activations.
+LOCAL_LLM_MEMORY_GB_FULL = 30
+LOCAL_LLM_MEMORY_GB_4BIT = 9
+
+# Output cap for the local LLM (tokens). It does not think before answering,
+# so the plan's 400 applies here, unlike the Claude cap above.
+LOCAL_LLM_MAX_NEW_TOKENS = 400
+
+# --- B7: training ----------------------------------------------------------------
+
+SEQ2SEQ_MODEL_NAME = "google/mt5-base"
+# Commit hashes on the Hub, recorded 2026-11-21.
+SEQ2SEQ_MODEL_REVISION = "2eb15465c5dd7f72a8f7984306ad05ebc3dd1e1f"
+# The much smaller model used by rehearsal training.
+REHEARSAL_SEQ2SEQ_MODEL_NAME = "google/mt5-small"
+REHEARSAL_SEQ2SEQ_MODEL_REVISION = "73fb5dbe4756edadc8fbe8c769b0a109493acf7a"
+
+# Longest source and target kept for training (tokens of the mT5 tokenizer).
+# Longer pairs are dropped, never truncated. Set in D10 to the 99th
+# percentile of the real training set, rounded up to a multiple of 8.
+MAX_SOURCE_TOKENS = 128
+MAX_TARGET_TOKENS = 128
+# Above this share of dropped pairs, loading prints a warning (fraction).
+MAX_DROPPED_SHARE = 0.01
+
+# Optimizer step size (AdamW). 3e-4 is a common starting point for mT5.
+LEARNING_RATE = 3e-4
+# Pairs per training step (count) on one GPU.
+TRAIN_BATCH_SIZE = 16
+# Passes over the training set at most (count); early stopping usually ends
+# training sooner.
+MAX_EPOCHS = 10
+# Epochs without a lower dev loss before training stops (count).
+EARLY_STOPPING_PATIENCE = 2
+
+# Sanity run: pairs, epochs, and the highest final loss that counts as the
+# model having learned them (cross-entropy per token).
+SANITY_PAIRS = 100
+SANITY_EPOCHS = 50
+SANITY_MAX_LOSS = 0.5
+
+# Training steps after which the total training time is projected (count).
+TIME_PROJECTION_STEPS = 100
+
+# Rehearsal training: pairs and optimizer steps (counts). Only proves the
+# code path runs; the model learns nothing.
+REHEARSAL_TRAIN_PAIRS = 20
+REHEARSAL_TRAIN_STEPS = 2
+
+# --- B8: evaluation ----------------------------------------------------------------
+
+# Dev sources scored per checkpoint by gpu_3_pick_checkpoint.py (count).
+CHECKPOINT_EVAL_SIZE = SIZES.checkpoint_eval_size
+# Dev and test sources each system is run on in gpu_5_evaluate.py (count).
+EVAL_SOURCES_PER_SPLIT = SIZES.eval_sources_per_split
+# Dev sources the fallback is evaluated on (count).
+FALLBACK_EVAL_SIZE = SIZES.fallback_eval_size
+# Before/after pairs in reports/fallback_review.csv (count).
+FALLBACK_REVIEW_SIZE = 50
+# Test sources in the blind human rating sheet (count).
+HUMAN_RATING_SOURCES = SIZES.human_rating_sources
+# Real dev sources the fallback is tried on in D10 (count).
+FALLBACK_CPU_SAMPLE_SIZE = 20
+# Self-audit size in D9 (count).
+SELF_AUDIT_SIZE = 100
+# Added to RANDOM_SEED for the evaluation samples (integer offsets).
+EVAL_SEED_OFFSET = 6
+RATING_SEED_OFFSET = 7
+SELF_AUDIT_SEED_OFFSET = 8
+
+# Examples where systems disagree, in reports/SUMMARY.md (count).
+SUMMARY_DISAGREEMENT_EXAMPLES = 10
+
+# --- B9: GPU machine checks -----------------------------------------------------
+
+# Disk one mT5-base checkpoint takes (GB): 580M parameters in fp32. The newest
+# checkpoint also keeps the optimizer state, about twice as much again.
+CHECKPOINT_GB = 2.3
+OPTIMIZER_STATE_GB = 4.6
+# Models downloaded on the GPU machine (GB): mT5-base, the analyzer, the masked
+# language model and LaBSE; the local LLM separately.
+MODEL_DOWNLOADS_GB = 7.0
+LOCAL_LLM_DOWNLOAD_GB = 25.0
+# Recommended GPU memory for training mT5-base at TRAIN_BATCH_SIZE with
+# 128-token inputs (GB, an estimate; G3 confirms it).
+TRAINING_GPU_MEMORY_GB = 16
