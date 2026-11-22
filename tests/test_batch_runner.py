@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 import hebsimp.batch_runner as batch_runner
+import hebsimp.claude_client as claude_client
 from hebsimp.batch_runner import (
     check_not_submitted,
     chunk,
@@ -27,6 +28,7 @@ SOURCES = {
 
 @pytest.fixture(autouse=True)
 def data_in_tmp(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(claude_client, "SPEND_LEDGER_PATH", tmp_path / "ledger.jsonl")
     for name in ("MANIFEST_PATH", "RAW_PAIRS_PATH", "FAILURES_PATH"):
         path = tmp_path / getattr(batch_runner, name).name
         monkeypatch.setattr(batch_runner, name, path)
@@ -73,7 +75,7 @@ def expired(source_id: str) -> SimpleNamespace:
 
 
 def entry(batch_id: str = "batch-1", retry: bool = False) -> dict:
-    return {"batch_id": batch_id, "model": "m", "retry": retry}
+    return {"batch_id": batch_id, "model": "claude-sonnet-5-5", "retry": retry}
 
 
 def test_chunk_keeps_order_and_size() -> None:
@@ -140,3 +142,11 @@ def test_every_id_ends_in_exactly_one_file_after_a_retry() -> None:
     failures = [r["id"] for r in read_jsonl(batch_runner.FAILURES_PATH)]
     assert sorted(pairs) == ["he-000001", "he-000002"]
     assert failures == ["he-000003"]
+
+
+def test_fetch_records_the_cost_of_new_pairs_only() -> None:
+    results = [succeeded("he-000001"), expired("he-000002")]
+    store_results(results, SOURCES, entry())
+    store_results(results, SOURCES, entry())
+    ledger = read_jsonl(claude_client.SPEND_LEDGER_PATH)
+    assert [line["requests"] for line in ledger] == [1]

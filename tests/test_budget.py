@@ -4,6 +4,7 @@ import pytest
 
 import hebsimp.batch_runner as batch_runner
 import hebsimp.budget as budget
+import hebsimp.claude_client as claude_client
 from hebsimp.batch_runner import manifest_entry, save_manifest
 from hebsimp.claude_client import GenerationResult
 from hebsimp.jsonl_io import write_jsonl_atomic
@@ -14,6 +15,7 @@ MODEL = "claude-sonnet-5-5"
 
 @pytest.fixture(autouse=True)
 def data_in_tmp(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(claude_client, "SPEND_LEDGER_PATH", tmp_path / "ledger.jsonl")
     for name in ("MANIFEST_PATH", "RAW_PAIRS_PATH", "FAILURES_PATH"):
         path = tmp_path / getattr(batch_runner, name).name
         monkeypatch.setattr(batch_runner, name, path)
@@ -63,6 +65,8 @@ def test_spending_includes_pilot_and_outstanding_requests() -> None:
         True,
     )
     assert budget.pilot_spend() == pytest.approx(1.0)
+    claude_client.record_spend("03_pilot", MODEL, 1.0, 1)
+    assert budget.billed_spend() == pytest.approx(1.0)
     # Before any fetch, a request is priced from the pilot at batch prices.
     assert budget.cost_per_request(MODEL, "plain") == pytest.approx(0.5)
     save_manifest([manifest_entry("b1", ["a", "b"], MODEL, "d", False)])

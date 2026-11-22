@@ -5,6 +5,8 @@ Example:
     ->  "# Hebrew simplification pairs\\n\\n..."
 """
 
+import math
+
 from hebsimp import config
 from hebsimp.pair_filter import rejection_histogram
 from hebsimp.sources import bucket_index
@@ -40,6 +42,20 @@ def split_table(splits: dict[str, list[dict]], buckets: tuple) -> list[str]:
     return lines
 
 
+def shortfall_lines(valid_count: int, generated_count: int) -> list[str]:
+    """Return how many more sources MIN_VALID_PAIRS needs, at the observed rate."""
+    missing = config.MIN_VALID_PAIRS - valid_count
+    if missing <= 0:
+        return [f"At least `MIN_VALID_PAIRS` ({config.MIN_VALID_PAIRS:,}) pairs."]
+    pass_rate = valid_count / generated_count
+    needed = math.ceil(missing / pass_rate)
+    return [
+        f"{missing:,} pairs short of `MIN_VALID_PAIRS` "
+        f"({config.MIN_VALID_PAIRS:,}). At the observed pass rate of "
+        f"{pass_rate:.1%}, about {needed:,} more sources would be needed.",
+    ]
+
+
 def dataset_card(
     valid: list[dict],
     rejected: list[dict],
@@ -57,8 +73,12 @@ def dataset_card(
         "",
         f"- Valid pairs: {len(valid):,} from {len(articles):,} articles",
         f"- Rejected pairs: {len(rejected):,}",
+        f"- Generated pairs: {len(valid) + len(rejected):,} "
+        f"(pass rate {len(valid) / max(len(valid) + len(rejected), 1):.1%})",
         f"- Generation model: {model}",
         f"- Prompt SHA-256: {prompt_sha256}",
+        "",
+        *shortfall_lines(len(valid), len(valid) + len(rejected)),
         "",
         "## Pairs per split and source length",
         "",
@@ -79,8 +99,8 @@ def dataset_card(
         "",
         "## Audit",
         "",
-        "Not filled in yet. After filling data/audit_sample.csv, run",
-        "`uv run scripts/05_filter_and_split.py --summarize-audit`.",
+        "Not filled in yet. After filling reports/audit_sample.csv, run",
+        "`uv run scripts/05_filter_pairs.py --summarize-audit`.",
         "",
     ]
     return "\n".join(lines)

@@ -19,7 +19,13 @@ from collections.abc import Iterable
 from datetime import UTC, datetime
 from pathlib import Path
 
-from hebsimp.claude_client import GenerationResult, request_params, result_from_message
+from hebsimp.claude_client import (
+    GenerationResult,
+    cost_usd,
+    record_spend,
+    request_params,
+    result_from_message,
+)
 from hebsimp.config import DATA_DIR
 from hebsimp.jsonl_io import (
     append_jsonl_many,
@@ -211,7 +217,8 @@ def store_results(
 ) -> tuple[int, int]:
     """Append new results of one batch; skip ids already written.
 
-    Returns the number of pairs and failures written.
+    Records the cost of the new pairs in the spend ledger. Returns the
+    number of pairs and failures written.
     """
     done_pairs = written_ids(RAW_PAIRS_PATH)
     done_failures = failure_keys()
@@ -225,6 +232,12 @@ def store_results(
             failures.append(record)
     append_jsonl_many(RAW_PAIRS_PATH, pairs)
     append_jsonl_many(FAILURES_PATH, failures)
+    if pairs:
+        # Only succeeded requests are billed.
+        usd = 0.0
+        for record in pairs:
+            usd += cost_usd(usage_from_record(record), entry["model"], batch=True)
+        record_spend("04_generate", entry["model"], usd, len(pairs))
     return len(pairs), len(failures)
 
 

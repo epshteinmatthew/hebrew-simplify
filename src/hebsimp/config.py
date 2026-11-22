@@ -27,6 +27,8 @@ DATA_DIR = REPO_ROOT / "data"
 DOCS_DIR = REPO_ROOT / "docs"
 PROMPTS_DIR = REPO_ROOT / "prompts"
 FIXTURES_DIR = REPO_ROOT / "tests" / "fixtures"
+# Review reports a person reads to judge each step (committed to git).
+REPORTS_DIR = REPO_ROOT / "reports"
 
 # --- Hugging Face models (pinned) --------------------------------------------
 
@@ -230,6 +232,15 @@ MAX_AUDIT_ERROR_RATE = 0.10
 # Valid pairs in data/audit_sample.csv for hand-checking (count). 300 gives
 # a 95% confidence interval of about +-3.4 points around a 10% error rate.
 AUDIT_SAMPLE_SIZE = 300
+
+# Valid pairs the dataset aims for (count). Fewer is reported in
+# DATASET.md with the number of extra sources needed at the observed rate.
+MIN_VALID_PAIRS = 20_000
+
+# Test-split sources written to data/gold_sources.csv for a hand-written
+# gold set (count), and the seed offset used to choose them.
+GOLD_SET_SIZE = 200
+GOLD_SEED_OFFSET = 5
 
 # Added to RANDOM_SEED when drawing the audit sample (integer offset).
 AUDIT_SEED_OFFSET = 3

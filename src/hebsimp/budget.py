@@ -1,10 +1,9 @@
 """Keep all API spending, pilot and batches together, under SPEND_LIMIT_USD.
 
-Committed spending is what is already billed plus what the batches that
-are still running will cost:
+Committed spending is what the ledger (data/spend_ledger.jsonl) records
+as already billed, plus what the batches still running will cost:
 
-    pilot calls (standard prices)
-    + fetched batch results (batch prices)
+    ledger total (pilot calls, check calls, fetched batch results)
     + unfetched requests x the estimated cost per request
 
 Until a batch result is fetched, a request is priced from the pilot with no
@@ -24,7 +23,7 @@ from hebsimp.batch_runner import (
     load_manifest,
     usage_from_record,
 )
-from hebsimp.claude_client import cost_usd
+from hebsimp.claude_client import cost_usd, total_spend
 from hebsimp.config import MAX_PILOT_ROUNDS, PILOT_ROUND, SPEND_LIMIT_USD
 from hebsimp.jsonl_io import read_jsonl
 from hebsimp.pilot import load_raw, pilot_raw_path, uncached
@@ -85,14 +84,14 @@ def cost_per_request(model: str, variant: str) -> float:
 
 
 def billed_spend() -> float:
-    """Return what the pilot and the fetched batch results cost (USD)."""
-    return pilot_spend() + batch_spend()
+    """Return everything recorded in the spend ledger (USD)."""
+    return total_spend()
 
 
 def committed_spend(model: str, variant: str) -> float:
     """Return billed spending plus the estimate for unfetched requests (USD)."""
     outstanding = unfetched_count() * cost_per_request(model, variant)
-    return pilot_spend() + batch_spend() + outstanding
+    return billed_spend() + outstanding
 
 
 def affordable_count(model: str, variant: str) -> int:

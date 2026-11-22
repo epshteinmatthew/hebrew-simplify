@@ -68,17 +68,27 @@ they are recorded here so the build matches the final plan's bookkeeping.
 13. **Pilot round 2 used a revised `system.md`** (a stricter basic-
     vocabulary rule and an explicit length cap of +25% words), on the same
     100 sources. Pass rates: sonnet plain 27%, sonnet with_hints 37%, opus
-    plain 33%, opus with_hints 47%. Cost $2.70.
+    plain 33%, opus with_hints 47%. Cost $1.74.
 
 14. **Paid work stopped after pilot round 2.** The best pass rate, 47%, is
     below the 50% PLAN_FINAL requires after the second round, so the D8
-    top-up was not run. Total API spend: $28.54 of $90 (pilot $0.95 +
-    $2.70, batches $24.89). Alternative: top up anyway with opus/with_hints
+    top-up was not run. Total API spend: $27.59 of $90 (pilot $0.95 +
+    $1.74, batches $24.89, one check call under $0.01), as recorded in
+    `data/spend_ledger.jsonl`. Alternative: top up anyway with opus/with_hints
     (about $115 for 30,000 sources at the measured round-2 cost, so only
     part would have fit); not allowed by the plan's rule.
 
-15. **The dataset mixes prompts in one sense only:** all 30,000 generated
-    pairs used the round-1 prompt (frozen SHA-256 `3746761e...`). The
+15. **The dataset was generated with the round-1 prompt, not the one now in
+    `prompts/`.** All 30,000 pairs used the frozen round-1 prompt (SHA-256
+    `3746761e...`, saved in `data/prompt_frozen.md`). The
     round-2 prompt and examples now in `prompts/` were never used for
     batch generation; `04_generate.py` will refuse to run until the
     prompt is re-frozen, which is intended.
+
+16. **The spend ledger was backfilled** from the usage saved with every
+    pilot call and batch result, because it was added after those calls.
+    From now on every paid call records itself as it happens.
+
+17. **The `split` field was added to the existing `data/sources.jsonl`**
+    (train 27,028, dev 1,438, test 1,534). It is computed from the article
+    id alone, so this changes no source; Step 5 now splits pairs by it.

@@ -13,6 +13,8 @@ Usage:
 import argparse
 
 from hebsimp.config import (
+    GOLD_SEED_OFFSET,
+    GOLD_SET_SIZE,
     LENGTH_BUCKETS,
     RANDOM_SEED,
     SOURCES_PER_BUCKET,
@@ -20,11 +22,14 @@ from hebsimp.config import (
     SOURCES_SEED_OFFSET,
 )
 from hebsimp.csv_io import write_csv_atomic
-from hebsimp.jsonl_io import write_jsonl_atomic
+from hebsimp.jsonl_io import read_jsonl, write_jsonl_atomic
+from hebsimp.records import SourceSentence
 from hebsimp.runtime import set_seed
 from hebsimp.sources import (
     CHECKPOINT_PATH,
     FUNNEL_STAGES,
+    GOLD_HEADER,
+    GOLD_SOURCES_PATH,
     REVIEW_HEADER,
     SOURCES_PATH,
     SOURCES_REVIEW_PATH,
@@ -32,6 +37,7 @@ from hebsimp.sources import (
     bucket_counts,
     collect_sources,
     find_problems,
+    gold_rows,
     load_checkpoint,
     review_row,
     review_sample,
@@ -46,6 +52,15 @@ def write_outputs(state: CollectionState, force: bool) -> None:
     rows = [review_row(record) for record in sample]
     write_csv_atomic(SOURCES_REVIEW_PATH, REVIEW_HEADER, rows, force)
     print(f"Wrote {SOURCES_PATH} and {SOURCES_REVIEW_PATH}")
+
+
+def write_gold_sources(records: list[SourceSentence], force: bool) -> None:
+    """Write the gold-set sheet, unless it exists (Matthew may be filling it)."""
+    if GOLD_SOURCES_PATH.exists() and not force:
+        return
+    rows = gold_rows(records, GOLD_SET_SIZE, RANDOM_SEED + GOLD_SEED_OFFSET)
+    write_csv_atomic(GOLD_SOURCES_PATH, GOLD_HEADER, rows, force)
+    print(f"Wrote {GOLD_SOURCES_PATH}: fill its simple column by hand.")
 
 
 def print_report(state: CollectionState, per_bucket: int) -> None:
@@ -88,6 +103,8 @@ def main() -> None:
     if SOURCES_PATH.exists() and not args.force:
         print(f"{SOURCES_PATH} exists; reporting on it. Pass --force to rebuild.")
         print_report(load_checkpoint(CHECKPOINT_PATH), args.per_bucket)
+        records = [SourceSentence(**data) for data in read_jsonl(SOURCES_PATH)]
+        write_gold_sources(records, force=False)
         return
     if args.force:
         CHECKPOINT_PATH.unlink(missing_ok=True)
@@ -101,6 +118,7 @@ def main() -> None:
             "Fix the cause, then rerun with --force."
         )
     write_outputs(state, args.force)
+    write_gold_sources(state.records, args.force)
     print_report(state, args.per_bucket)
 
 

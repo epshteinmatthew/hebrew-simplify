@@ -49,6 +49,8 @@ class SourceSentence:
     text: str
     n_words: int
     offlist_lemmas: list[str]
+    # "train", "dev" or "test", from a hash of article_id (see splits.py).
+    split: str | None = None
 
 
 def token_from_dict(data: dict) -> Token:

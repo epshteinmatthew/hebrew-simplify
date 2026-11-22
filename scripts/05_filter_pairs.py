@@ -1,14 +1,15 @@
-"""Step 5: filter the raw outputs, split by article, and write DATASET.md.
+"""Step 5: filter the generated pairs and write the dataset.
 
-Cleans each output, rejects bad pairs (cheap checks first, then the
-validator, then duplicates), splits the valid pairs by article into train,
-dev and test, writes a 300-pair audit sample to fill in by hand, and writes
-data/DATASET.md. Validation is cached in data/validation_cache.jsonl, so a
-rerun resumes.
+Cleans each output, rejects bad pairs (stop reason and empty output first,
+then the validator, then duplicates), and writes the passing pairs by their
+source's split to data/pairs_{train,dev,test}.jsonl, the rest with every
+failure reason to data/pairs_rejected.jsonl, a 300-pair audit sample to
+fill in by hand (reports/audit_sample.csv), and data/DATASET.md.
+Validation is cached in data/validation_cache.jsonl, so a rerun resumes.
 
 Usage:
-    uv run scripts/05_filter_and_split.py [--force]
-    uv run scripts/05_filter_and_split.py --summarize-audit
+    uv run scripts/05_filter_pairs.py [--force]
+    uv run scripts/05_filter_pairs.py --summarize-audit
 """
 
 import argparse
@@ -25,6 +26,7 @@ from hebsimp.config import (
     LENGTH_BUCKETS,
     MAX_AUDIT_ERROR_RATE,
     RANDOM_SEED,
+    REPORTS_DIR,
 )
 from hebsimp.csv_io import CSV_ENCODING, write_csv_atomic
 from hebsimp.dataset_card import dataset_card
@@ -35,6 +37,7 @@ from hebsimp.pair_filter import (
     audit_rows,
     filter_pairs,
     make_cached_validator,
+    pairs_path,
     rejection_histogram,
     wilson_interval,
 )
@@ -42,9 +45,8 @@ from hebsimp.records import SourceSentence
 from hebsimp.sources import SOURCES_PATH
 from hebsimp.splits import split_pairs
 
-VALID_PATH = DATA_DIR / "pairs_valid.jsonl"
 REJECTED_PATH = DATA_DIR / "pairs_rejected.jsonl"
-AUDIT_PATH = DATA_DIR / "audit_sample.csv"
+AUDIT_PATH = REPORTS_DIR / "audit_sample.csv"
 CARD_PATH = DATA_DIR / "DATASET.md"
 VALIDATION_CACHE_PATH = DATA_DIR / "validation_cache.jsonl"
 
@@ -71,10 +73,9 @@ def audit_lines() -> list[str]:
 
 
 def write_outputs(valid, rejected, splits, force: bool) -> None:
-    write_jsonl_atomic(VALID_PATH, valid, force)
     write_jsonl_atomic(REJECTED_PATH, rejected, force)
     for name, pairs in splits.items():
-        write_jsonl_atomic(DATA_DIR / f"{name}.jsonl", pairs, force)
+        write_jsonl_atomic(pairs_path(name), pairs, force)
     rows = audit_rows(valid, AUDIT_SAMPLE_SIZE, RANDOM_SEED + AUDIT_SEED_OFFSET)
     write_csv_atomic(AUDIT_PATH, AUDIT_HEADER, rows, force)
 

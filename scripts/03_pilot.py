@@ -13,9 +13,10 @@ Usage:
 """
 
 import argparse
+import threading
 
 from hebsimp.budget import billed_spend, pilot_spend
-from hebsimp.claude_client import make_client, simplify_once
+from hebsimp.claude_client import cost_usd, make_client, record_spend, simplify_once
 from hebsimp.config import (
     ESTIMATE_OUTPUT_TOKENS,
     MAX_PILOT_ROUNDS,
@@ -134,9 +135,14 @@ def main() -> None:
     if len(load_raw(raw_path)) < len(jobs):
         confirm(estimate_cost(client, system_prompt, jobs), args.yes)
 
+    ledger_lock = threading.Lock()
+
     def generate(model: str, variant: str, source: SourceSentence):
         message = build_user_message(source, variant)
-        return simplify_once(client, model, system_prompt, message)
+        result = simplify_once(client, model, system_prompt, message)
+        with ledger_lock:
+            record_spend("03_pilot", model, cost_usd(result, model, batch=False), 1)
+        return result
 
     errors = run_jobs(jobs, sources_by_id, generate, raw_path, PILOT_THREADS)
     if errors:

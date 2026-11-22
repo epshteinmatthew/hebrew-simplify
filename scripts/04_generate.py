@@ -43,7 +43,7 @@ from hebsimp.budget import (
     cost_per_request,
     fetched_pairs,
 )
-from hebsimp.claude_client import cost_usd, make_client, simplify_once
+from hebsimp.claude_client import cost_usd, make_client, record_spend, simplify_once
 from hebsimp.config import (
     BATCH_CHUNK_SIZE,
     BATCH_PRICE_FACTOR,
@@ -120,6 +120,7 @@ def command_check(args) -> None:
     source = sources[min(sources)]
     message = build_user_message(source, variant)
     result = simplify_once(make_client(), model, system_prompt, message)
+    record_spend("04_check", model, cost_usd(result, model, batch=False), 1)
     print(f"Source: {source.text}\nOutput: {result.text}\n{result}")
 
 

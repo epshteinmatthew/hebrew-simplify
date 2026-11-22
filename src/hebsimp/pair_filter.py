@@ -15,6 +15,7 @@ from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 
+from hebsimp.config import DATA_DIR
 from hebsimp.hebrew_text import normalize_for_dedup
 from hebsimp.jsonl_io import append_jsonl_many, read_jsonl, to_json_dict
 from hebsimp.records import Failure, FailureReason, SourceSentence, ValidationResult
@@ -59,11 +60,17 @@ def precheck_reason(raw: dict, output: str) -> str | None:
     return None
 
 
+def pairs_path(split: str) -> Path:
+    """Return where one split's valid pairs go: "train" -> pairs_train.jsonl."""
+    return DATA_DIR / f"pairs_{split}.jsonl"
+
+
 def pair_base(raw: dict, output: str, source: SourceSentence) -> dict:
     return {
         "id": raw["id"],
         "article_id": source.article_id,
         "n_words": source.n_words,
+        "split": source.split,
         "source": raw["source"],
         "output": output,
     }

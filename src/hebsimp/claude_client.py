@@ -16,20 +16,25 @@ request sets a low effort instead (GENERATION_EFFORT).
 """
 
 from dataclasses import dataclass
+from datetime import UTC, datetime
 
 import anthropic
 from dotenv import dotenv_values
 
 from hebsimp.config import (
     BATCH_PRICE_FACTOR,
+    DATA_DIR,
     GENERATION_EFFORT,
     GENERATION_MAX_TOKENS,
     MODEL_PRICES_PER_MTOK,
     PROMPT_CACHE_TTL,
     REPO_ROOT,
 )
+from hebsimp.jsonl_io import append_jsonl, read_jsonl
 
 ENV_PATH = REPO_ROOT / ".env"
+# One line per paid call or fetched batch, with its actual cost.
+SPEND_LEDGER_PATH = DATA_DIR / "spend_ledger.jsonl"
 API_KEY_NAME = "ANTHROPIC_API_KEY"
 TOKENS_PER_MILLION = 1_000_000
 
@@ -120,3 +125,22 @@ def cost_usd(result: GenerationResult, model: str, batch: bool) -> float:
     if batch:
         dollars *= BATCH_PRICE_FACTOR
     return dollars
+
+
+def record_spend(step: str, model: str, usd: float, requests: int) -> None:
+    """Append the actual cost of a call or of a fetched batch to the ledger."""
+    entry = {
+        "step": step,
+        "model": model,
+        "usd": round(usd, 6),
+        "requests": requests,
+        "at": datetime.now(UTC).isoformat(),
+    }
+    append_jsonl(SPEND_LEDGER_PATH, entry)
+
+
+def total_spend() -> float:
+    """Return the sum of every ledger entry (US dollars)."""
+    if not SPEND_LEDGER_PATH.exists():
+        return 0.0
+    return sum(entry["usd"] for entry in read_jsonl(SPEND_LEDGER_PATH))

@@ -40,12 +40,15 @@ from hebsimp.config import (
 from hebsimp.hebrew_text import count_words, is_clean_sentence, normalize_for_dedup
 from hebsimp.jsonl_io import to_json_dict, write_lines_atomic
 from hebsimp.records import AnalyzedSentence, SourceSentence
+from hebsimp.splits import split_for_article
 from hebsimp.validator import AnalyzeFunction, needs_simplifying, offlist_lemmas
 from hebsimp.whitelist import load_whitelist, pick_random
 from hebsimp.wikipedia import iter_article_sentences
 
 SOURCES_PATH = DATA_DIR / "sources.jsonl"
 SOURCES_REVIEW_PATH = DATA_DIR / "sources_review.csv"
+GOLD_SOURCES_PATH = DATA_DIR / "gold_sources.csv"
+GOLD_HEADER = ["id", "article_title", "source", "simple"]
 CHECKPOINT_PATH = DATA_DIR / "sources_checkpoint.json"
 
 # Step 4 uses the id as the batch custom_id, which must match this.
@@ -228,6 +231,7 @@ def to_record(
         text=candidate.text,
         n_words=candidate.n_words,
         offlist_lemmas=offlist_lemmas(sentence, whitelist),
+        split=split_for_article(candidate.article_id),
     )
 
 
@@ -341,3 +345,15 @@ def review_row(record: SourceSentence) -> list:
 
 
 REVIEW_HEADER = ["id", "n_words", "article_title", "text", "offlist_lemmas"]
+
+
+def gold_rows(records: list[SourceSentence], size: int, seed: int) -> list[list]:
+    """Return seeded test-split sources with an empty "simple" column.
+
+    Matthew fills "simple" by hand; the evaluation uses filled rows for SARI.
+    """
+    test = [record for record in records if record.split == "test"]
+    rows = []
+    for record in sorted(pick_random(test, size, seed), key=lambda r: r.id):
+        rows.append([record.id, record.article_title, record.text, ""])
+    return rows

@@ -3,7 +3,7 @@
 import pytest
 
 import hebsimp.pair_filter as pair_filter
-from hebsimp.config import DATA_DIR, RANDOM_SEED
+from hebsimp.config import RANDOM_SEED
 from hebsimp.dataset_card import dataset_card
 from hebsimp.jsonl_io import read_jsonl
 from hebsimp.pair_filter import (
@@ -13,10 +13,11 @@ from hebsimp.pair_filter import (
     clean_output,
     filter_pairs,
     make_cached_validator,
+    pairs_path,
     wilson_interval,
 )
 from hebsimp.records import Failure, FailureReason, SourceSentence, ValidationResult
-from hebsimp.splits import split_for, split_pairs
+from hebsimp.splits import split_for_article, split_pairs
 from hebsimp.whitelist import pick_random
 
 # Pairs checked per split by the slow test (count).
@@ -35,7 +36,9 @@ def raw(source_id: str, output: str, stop: str = "end_turn") -> dict:
 
 
 def source(source_id: str, article: str) -> SourceSentence:
-    return SourceSentence(source_id, article, "t", "w " * 10, 10, [])
+    return SourceSentence(
+        source_id, article, "t", "w " * 10, 10, [], split_for_article(article)
+    )
 
 
 def fake_validate(pairs):
@@ -68,7 +71,10 @@ def test_filter_rejects_with_reasons_and_dedups() -> None:
 
 
 def test_no_article_in_two_splits() -> None:
-    pairs = [{"article_id": str(n % 400), "n_words": 10} for n in range(4000)]
+    pairs = []
+    for n in range(4000):
+        article = str(n % 400)
+        pairs.append({"article_id": article, "split": split_for_article(article)})
     seen = {}
     for name, group in split_pairs(pairs).items():
         for pair in group:
@@ -76,8 +82,8 @@ def test_no_article_in_two_splits() -> None:
 
 
 def test_split_is_stable_and_roughly_90_5_5() -> None:
-    names = [split_for(str(n)) for n in range(20_000)]
-    assert split_for("12345") == split_for("12345")
+    names = [split_for_article(str(n)) for n in range(20_000)]
+    assert split_for_article("12345") == split_for_article("12345")
     assert 0.88 < names.count("train") / len(names) < 0.92
     assert 0.04 < names.count("test") / len(names) < 0.06
 
@@ -114,7 +120,10 @@ def test_audit_counts_only_y_and_n() -> None:
 
 
 def test_dataset_card_counts_are_computed() -> None:
-    valid = [{"article_id": "1", "n_words": 10}, {"article_id": "2", "n_words": 30}]
+    valid = [
+        {"article_id": "1", "n_words": 10, "split": "train"},
+        {"article_id": "2", "n_words": 30, "split": "test"},
+    ]
     splits = split_pairs(valid)
     rejected = [{"reasons": [STOP_REASON]}]
     card = dataset_card(
@@ -126,8 +135,8 @@ def test_dataset_card_counts_are_computed() -> None:
 
 @pytest.mark.slow
 @pytest.mark.skipif(
-    not (DATA_DIR / "train.jsonl").exists(),
-    reason="Splits not found. Run scripts/05_filter_and_split.py.",
+    not pairs_path("train").exists(),
+    reason="Splits not found. Run scripts/05_filter_pairs.py.",
 )
 def test_pairs_in_the_splits_pass_validate() -> None:
     # Validating every pair takes hours on CPU, so a seeded sample per split.
@@ -135,7 +144,7 @@ def test_pairs_in_the_splits_pass_validate() -> None:
 
     pairs = []
     for name in ("train", "dev", "test"):
-        records = read_jsonl(DATA_DIR / f"{name}.jsonl")
+        records = read_jsonl(pairs_path(name))
         for record in pick_random(records, SPLIT_CHECK_SAMPLE, RANDOM_SEED):
             pairs.append((record["source"], record["output"]))
     for (source_text, output), result in zip(pairs, validate_many(pairs), strict=True):
