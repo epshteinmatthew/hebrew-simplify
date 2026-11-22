@@ -53,6 +53,8 @@ explicit = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Fast tests only by default; `uv run pytest -m slow` runs the real-model ones.
+addopts = "-m 'not slow'"
 markers = ["slow: runs the real Hugging Face models (deselect with -m 'not slow')"]
 
 [tool.ruff]
