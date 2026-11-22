@@ -49,8 +49,9 @@ simplify.py, for each sentence (the decision ladder):
 ## Setup
 
 ```bash
-uv sync --extra cpu      # on a machine without an NVIDIA GPU
-uv sync --extra gpu      # on a CUDA machine (CUDA 13.2 build of torch)
+uv sync                               # CPU build of torch (the default)
+uv sync --no-group cpu --group gpu    # on a CUDA machine (CUDA 13.2 build);
+export UV_NO_SYNC=1                   # then keep uv run from switching back
 cp .env.example .env     # then put your Anthropic API key in .env
 ```
 

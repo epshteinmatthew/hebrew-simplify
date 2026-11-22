@@ -59,14 +59,19 @@ comparison is last and optional.
 ```bash
 git clone <repo-url> hebrew-simplify && cd hebrew-simplify
 curl -LsSf https://astral.sh/uv/install.sh | sh     # if uv is missing
-uv sync --extra gpu
+uv sync --no-group cpu --group gpu
+export UV_NO_SYNC=1     # keep later `uv run`s from switching back to CPU torch
 tar -xzf /path/to/gpu_bundle.tar.gz
 tmux new -s simp        # so a dropped connection does not kill a run
 ```
 
-`--extra gpu` installs the CUDA 13.2 build of torch (it needs an NVIDIA
-driver of version 580 or newer; `nvidia-smi` shows the driver). If a model
-ever needs a Hugging Face login: `uv run huggingface-cli login`.
+`--group gpu` installs the CUDA 13.2 build of torch and bitsandbytes (for
+`--llm-4bit`). It needs an NVIDIA driver of version 580 or newer;
+`nvidia-smi` shows the driver. A plain `uv sync` installs the CPU build,
+which is the default for laptops. `UV_NO_SYNC=1` must be set in every new
+shell on the GPU machine (inside tmux too), or the next `uv run` reinstalls
+CPU torch. If a model ever needs a Hugging Face login:
+`uv run huggingface-cli login`.
 
 ### G2. Check the machine
 

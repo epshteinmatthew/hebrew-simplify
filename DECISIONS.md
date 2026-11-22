@@ -163,3 +163,32 @@ they are recorded here so the build matches the final plan's bookkeeping.
 31. **The rating sheet is written from whichever of `fallback_only`,
     `seq2seq_hybrid` and `llm_hybrid` have saved outputs**, and is never
     replaced without `--force` once it exists, since it may be filled in.
+
+32. **torch comes from dependency groups**: `cpu` (the default, so a plain
+    `uv sync` on a laptop gets the small CPU build) and `gpu` (CUDA 13.2
+    and bitsandbytes). The GPU machine runs `uv sync --no-group cpu --group
+    gpu` and sets `UV_NO_SYNC=1`. Alternative: extras, but then a plain
+    `uv run` switches torch to the PyPI build on every call.
+
+33. **`MAX_SOURCE_TOKENS` = 96 and `MAX_TARGET_TOKENS` = 104**, the 99th
+    percentiles of the real training set (95 and 101 mT5 tokens) rounded up
+    to a multiple of 8 (D10). A pair over either limit is dropped, so a
+    little over 1% may be dropped and the plan's warning may print.
+
+34. **`sacremoses` was added** because the `evaluate` SARI metric imports
+    it. SARI scores Hebrew sensibly (check item 6): copying the source
+    scored 42.6, the reference 100, half the reference 70.9, on a real dev
+    pair. Words are matched whole, so a changed prefix letter counts as a
+    different word.
+
+35. **Heavy jobs run one at a time, each in its own memory-capped systemd
+    unit.** The analyzer's memory grows to 11-12 GB over a long CPU run;
+    running the filter and the rehearsal together on this 22 GB machine
+    triggered the kernel's out-of-memory killer, which also took down the
+    Claude app. Alternative: a smaller analyzer batch, slower and not
+    needed once jobs are serialized.
+
+36. **In rehearsal the GPU check's disk line is informational**, since the
+    full-size need does not apply to tiny runs; and the fresh clone is
+    made under `rehearsal/` rather than `/tmp`, which here is a 6 GB RAM
+    disk.
