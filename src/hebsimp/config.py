@@ -383,10 +383,11 @@ REHEARSAL_SEQ2SEQ_MODEL_NAME = "google/mt5-small"
 REHEARSAL_SEQ2SEQ_MODEL_REVISION = "73fb5dbe4756edadc8fbe8c769b0a109493acf7a"
 
 # Longest source and target kept for training (tokens of the mT5 tokenizer).
-# Longer pairs are dropped, never truncated. Set in D10 to the 99th
-# percentile of the real training set, rounded up to a multiple of 8.
-MAX_SOURCE_TOKENS = 128
-MAX_TARGET_TOKENS = 128
+# Longer pairs are dropped, never truncated. Set in D10 (2026-11-21) to the
+# 99th percentile of the real training set (95 and 101 tokens), rounded up
+# to a multiple of 8; about 1% of pairs are dropped.
+MAX_SOURCE_TOKENS = 96
+MAX_TARGET_TOKENS = 104
 # Above this share of dropped pairs, loading prints a warning (fraction).
 MAX_DROPPED_SHARE = 0.01
 

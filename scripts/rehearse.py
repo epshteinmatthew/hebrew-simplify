@@ -21,6 +21,7 @@ sources (FIRST_BATCH_FRACTION) until a result has been fetched.
 Usage:
     uv run python scripts/rehearse.py                 # everything
     uv run python scripts/rehearse.py --only data     # up to 05_filter_pairs
+    uv run python scripts/rehearse.py --only fresh-clone   # reuse the last bundle
 """
 
 import os
@@ -205,9 +206,16 @@ def fresh_clone_run() -> None:
 
 def main() -> None:
     parser = make_parser(__doc__)
-    parser.add_argument("--only", choices=["data"], help="stop after the data steps")
+    parser.add_argument(
+        "--only",
+        choices=["data", "fresh-clone"],
+        help="data: stop after the data steps; fresh-clone: only the clone run",
+    )
     parser.add_argument("--no-fresh-clone", action="store_true")
     args = parser.parse_args()
+    if args.only == "fresh-clone":
+        fresh_clone_run()
+        return
     reset_rehearsal_folder()
     write_placeholders()
     run_steps(DATA_STEPS, REPO_ROOT)
