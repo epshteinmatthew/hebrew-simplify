@@ -185,7 +185,10 @@ def run_steps(steps: list[list[str]], cwd: Path) -> None:
 
 def fresh_clone_run() -> None:
     """Clone the committed repository, unpack the bundle, run the GPU stage."""
-    with tempfile.TemporaryDirectory(prefix="hebsimp-clone-") as folder:
+    # On the real disk, under rehearsal/ (git-ignored): /tmp may be a small
+    # RAM disk, too small for the clone's environment and checkpoints.
+    REHEARSAL_ROOT.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="clone-", dir=REHEARSAL_ROOT) as folder:
         clone = Path(folder) / "hebrew-simplify"
         print(f"\n### Fresh clone in {clone} (committed files only)")
         subprocess.run(

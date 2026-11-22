@@ -98,9 +98,9 @@ def check_disk() -> bool:
         + config.MODEL_DOWNLOADS_GB
     )
     free = free_disk_gb()
-    ok = line(
-        free >= needed, f"{free:.0f} GB free disk; training needs about {needed:.0f} GB"
-    )
+    # Rehearsal sizes are tiny, so there the full-size need is only reported.
+    enough = None if config.REHEARSAL and free < needed else free >= needed
+    ok = line(enough, f"{free:.0f} GB free disk; training needs about {needed:.0f} GB")
     with_llm = needed + config.LOCAL_LLM_DOWNLOAD_GB
     line(free >= with_llm or None, f"about {with_llm:.0f} GB with the local LLM (G7)")
     return ok
