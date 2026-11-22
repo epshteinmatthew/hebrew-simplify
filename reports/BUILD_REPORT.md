@@ -6,18 +6,17 @@ round 2** under the plan's 50% rule; everything else was built.
 
 ## Read these first
 
-1. **The fallback changes meaning far too often.** On 20 real dev
-   sentences it replaced 25 hard words, and only about 4 kept the meaning
-   (seminar → course, bought → purchased). The rest swapped in a plausible
-   but different word: Nobel → science, genetics → astronomy, paralysis →
-   training, journalism → literature, renovated → donated, limestone →
-   sand. Six of those 20 sentences passed the validator anyway, five of
-   them with a wrong word, because LaBSE similarity barely moves when one
-   word changes. It was built exactly as B6 specifies and not tuned
-   (DECISIONS 29). Until `candidate_is_acceptable` is tightened (for
-   example a word-level similarity check between the old and new word, or a
-   synonym list), the hybrid's FALLBACK and PARTIAL outputs should not be
-   trusted. See `reports/fallback_cpu_sample.csv`.
+1. **The fallback was fixed after the build, partly.** As specified in B6 it
+   changed meaning far too often: on 20 real dev sentences only about 4 of
+   25 replacements kept the meaning (genetics became astronomy, Nobel became
+   science), and LaBSE sentence similarity did not catch it. It now also
+   requires the new word alone to be close to the old word (LaBSE at least
+   0.80, DECISIONS 37). On the same 20 sentences it replaces 5 of 36 hard
+   words instead of 25: two fine, two borderline, one wrong (hearing became
+   confrontation). It is now conservative, but still wrong about one time in
+   five, and the cutoff was chosen on every labelled swap (no held-out
+   check). The real fix is a Hebrew synonym resource. See
+   `reports/fallback_cpu_sample.csv`.
 2. **The dataset has 8,410 pairs, not 20,000.** The best pilot pass rate
    after round 2 was 47%, below the plan's 50%, so the top-up was not run
    (DECISIONS 14). Full generation had already run under the earlier plan

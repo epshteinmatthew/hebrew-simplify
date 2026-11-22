@@ -19,6 +19,7 @@ from hebsimp.substitutor import (
     MASK_PLACEHOLDER,
     FallbackTools,
     Rejection,
+    Similarity,
     candidate_is_acceptable,
     find_hard_words,
     replace_token,
@@ -35,6 +36,7 @@ HARD = SENTENCE.tokens[POSITION]
 CANDIDATES = {key: token_from_dict(data) for key, data in FIXTURE["candidates"].items()}
 GOOD = 0.9
 LOW = MIN_SIMILARITY - 0.1
+BOTH_GOOD = Similarity(sentence=GOOD, word=GOOD)
 
 
 def with_candidate(key: str) -> AnalyzedSentence:
@@ -53,7 +55,9 @@ for key in CANDIDATES:
 
 
 def make_tools(
-    proposed: list[str], low_similarity: tuple[str, ...] = ()
+    proposed: list[str],
+    low_similarity: tuple[str, ...] = (),
+    low_word_similarity: tuple[str, ...] = (),
 ) -> FallbackTools:
     """Return tools whose proposer offers the given candidate keys, in order."""
 
@@ -62,6 +66,7 @@ def make_tools(
         return [CANDIDATES[key].surface for key in proposed]
 
     low_texts = {with_candidate(key).text for key in low_similarity}
+    low_texts |= {CANDIDATES[key].surface for key in low_word_similarity}
 
     def similarity(originals: list[str], texts: list[str]) -> list[float]:
         return [LOW if text in low_texts else GOOD for text in texts]
@@ -81,7 +86,9 @@ def test_find_hard_words_returns_only_the_off_list_content_word() -> None:
 
 
 def test_good_candidate_is_accepted() -> None:
-    assert candidate_is_acceptable(HARD, CANDIDATES["good"], GOOD, WHITELIST) is None
+    assert (
+        candidate_is_acceptable(HARD, CANDIDATES["good"], BOTH_GOOD, WHITELIST) is None
+    )
 
 
 @pytest.mark.parametrize(
@@ -96,12 +103,28 @@ def test_good_candidate_is_accepted() -> None:
     ],
 )
 def test_each_rule_rejects_what_it_should(key: str, expected: Rejection) -> None:
-    assert candidate_is_acceptable(HARD, CANDIDATES[key], GOOD, WHITELIST) == expected
+    assert (
+        candidate_is_acceptable(HARD, CANDIDATES[key], BOTH_GOOD, WHITELIST) == expected
+    )
 
 
 def test_meaning_drift_is_rejected() -> None:
-    reason = candidate_is_acceptable(HARD, CANDIDATES["good"], LOW, WHITELIST)
+    similarity = Similarity(sentence=LOW, word=GOOD)
+    reason = candidate_is_acceptable(HARD, CANDIDATES["good"], similarity, WHITELIST)
     assert reason == Rejection.MEANING_DRIFT
+
+
+def test_a_word_with_a_different_meaning_is_rejected() -> None:
+    similarity = Similarity(sentence=GOOD, word=LOW)
+    reason = candidate_is_acceptable(HARD, CANDIDATES["good"], similarity, WHITELIST)
+    assert reason == Rejection.WORD_MEANING_CHANGED
+
+
+def test_low_word_similarity_skips_to_the_next_candidate() -> None:
+    tools = make_tools(["good", "second_good"], low_word_similarity=("good",))
+    result = substitute_hard_words(SENTENCE, tools)
+    assert result.text == with_candidate("second_good").text
+    assert result.rejections[Rejection.WORD_MEANING_CHANGED] == 1
 
 
 def test_highest_ranked_acceptable_candidate_wins() -> None:

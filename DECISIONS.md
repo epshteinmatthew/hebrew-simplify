@@ -192,3 +192,22 @@ they are recorded here so the build matches the final plan's bookkeeping.
     full-size need does not apply to tiny runs; and the fresh clone is
     made under `rehearsal/` rather than `/tmp`, which here is a 6 GB RAM
     disk.
+
+## Made after the build (at Matthew's request)
+
+37. **The fallback now also requires the new word to mean nearly the same
+    as the old one**: LaBSE similarity of the two words alone at least
+    `MIN_WORD_SIMILARITY` = 0.80 (new rejection reason
+    `WORD_MEANING_CHANGED`). Measured on real dev sentences:
+
+    | | before | after |
+    |---|---|---|
+    | hard words replaced (first 20 sentences) | 25 of 36 | 5 of 36 |
+    | of those, a different meaning | about 21 | 1 (hearing -> confrontation), plus 2 borderline |
+
+    No cutoff separates good from bad swaps cleanly: on 41 hand-labelled
+    swaps a good one scored 0.75 and a bad one 0.87. So 0.80 is the
+    conservative side, picked on all labelled swaps, with no held-out
+    estimate left. The real fix is a Hebrew synonym resource (or a stronger
+    model judging each swap); until then the fallback changes little and
+    is still wrong about one time in five.

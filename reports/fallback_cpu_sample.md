@@ -1,16 +1,17 @@
 # Fallback evaluation
 
 - Dev sources: 20
-- Hard words: 36, replaced: 25 (69.4%)
-- Sentences with at least one change: 12 (60.0%)
-- Sentences passing the validator: 6 (30.0%)
-- Seconds per sentence: 4.81
+- Hard words: 36, replaced: 5 (13.9%)
+- Sentences with at least one change: 5 (25.0%)
+- Sentences passing the validator: 1 (5.0%)
+- Seconds per sentence: 2.45
 
 ## Why candidates were rejected
 
-- NOT_ON_WHITELIST: 96
-- POS_CHANGED: 35
-- NO_LEMMA: 35
-- AGREEMENT_CHANGED: 30
-- PREFIXES_CHANGED: 10
-- SAME_LEMMA: 7
+- NOT_ON_WHITELIST: 204
+- WORD_MEANING_CHANGED: 201
+- AGREEMENT_CHANGED: 92
+- POS_CHANGED: 89
+- NO_LEMMA: 78
+- PREFIXES_CHANGED: 38
+- SAME_LEMMA: 11

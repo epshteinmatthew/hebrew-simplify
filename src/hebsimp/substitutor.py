@@ -6,7 +6,8 @@ whitelist, names excepted), rarest first, the word is masked and the masked
 language model proposes replacements. A replacement is kept only if the
 analyzer confirms it is an easy word with the same part of speech, the same
 attached prefixes and the same agreement features (gender, number, person,
-tense), and the new sentence still means the same as the original (LaBSE).
+tense), the new word means nearly the same as the old one, and the new
+sentence still means the same as the original (both by LaBSE).
 Vocabulary only: there are no grammar rules in this version. Terms are
 defined in docs/GLOSSARY.md.
 
@@ -34,6 +35,7 @@ from hebsimp.config import (
     MASKED_LM_MODEL,
     MASKED_LM_REVISION,
     MIN_SIMILARITY,
+    MIN_WORD_SIMILARITY,
     SUBSTITUTE_TOP_K,
 )
 from hebsimp.device import detect_device
@@ -67,6 +69,7 @@ class Rejection(StrEnum):
     POS_CHANGED = "POS_CHANGED"
     PREFIXES_CHANGED = "PREFIXES_CHANGED"
     AGREEMENT_CHANGED = "AGREEMENT_CHANGED"
+    WORD_MEANING_CHANGED = "WORD_MEANING_CHANGED"
     MEANING_DRIFT = "MEANING_DRIFT"
 
 
@@ -76,6 +79,15 @@ class HardWord:
 
     position: int
     token: Token
+
+
+@dataclass(frozen=True)
+class Similarity:
+    """LaBSE similarity of a candidate: the new sentence to the original
+    sentence, and the new word to the original word (each -1 to 1)."""
+
+    sentence: float
+    word: float
 
 
 @dataclass(frozen=True)
@@ -230,7 +242,7 @@ def agreement_matches(original: Token, candidate: Token) -> bool:
 def candidate_is_acceptable(
     original: Token,
     candidate: Token,
-    similarity: float,
+    similarity: Similarity,
     whitelist: frozenset[str],
 ) -> Rejection | None:
     """Return why the candidate must be rejected, or None if it is acceptable."""
@@ -247,7 +259,12 @@ def candidate_is_acceptable(
         return Rejection.PREFIXES_CHANGED
     if not agreement_matches(original, candidate):
         return Rejection.AGREEMENT_CHANGED
-    if similarity < MIN_SIMILARITY:
+    # The word itself must mean nearly the same. Sentence similarity alone
+    # barely moves when one word changes, so it let through swaps such as
+    # genetics -> astronomy.
+    if similarity.word < MIN_WORD_SIMILARITY:
+        return Rejection.WORD_MEANING_CHANGED
+    if similarity.sentence < MIN_SIMILARITY:
         return Rejection.MEANING_DRIFT
     return None
 
@@ -261,16 +278,22 @@ def best_replacement(
 ) -> AnalyzedSentence | None:
     """Return the analyzed sentence with the best acceptable candidate, or None.
 
-    All candidates for one word are analyzed in one call and compared with
-    the original sentence (not the current one) in one similarity call.
+    All candidates for one word are analyzed in one call. Each new sentence
+    is compared with the original sentence (not the current one), and each
+    candidate word with the original word, in one similarity call each.
     """
     candidates = propose_candidates(current, hard_word, tools)
     if not candidates:
         return None
     texts = [replace_token(current, hard_word.position, word) for word in candidates]
     analyzed = tools.analyze_function(texts)
-    similarities = tools.similarity_function([original_text] * len(texts), texts)
-    for new_sentence, similarity in zip(analyzed, similarities, strict=True):
+    sentence_scores = tools.similarity_function([original_text] * len(texts), texts)
+    old_words = [hard_word.token.surface] * len(candidates)
+    word_scores = tools.similarity_function(old_words, candidates)
+    for new_sentence, sentence_score, word_score in zip(
+        analyzed, sentence_scores, word_scores, strict=True
+    ):
+        similarity = Similarity(sentence=sentence_score, word=word_score)
         if len(new_sentence.tokens) != len(current.tokens):
             rejections[Rejection.WORD_COUNT_CHANGED] += 1
             continue

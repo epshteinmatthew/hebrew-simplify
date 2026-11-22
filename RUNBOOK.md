@@ -180,8 +180,8 @@ on test or gold:
   `05_filter_pairs.py --force` and `gpu_5_evaluate.py --rescore`. CPU only.
 - **Fallback damages meaning or grammar** → tighten
   `candidate_is_acceptable` in `src/hebsimp/substitutor.py`. CPU only.
-  (Known today: it often swaps a word for a related but different one;
-  see the build report.)
+  (Known today: even with the word-meaning check, about one swap in five
+  is a related but different word; see the build report.)
 - **Model keeps hard words or drifts in meaning** → fix the prompt or
   the data filter, regenerate the affected data, retrain (another GPU
   session). Batch such changes so one session covers several.

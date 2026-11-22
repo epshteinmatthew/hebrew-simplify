@@ -348,6 +348,15 @@ MASKED_LM_REVISION = "8884c6db002aba4002ee638fe4070c92e9ffbbf1"
 # Candidates asked from the masked language model per hard word (count).
 SUBSTITUTE_TOP_K = SIZES.substitute_top_k
 
+# Lowest LaBSE similarity between a hard word and its replacement, each
+# compared alone (0-1). Without it the fallback swapped in plausible but
+# different words (genetics -> astronomy). Chosen 2026-11-22 on 41
+# hand-labelled real replacements (40 dev sentences): 0.80 kept 5 of 8 good
+# swaps and 1 of 30 bad ones. No threshold separates them cleanly (a good
+# swap scored 0.75, a bad one 0.87), so this is the conservative side
+# (DECISIONS 37). There is no held-out estimate of its error rate.
+MIN_WORD_SIMILARITY = 0.80
+
 # Morphological features that a replacement must share with the original
 # word, where the original has them. They carry agreement with the words
 # around it (see docs/GLOSSARY.md).
