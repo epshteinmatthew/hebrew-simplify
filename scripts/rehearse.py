@@ -191,9 +191,7 @@ def fresh_clone_run() -> None:
         subprocess.run(
             ["git", "clone", "--quiet", str(REPO_ROOT), str(clone)], check=True
         )
-        subprocess.run(
-            ["uv", "sync", "--quiet", "--extra", "cpu"], cwd=clone, check=True
-        )
+        subprocess.run(["uv", "sync", "--quiet"], cwd=clone, check=True)
         (clone / "rehearsal").mkdir()
         subprocess.run(
             ["tar", "-xzf", str(REHEARSAL_BUNDLE_PATH), "-C", str(clone / "rehearsal")],
