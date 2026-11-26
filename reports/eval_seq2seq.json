@@ -1,0 +1,520 @@
+{
+ "copy": {
+  "dev": {
+   "count": 500,
+   "pass_rate": 0.0,
+   "mean_similarity": 1.000000028371811,
+   "share_unchanged": 1.0,
+   "hard_words_remaining": 1.636,
+   "length_ratio": 1.0,
+   "sari": null,
+   "seconds_per_sentence": 0.0,
+   "paths": {}
+  },
+  "dev 16-25": {
+   "count": 146,
+   "pass_rate": 0.0,
+   "mean_similarity": 1.0000000330683303,
+   "share_unchanged": 1.0,
+   "hard_words_remaining": 1.63013698630137,
+   "length_ratio": 1.0,
+   "sari": null,
+   "seconds_per_sentence": 0.0,
+   "paths": {}
+  },
+  "dev 8-15": {
+   "count": 180,
+   "pass_rate": 0.0,
+   "mean_similarity": 1.000000023179584,
+   "share_unchanged": 1.0,
+   "hard_words_remaining": 1.5555555555555556,
+   "length_ratio": 1.0,
+   "sari": null,
+   "seconds_per_sentence": 0.0,
+   "paths": {}
+  },
+  "dev 26-40": {
+   "count": 174,
+   "pass_rate": 0.0,
+   "mean_similarity": 1.0000000298023224,
+   "share_unchanged": 1.0,
+   "hard_words_remaining": 1.7241379310344827,
+   "length_ratio": 1.0,
+   "sari": null,
+   "seconds_per_sentence": 0.0,
+   "paths": {}
+  },
+  "test": {
+   "count": 500,
+   "pass_rate": 0.0,
+   "mean_similarity": 1.000000030040741,
+   "share_unchanged": 1.0,
+   "hard_words_remaining": 1.768,
+   "length_ratio": 1.0,
+   "sari": null,
+   "seconds_per_sentence": 0.0,
+   "paths": {}
+  },
+  "test 26-40": {
+   "count": 161,
+   "pass_rate": 0.0,
+   "mean_similarity": 1.0000000248044174,
+   "share_unchanged": 1.0,
+   "hard_words_remaining": 2.0869565217391304,
+   "length_ratio": 1.0,
+   "sari": null,
+   "seconds_per_sentence": 0.0,
+   "paths": {}
+  },
+  "test 8-15": {
+   "count": 162,
+   "pass_rate": 0.0,
+   "mean_similarity": 1.000000034953341,
+   "share_unchanged": 1.0,
+   "hard_words_remaining": 1.6111111111111112,
+   "length_ratio": 1.0,
+   "sari": null,
+   "seconds_per_sentence": 0.0,
+   "paths": {}
+  },
+  "test 16-25": {
+   "count": 177,
+   "pass_rate": 0.0,
+   "mean_similarity": 1.0000000303074466,
+   "share_unchanged": 1.0,
+   "hard_words_remaining": 1.6214689265536724,
+   "length_ratio": 1.0,
+   "sari": null,
+   "seconds_per_sentence": 0.0,
+   "paths": {}
+  }
+ },
+ "fallback_only": {
+  "dev": {
+   "count": 500,
+   "pass_rate": 0.032,
+   "mean_similarity": 0.9990031756162644,
+   "share_unchanged": 0.85,
+   "hard_words_remaining": 1.464,
+   "length_ratio": 1.0,
+   "sari": null,
+   "seconds_per_sentence": 0.2137000000000019,
+   "paths": {
+    "FALLBACK": 0.032,
+    "PARTIAL": 0.118,
+    "UNCHANGED": 0.85
+   }
+  },
+  "dev 16-25": {
+   "count": 146,
+   "pass_rate": 0.02054794520547945,
+   "mean_similarity": 0.9990185254240689,
+   "share_unchanged": 0.8493150684931506,
+   "hard_words_remaining": 1.4589041095890412,
+   "length_ratio": 1.0,
+   "sari": null,
+   "seconds_per_sentence": 0.21369999999999956,
+   "paths": {
+    "FALLBACK": 0.02054794520547945,
+    "PARTIAL": 0.13013698630136986,
+    "UNCHANGED": 0.8493150684931506
+   }
+  },
+  "dev 8-15": {
+   "count": 180,
+   "pass_rate": 0.07222222222222222,
+   "mean_similarity": 0.9985235512256623,
+   "share_unchanged": 0.8555555555555555,
+   "hard_words_remaining": 1.4111111111111112,
+   "length_ratio": 1.0,
+   "sari": null,
+   "seconds_per_sentence": 0.2137000000000001,
+   "paths": {
+    "FALLBACK": 0.07222222222222222,
+    "PARTIAL": 0.07222222222222222,
+    "UNCHANGED": 0.8555555555555555
+   }
+  },
+  "dev 26-40": {
+   "count": 174,
+   "pass_rate": 0.0,
+   "mean_similarity": 0.9994864590551661,
+   "share_unchanged": 0.8448275862068966,
+   "hard_words_remaining": 1.5229885057471264,
+   "length_ratio": 1.0,
+   "sari": null,
+   "seconds_per_sentence": 0.21370000000000003,
+   "paths": {
+    "PARTIAL": 0.15517241379310345,
+    "UNCHANGED": 0.8448275862068966
+   }
+  },
+  "test": {
+   "count": 500,
+   "pass_rate": 0.038,
+   "mean_similarity": 0.9989023913145065,
+   "share_unchanged": 0.836,
+   "hard_words_remaining": 1.584,
+   "length_ratio": 1.0,
+   "sari": null,
+   "seconds_per_sentence": 0.329499999999998,
+   "paths": {
+    "FALLBACK": 0.038,
+    "PARTIAL": 0.126,
+    "UNCHANGED": 0.836
+   }
+  },
+  "test 26-40": {
+   "count": 161,
+   "pass_rate": 0.0,
+   "mean_similarity": 0.9995917862986926,
+   "share_unchanged": 0.8695652173913043,
+   "hard_words_remaining": 1.937888198757764,
+   "length_ratio": 1.0,
+   "sari": null,
+   "seconds_per_sentence": 0.32950000000000096,
+   "paths": {
+    "PARTIAL": 0.13043478260869565,
+    "UNCHANGED": 0.8695652173913043
+   }
+  },
+  "test 8-15": {
+   "count": 162,
+   "pass_rate": 0.09876543209876543,
+   "mean_similarity": 0.9981459813353456,
+   "share_unchanged": 0.8209876543209876,
+   "hard_words_remaining": 1.4259259259259258,
+   "length_ratio": 1.0,
+   "sari": null,
+   "seconds_per_sentence": 0.329500000000001,
+   "paths": {
+    "FALLBACK": 0.09876543209876543,
+    "PARTIAL": 0.08024691358024691,
+    "UNCHANGED": 0.8209876543209876
+   }
+  },
+  "test 16-25": {
+   "count": 177,
+   "pass_rate": 0.01694915254237288,
+   "mean_similarity": 0.9989676219595354,
+   "share_unchanged": 0.8192090395480226,
+   "hard_words_remaining": 1.4067796610169492,
+   "length_ratio": 1.0,
+   "sari": null,
+   "seconds_per_sentence": 0.3295000000000012,
+   "paths": {
+    "FALLBACK": 0.01694915254237288,
+    "PARTIAL": 0.1638418079096045,
+    "UNCHANGED": 0.8192090395480226
+   }
+  }
+ },
+ "seq2seq_only": {
+  "dev": {
+   "count": 500,
+   "pass_rate": 0.27,
+   "mean_similarity": 0.9406763495206832,
+   "share_unchanged": 0.026,
+   "hard_words_remaining": 1.226,
+   "length_ratio": 1.0299198371527247,
+   "sari": null,
+   "seconds_per_sentence": 0.8208999999999956,
+   "paths": {}
+  },
+  "dev 16-25": {
+   "count": 146,
+   "pass_rate": 0.2876712328767123,
+   "mean_similarity": 0.9411346034644401,
+   "share_unchanged": 0.00684931506849315,
+   "hard_words_remaining": 1.2465753424657535,
+   "length_ratio": 1.0262209045960595,
+   "sari": null,
+   "seconds_per_sentence": 0.8208999999999982,
+   "paths": {}
+  },
+  "dev 8-15": {
+   "count": 180,
+   "pass_rate": 0.2388888888888889,
+   "mean_similarity": 0.9357188158565097,
+   "share_unchanged": 0.06666666666666667,
+   "hard_words_remaining": 1.1222222222222222,
+   "length_ratio": 1.062828914912248,
+   "sari": null,
+   "seconds_per_sentence": 0.8208999999999975,
+   "paths": {}
+  },
+  "dev 26-40": {
+   "count": 174,
+   "pass_rate": 0.28735632183908044,
+   "mean_similarity": 0.9454203206917335,
+   "share_unchanged": 0.0,
+   "hard_words_remaining": 1.3160919540229885,
+   "length_ratio": 0.9989796656386969,
+   "sari": null,
+   "seconds_per_sentence": 0.8208999999999975,
+   "paths": {}
+  },
+  "test": {
+   "count": 500,
+   "pass_rate": 0.254,
+   "mean_similarity": 0.9423932416439056,
+   "share_unchanged": 0.024,
+   "hard_words_remaining": 1.354,
+   "length_ratio": 1.039795691980081,
+   "sari": null,
+   "seconds_per_sentence": 0.814999999999998,
+   "paths": {}
+  },
+  "test 26-40": {
+   "count": 161,
+   "pass_rate": 0.2608695652173913,
+   "mean_similarity": 0.9438532909251148,
+   "share_unchanged": 0.0,
+   "hard_words_remaining": 1.5590062111801242,
+   "length_ratio": 1.0104180713912996,
+   "sari": null,
+   "seconds_per_sentence": 0.8149999999999984,
+   "paths": {}
+  },
+  "test 8-15": {
+   "count": 162,
+   "pass_rate": 0.20987654320987653,
+   "mean_similarity": 0.9355420017683947,
+   "share_unchanged": 0.06172839506172839,
+   "hard_words_remaining": 1.2037037037037037,
+   "length_ratio": 1.061768683990906,
+   "sari": null,
+   "seconds_per_sentence": 0.8149999999999984,
+   "paths": {}
+  },
+  "test 16-25": {
+   "count": 177,
+   "pass_rate": 0.288135593220339,
+   "mean_similarity": 0.9473358005453638,
+   "share_unchanged": 0.011299435028248588,
+   "hard_words_remaining": 1.305084745762712,
+   "length_ratio": 1.0464068344040387,
+   "sari": null,
+   "seconds_per_sentence": 0.8149999999999984,
+   "paths": {}
+  }
+ },
+ "seq2seq_hybrid": {
+  "dev": {
+   "count": 500,
+   "pass_rate": 0.368,
+   "mean_similarity": 0.9769890168905259,
+   "share_unchanged": 0.534,
+   "hard_words_remaining": 1.222,
+   "length_ratio": 1.012275031072568,
+   "sari": null,
+   "seconds_per_sentence": 0.2935999999999985,
+   "paths": {
+    "FALLBACK": 0.01,
+    "MODEL": 0.358,
+    "PARTIAL": 0.098,
+    "UNCHANGED": 0.534
+   }
+  },
+  "dev 16-25": {
+   "count": 146,
+   "pass_rate": 0.3356164383561644,
+   "mean_similarity": 0.9821752248561546,
+   "share_unchanged": 0.541095890410959,
+   "hard_words_remaining": 1.2945205479452055,
+   "length_ratio": 1.0076110809967507,
+   "sari": null,
+   "seconds_per_sentence": 0.29359999999999986,
+   "paths": {
+    "FALLBACK": 0.00684931506849315,
+    "MODEL": 0.3287671232876712,
+    "PARTIAL": 0.1232876712328767,
+    "UNCHANGED": 0.541095890410959
+   }
+  },
+  "dev 8-15": {
+   "count": 180,
+   "pass_rate": 0.3888888888888889,
+   "mean_similarity": 0.9681960102584627,
+   "share_unchanged": 0.5555555555555556,
+   "hard_words_remaining": 1.038888888888889,
+   "length_ratio": 1.0220147290980628,
+   "sari": null,
+   "seconds_per_sentence": 0.2935999999999995,
+   "paths": {
+    "FALLBACK": 0.022222222222222223,
+    "MODEL": 0.36666666666666664,
+    "PARTIAL": 0.05555555555555555,
+    "UNCHANGED": 0.5555555555555556
+   }
+  },
+  "dev 26-40": {
+   "count": 174,
+   "pass_rate": 0.3735632183908046,
+   "mean_similarity": 0.9817335848835693,
+   "share_unchanged": 0.5057471264367817,
+   "hard_words_remaining": 1.3505747126436782,
+   "length_ratio": 1.0061129107649849,
+   "sari": null,
+   "seconds_per_sentence": 0.29359999999999953,
+   "paths": {
+    "MODEL": 0.3735632183908046,
+    "PARTIAL": 0.1206896551724138,
+    "UNCHANGED": 0.5057471264367817
+   }
+  },
+  "test": {
+   "count": 500,
+   "pass_rate": 0.344,
+   "mean_similarity": 0.9808773441314698,
+   "share_unchanged": 0.548,
+   "hard_words_remaining": 1.382,
+   "length_ratio": 1.0129656060731596,
+   "sari": null,
+   "seconds_per_sentence": 0.322999999999999,
+   "paths": {
+    "FALLBACK": 0.018,
+    "MODEL": 0.326,
+    "PARTIAL": 0.108,
+    "UNCHANGED": 0.548
+   }
+  },
+  "test 26-40": {
+   "count": 161,
+   "pass_rate": 0.30434782608695654,
+   "mean_similarity": 0.9853589779101544,
+   "share_unchanged": 0.5900621118012422,
+   "hard_words_remaining": 1.813664596273292,
+   "length_ratio": 1.0064383310117826,
+   "sari": null,
+   "seconds_per_sentence": 0.32300000000000034,
+   "paths": {
+    "MODEL": 0.30434782608695654,
+    "PARTIAL": 0.10559006211180125,
+    "UNCHANGED": 0.5900621118012422
+   }
+  },
+  "test 8-15": {
+   "count": 162,
+   "pass_rate": 0.38271604938271603,
+   "mean_similarity": 0.9729249333893811,
+   "share_unchanged": 0.5493827160493827,
+   "hard_words_remaining": 1.1049382716049383,
+   "length_ratio": 1.0133937735789587,
+   "sari": null,
+   "seconds_per_sentence": 0.32300000000000034,
+   "paths": {
+    "FALLBACK": 0.043209876543209874,
+    "MODEL": 0.3395061728395062,
+    "PARTIAL": 0.06790123456790123,
+    "UNCHANGED": 0.5493827160493827
+   }
+  },
+  "test 16-25": {
+   "count": 177,
+   "pass_rate": 0.3446327683615819,
+   "mean_similarity": 0.9840793074187586,
+   "share_unchanged": 0.5084745762711864,
+   "hard_words_remaining": 1.2429378531073447,
+   "length_ratio": 1.0185109628468452,
+   "sari": null,
+   "seconds_per_sentence": 0.32300000000000034,
+   "paths": {
+    "FALLBACK": 0.011299435028248588,
+    "MODEL": 0.3333333333333333,
+    "PARTIAL": 0.14689265536723164,
+    "UNCHANGED": 0.5084745762711864
+   }
+  }
+ },
+ "teacher": {
+  "dev": {
+   "count": 139,
+   "pass_rate": 1.0,
+   "mean_similarity": 0.9370092084939531,
+   "share_unchanged": 0.0,
+   "hard_words_remaining": 0.0,
+   "length_ratio": 1.1131236103720752,
+   "sari": null,
+   "seconds_per_sentence": 0.0,
+   "paths": {}
+  },
+  "dev 16-25": {
+   "count": 43,
+   "pass_rate": 1.0,
+   "mean_similarity": 0.9333434423734975,
+   "share_unchanged": 0.0,
+   "hard_words_remaining": 0.0,
+   "length_ratio": 1.1068626106440054,
+   "sari": null,
+   "seconds_per_sentence": 0.0,
+   "paths": {}
+  },
+  "dev 26-40": {
+   "count": 53,
+   "pass_rate": 1.0,
+   "mean_similarity": 0.9567116510193303,
+   "share_unchanged": 0.0,
+   "hard_words_remaining": 0.0,
+   "length_ratio": 1.0809273390393515,
+   "sari": null,
+   "seconds_per_sentence": 0.0,
+   "paths": {}
+  },
+  "dev 8-15": {
+   "count": 43,
+   "pass_rate": 1.0,
+   "mean_similarity": 0.9163905687110369,
+   "share_unchanged": 0.0,
+   "hard_words_remaining": 0.0,
+   "length_ratio": 1.159068386393968,
+   "sari": null,
+   "seconds_per_sentence": 0.0,
+   "paths": {}
+  },
+  "test": {
+   "count": 140,
+   "pass_rate": 1.0,
+   "mean_similarity": 0.9398532552378518,
+   "share_unchanged": 0.0,
+   "hard_words_remaining": 0.0,
+   "length_ratio": 1.0973154725756646,
+   "sari": null,
+   "seconds_per_sentence": 0.0,
+   "paths": {}
+  },
+  "test 8-15": {
+   "count": 37,
+   "pass_rate": 1.0,
+   "mean_similarity": 0.9199819049319705,
+   "share_unchanged": 0.0,
+   "hard_words_remaining": 0.0,
+   "length_ratio": 1.1238092238092243,
+   "sari": null,
+   "seconds_per_sentence": 0.0,
+   "paths": {}
+  },
+  "test 16-25": {
+   "count": 63,
+   "pass_rate": 1.0,
+   "mean_similarity": 0.9447281786373684,
+   "share_unchanged": 0.0,
+   "hard_words_remaining": 0.0,
+   "length_ratio": 1.0896207528385,
+   "sari": null,
+   "seconds_per_sentence": 0.0,
+   "paths": {}
+  },
+  "test 26-40": {
+   "count": 40,
+   "pass_rate": 1.0,
+   "mean_similarity": 0.9505562499165535,
+   "share_unchanged": 0.0,
+   "hard_words_remaining": 0.0,
+   "length_ratio": 1.0849279362706565,
+   "sari": null,
+   "seconds_per_sentence": 0.0,
+   "paths": {}
+  }
+ }
+}

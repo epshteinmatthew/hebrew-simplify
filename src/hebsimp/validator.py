@@ -22,13 +22,20 @@ import functools
 import re
 import string
 from collections.abc import Callable
+from dataclasses import dataclass
 
 from hebsimp.analyzer import analyze
 from hebsimp.config import (
+    BEGINNER_MAX_WORDS,
+    BEGINNER_WHITELIST_SIZE,
+    CASCADE_RUNG_NAMES,
+    INTERMEDIATE_MAX_WORDS,
+    LIGHT_MAX_WORDS,
     MAX_LENGTH_RATIO,
     MIN_HEBREW_LETTER_RATIO,
     MIN_SIMILARITY,
     MONTH_NAMES_PATH,
+    NEWS_WHITELIST_SIZE,
     SIMILARITY_MODEL,
     SIMILARITY_REVISION,
     SIMPLE_MAX_SENTENCES,
@@ -37,6 +44,7 @@ from hebsimp.config import (
 from hebsimp.device import detect_device
 from hebsimp.hebrew_text import (
     ONE_LETTER_PREFIXES,
+    TERMINAL_PUNCTUATION,
     count_words,
     fold_for_matching,
     hebrew_letter_ratio,
@@ -50,7 +58,7 @@ from hebsimp.records import (
     Token,
     ValidationResult,
 )
-from hebsimp.whitelist import countable_lemma, load_whitelist
+from hebsimp.whitelist import countable_lemma, load_top_whitelist, load_whitelist
 
 # A comma between two digits is a thousands separator: "1,000" -> "1000".
 THOUSANDS_COMMA = re.compile(r"(?<=\d),(?=\d)")
@@ -58,6 +66,90 @@ DIGIT_RUN = re.compile(r"\d+")
 
 AnalyzeFunction = Callable[[list[str]], list[AnalyzedSentence]]
 SimilarityFunction = Callable[[list[str], list[str]], list[float]]
+
+# Third-person subject pronouns that can silently replace a named group/noun.
+THIRD_PERSON_SUBJECT_PRONOUNS = frozenset({"הוא", "היא", "הם", "הן"})
+
+
+@dataclass(frozen=True)
+class ValidationProfile:
+    """Thresholds and anti-omission rules for validating a simplification."""
+
+    name: str
+    whitelist: frozenset[str]
+    max_words: int = SIMPLE_MAX_WORDS_PER_SENTENCE
+    max_sentences: int = SIMPLE_MAX_SENTENCES
+    min_length_ratio: float = 0.0
+    max_length_ratio: float = MAX_LENGTH_RATIO
+    min_similarity: float = MIN_SIMILARITY
+    max_kept_source_nouns: int = 0
+    allow_kept_source_lemmas: bool = False
+    require_simplification_progress: bool = False
+    forbid_new_pronouns: bool = False
+    min_noun_retention: float = 0.0
+    forbid_tense_shift: bool = False
+
+
+def default_profile(whitelist: frozenset[str] | None = None) -> ValidationProfile:
+    """Return the standard strict profile matching the dataset filter."""
+    return ValidationProfile(
+        name="strict",
+        whitelist=load_whitelist() if whitelist is None else whitelist,
+    )
+
+
+def profile_by_name(name: str) -> ValidationProfile:
+    """Return one of the built-in validation profiles by name."""
+    if name == "strict":
+        return default_profile()
+    if name == "beginner":
+        return ValidationProfile(
+            name="beginner",
+            whitelist=load_top_whitelist(BEGINNER_WHITELIST_SIZE),
+            max_words=BEGINNER_MAX_WORDS,
+            min_length_ratio=0.70,
+            min_similarity=0.80,
+            max_kept_source_nouns=0,
+            require_simplification_progress=False,
+            forbid_new_pronouns=True,
+            min_noun_retention=0.75,
+            forbid_tense_shift=True,
+        )
+    if name == "intermediate":
+        return ValidationProfile(
+            name="intermediate",
+            whitelist=load_top_whitelist(NEWS_WHITELIST_SIZE),
+            max_words=INTERMEDIATE_MAX_WORDS,
+            min_length_ratio=0.70,
+            min_similarity=0.78,
+            max_kept_source_nouns=1,
+            require_simplification_progress=True,
+            forbid_new_pronouns=True,
+            min_noun_retention=0.70,
+            forbid_tense_shift=True,
+        )
+    if name == "light":
+        return ValidationProfile(
+            name="light",
+            whitelist=load_top_whitelist(NEWS_WHITELIST_SIZE),
+            max_words=LIGHT_MAX_WORDS,
+            min_length_ratio=0.70,
+            min_similarity=0.78,
+            allow_kept_source_lemmas=True,
+            require_simplification_progress=False,
+            forbid_new_pronouns=True,
+            min_noun_retention=0.70,
+            forbid_tense_shift=True,
+        )
+    raise ValueError(
+        f"Unknown validation profile {name!r}; "
+        "expected strict, beginner, intermediate, or light."
+    )
+
+
+def cascade_profiles() -> tuple[ValidationProfile, ...]:
+    """Return the ordered learner rungs from strictest to lightest."""
+    return tuple(profile_by_name(name) for name in CASCADE_RUNG_NAMES)
 
 
 # --- Shared helpers ----------------------------------------------------------
@@ -86,14 +178,20 @@ def offlist_lemmas(sentence: AnalyzedSentence, whitelist: frozenset[str]) -> lis
 
 
 def needs_simplifying(
-    source: AnalyzedSentence, whitelist: frozenset[str] | None = None
+    source: AnalyzedSentence,
+    whitelist: frozenset[str] | None = None,
+    profile: ValidationProfile | None = None,
 ) -> bool:
     """Return True when the source has an off-list content lemma or is too long."""
-    if whitelist is None:
-        whitelist = load_whitelist()
-    if count_words(source.text) > SIMPLE_MAX_WORDS_PER_SENTENCE:
+    if profile is not None:
+        active_whitelist = profile.whitelist
+        max_words = profile.max_words
+    else:
+        active_whitelist = load_whitelist() if whitelist is None else whitelist
+        max_words = SIMPLE_MAX_WORDS_PER_SENTENCE
+    if count_words(source.text) > max_words:
         return True
-    return len(offlist_lemmas(source, whitelist)) > 0
+    return len(offlist_lemmas(source, active_whitelist)) > 0
 
 
 def digit_sequences(text: str) -> list[str]:
@@ -163,39 +261,216 @@ def check_changed(source_text: str, output_text: str) -> Failure | None:
     return None
 
 
+def source_noun_lemmas(sentence: AnalyzedSentence) -> list[str]:
+    """Return unique non-name noun lemmas in sentence, in order."""
+    nouns = []
+    for token in sentence.tokens:
+        if token.pos != "NOUN" or token.is_proper_noun:
+            continue
+        lemma = countable_lemma(token)
+        if lemma is not None and lemma not in nouns:
+            nouns.append(lemma)
+    return nouns
+
+
+def first_sentence_tokens(sentence: AnalyzedSentence) -> list[Token]:
+    """Return tokens up through the first sentence-ending punctuation."""
+    tokens = []
+    for token in sentence.tokens:
+        tokens.append(token)
+        if token.surface in TERMINAL_PUNCTUATION:
+            break
+    return tokens
+
+
+def third_person_pronouns(tokens: list[Token]) -> set[str]:
+    """Return 3rd-person subject pronoun forms present in tokens."""
+    found = set()
+    for token in tokens:
+        if token.pos != "PRON":
+            continue
+        word = bare_word(token)
+        if word in THIRD_PERSON_SUBJECT_PRONOUNS:
+            found.add(word)
+        elif token.lemma in THIRD_PERSON_SUBJECT_PRONOUNS:
+            found.add(token.lemma)
+    return found
+
+
 def check_lemmas_on_list(
-    source: AnalyzedSentence, output: AnalyzedSentence, whitelist: frozenset[str]
+    source: AnalyzedSentence,
+    output: AnalyzedSentence,
+    whitelist: frozenset[str],
+    max_kept_source_nouns: int = 0,
+    allow_kept_source_lemmas: bool = False,
 ) -> Failure | None:
     # Names from the source are allowed even if the analyzer tags them as
     # common nouns in the output, or gives them a different lemma there.
     source_names = set()
     for token in proper_noun_tokens(source):
         source_names.update(name_forms(token))
+    allowed_source_lemmas = (
+        {
+            lemma
+            for token in source.tokens
+            if (lemma := countable_lemma(token)) is not None
+        }
+        if allow_kept_source_lemmas
+        else set()
+    )
+    allowed_source_nouns = (
+        set(source_noun_lemmas(source)) if max_kept_source_nouns > 0 else set()
+    )
+    kept_source_nouns: list[str] = []
     lemmas = []
     for token in output.tokens:
         lemma = countable_lemma(token)
         if lemma is None or lemma in whitelist or lemma in lemmas:
             continue
-        if not source_names.intersection(name_forms(token)):
-            lemmas.append(lemma)
+        if source_names.intersection(name_forms(token)):
+            continue
+        if allow_kept_source_lemmas and lemma in allowed_source_lemmas:
+            continue
+        if (
+            max_kept_source_nouns > 0
+            and token.pos == "NOUN"
+            and not token.is_proper_noun
+            and lemma in allowed_source_nouns
+            and (
+                lemma in kept_source_nouns
+                or len(kept_source_nouns) < max_kept_source_nouns
+            )
+        ):
+            if lemma not in kept_source_nouns:
+                kept_source_nouns.append(lemma)
+            continue
+        lemmas.append(lemma)
     if lemmas:
         return Failure(FailureReason.OFF_LIST_LEMMA, ", ".join(lemmas))
     return None
 
 
-def check_overall_length(source_text: str, output_text: str) -> Failure | None:
+def check_simplification_progress(
+    source: AnalyzedSentence,
+    output: AnalyzedSentence,
+    whitelist: frozenset[str],
+    max_words: int,
+    max_kept_source_nouns: int,
+    require_progress: bool,
+) -> Failure | None:
+    """Block trivial edits when kept source nouns are permitted."""
+    if not require_progress or max_kept_source_nouns <= 0:
+        return None
+    kept_nouns = set(offlist_lemmas(output, whitelist)) & set(
+        source_noun_lemmas(source)
+    )
+    if not kept_nouns:
+        return None
+    reduced_offlist = len(offlist_lemmas(output, whitelist)) < len(
+        offlist_lemmas(source, whitelist)
+    )
+    split_long_source = count_words(source.text) > max_words and all(
+        count_words(s) <= max_words for s in split_sentences(output.text)
+    )
+    if reduced_offlist or split_long_source:
+        return None
+    return Failure(
+        FailureReason.NO_SIMPLIFICATION,
+        "kept source off-list noun without reducing hard words or splitting",
+    )
+
+
+def check_overall_length(
+    source_text: str, output_text: str, max_length_ratio: float = MAX_LENGTH_RATIO
+) -> Failure | None:
     # A rewrite much longer than its source has probably added content.
-    limit = MAX_LENGTH_RATIO * count_words(source_text)
+    limit = max_length_ratio * count_words(source_text)
     if count_words(output_text) > limit:
         detail = f"{count_words(output_text)} words, limit {limit:.0f}"
         return Failure(FailureReason.TOO_LONG_OVERALL, detail)
     return None
 
 
-def check_sentence_lengths(output_text: str) -> Failure | None:
+def check_min_length(
+    source_text: str, output_text: str, min_length_ratio: float
+) -> Failure | None:
+    # A rewrite much shorter than its source has likely omitted clauses.
+    if min_length_ratio <= 0:
+        return None
+    limit = min_length_ratio * count_words(source_text)
+    if count_words(output_text) < limit:
+        detail = f"{count_words(output_text)} words, min {limit:.0f}"
+        return Failure(FailureReason.TOO_SHORT_OVERALL, detail)
+    return None
+
+
+def check_no_new_pronouns(
+    source: AnalyzedSentence, output: AnalyzedSentence, forbid: bool
+) -> Failure | None:
+    """Reject outputs introducing ungrounded 3rd-person pronouns in sentence 1."""
+    if not forbid:
+        return None
+    source_pronouns = third_person_pronouns(source.tokens)
+    output_first_pronouns = third_person_pronouns(first_sentence_tokens(output))
+    added = sorted(output_first_pronouns - source_pronouns)
+    if added:
+        return Failure(FailureReason.NEW_PRONOUN, ", ".join(added))
+    return None
+
+
+def check_noun_retention(
+    source: AnalyzedSentence, output: AnalyzedSentence, min_retention: float
+) -> Failure | None:
+    """Require at least min_retention of source content nouns in the output."""
+    if min_retention <= 0:
+        return None
+    nouns = source_noun_lemmas(source)
+    if not nouns:
+        return None
+    output_lemmas = all_lemmas(output)
+    kept = sum(1 for noun in nouns if noun in output_lemmas)
+    ratio = kept / len(nouns)
+    if ratio < min_retention:
+        missing = [noun for noun in nouns if noun not in output_lemmas]
+        detail = f"{kept}/{len(nouns)} ({ratio:.0%}), missing {', '.join(missing)}"
+        return Failure(FailureReason.NOUN_DROPPED, detail)
+    return None
+
+
+def verb_tenses(sentence: AnalyzedSentence) -> set[str]:
+    """Return distinct Tense morphological features across finite verbs."""
+    tenses = set()
+    for token in sentence.tokens:
+        if token.pos in ("VERB", "AUX"):
+            tense = token.features.get("Tense")
+            if tense:
+                tenses.add(tense)
+    return tenses
+
+
+def check_tense_kept(
+    source: AnalyzedSentence, output: AnalyzedSentence, forbid: bool
+) -> Failure | None:
+    """Reject rewrites that drop every original verb tense (e.g. Pres -> Past)."""
+    if not forbid:
+        return None
+    src_tenses = verb_tenses(source)
+    out_tenses = verb_tenses(output)
+    if src_tenses and out_tenses and not (src_tenses & out_tenses):
+        detail = (
+            f"source {', '.join(sorted(src_tenses))} -> "
+            f"output {', '.join(sorted(out_tenses))}"
+        )
+        return Failure(FailureReason.TENSE_CHANGED, detail)
+    return None
+
+
+def check_sentence_lengths(
+    output_text: str, max_words: int = SIMPLE_MAX_WORDS_PER_SENTENCE
+) -> Failure | None:
     too_long = []
     for sentence in split_sentences(output_text):
-        if count_words(sentence) > SIMPLE_MAX_WORDS_PER_SENTENCE:
+        if count_words(sentence) > max_words:
             too_long.append(str(count_words(sentence)))
     if too_long:
         detail = "word counts " + ", ".join(too_long)
@@ -203,9 +478,11 @@ def check_sentence_lengths(output_text: str) -> Failure | None:
     return None
 
 
-def check_sentence_count(output_text: str) -> Failure | None:
+def check_sentence_count(
+    output_text: str, max_sentences: int = SIMPLE_MAX_SENTENCES
+) -> Failure | None:
     count = len(split_sentences(output_text))
-    if count > SIMPLE_MAX_SENTENCES:
+    if count > max_sentences:
         return Failure(FailureReason.TOO_MANY_SENTENCES, f"{count} sentences")
     return None
 
@@ -244,8 +521,10 @@ def check_names_kept(
     return None
 
 
-def check_meaning_kept(similarity: float) -> Failure | None:
-    if similarity < MIN_SIMILARITY:
+def check_meaning_kept(
+    similarity: float, min_similarity: float = MIN_SIMILARITY
+) -> Failure | None:
+    if similarity < min_similarity:
         return Failure(FailureReason.MEANING_DRIFT, f"similarity {similarity:.3f}")
     return None
 
@@ -254,19 +533,39 @@ def check_pair(
     source: AnalyzedSentence,
     output: AnalyzedSentence,
     similarity: float,
-    whitelist: frozenset[str],
+    whitelist: frozenset[str] | None = None,
+    profile: ValidationProfile | None = None,
 ) -> ValidationResult:
     """Run every check on an analyzed pair and collect all failures."""
+    active = profile if profile is not None else default_profile(whitelist)
     outcomes = [
         check_output_is_hebrew(output.text),
         check_changed(source.text, output.text),
-        check_lemmas_on_list(source, output, whitelist),
-        check_sentence_lengths(output.text),
-        check_sentence_count(output.text),
-        check_overall_length(source.text, output.text),
+        check_lemmas_on_list(
+            source,
+            output,
+            active.whitelist,
+            active.max_kept_source_nouns,
+            active.allow_kept_source_lemmas,
+        ),
+        check_simplification_progress(
+            source,
+            output,
+            active.whitelist,
+            active.max_words,
+            active.max_kept_source_nouns,
+            active.require_simplification_progress,
+        ),
+        check_sentence_lengths(output.text, active.max_words),
+        check_sentence_count(output.text, active.max_sentences),
+        check_overall_length(source.text, output.text, active.max_length_ratio),
+        check_min_length(source.text, output.text, active.min_length_ratio),
         check_numbers_kept(source.text, output.text),
         check_names_kept(source, output),
-        check_meaning_kept(similarity),
+        check_no_new_pronouns(source, output, active.forbid_new_pronouns),
+        check_noun_retention(source, output, active.min_noun_retention),
+        check_tense_kept(source, output, active.forbid_tense_shift),
+        check_meaning_kept(similarity, active.min_similarity),
     ]
     failures = []
     for outcome in outcomes:
@@ -310,10 +609,10 @@ def validate_many(
     analyze_function: AnalyzeFunction = analyze,
     similarity_function: SimilarityFunction = labse_similarities,
     whitelist: frozenset[str] | None = None,
+    profile: ValidationProfile | None = None,
 ) -> list[ValidationResult]:
     """Validate (source, output) pairs, batching the model calls."""
-    if whitelist is None:
-        whitelist = load_whitelist()
+    active = profile if profile is not None else default_profile(whitelist)
     source_texts = []
     output_texts = []
     for source_text, output_text in pairs:
@@ -331,12 +630,16 @@ def validate_many(
             analyzed_sources[index],
             analyzed_outputs[index],
             similarities[index],
-            whitelist,
+            profile=active,
         )
         results.append(result)
     return results
 
 
-def validate(source_text: str, output_text: str) -> ValidationResult:
+def validate(
+    source_text: str,
+    output_text: str,
+    profile: ValidationProfile | None = None,
+) -> ValidationResult:
     """Validate one pair. Use validate_many for more than a few pairs."""
-    return validate_many([(source_text, output_text)])[0]
+    return validate_many([(source_text, output_text)], profile=profile)[0]

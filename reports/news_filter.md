@@ -1,0 +1,22 @@
+# News pair filter
+
+- Raw pairs: 15,000
+- Valid pairs: 1,690 (11.3%)
+- Rejected: 13,310
+- Splits: train 1,514, dev 97, test 79
+
+## Top rejection reasons
+
+- OFF_LIST_LEMMA: 8,561
+- NOUN_DROPPED: 7,158
+- SENTENCE_TOO_LONG: 4,014
+- NAME_MISSING: 2,562
+- NEW_PRONOUN: 1,732
+- NUMBER_MISSING: 683
+- TOO_SHORT_OVERALL: 473
+- TENSE_CHANGED: 346
+- MEANING_DRIFT: 327
+- TOO_LONG_OVERALL: 150
+- UNCHANGED: 110
+- TOO_MANY_SENTENCES: 41
+- OUTPUT_NOT_HEBREW: 13

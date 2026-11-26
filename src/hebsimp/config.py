@@ -461,3 +461,23 @@ LOCAL_LLM_DOWNLOAD_GB = 25.0
 # Recommended GPU memory for training mT5-base at TRAIN_BATCH_SIZE with
 # 128-token inputs (GB, an estimate; G3 confirms it).
 TRAINING_GPU_MEMORY_GB = 16
+
+# --- Learner rungs & anti-omission validation profiles -----------------------
+
+BEGINNER_WHITELIST_SIZE = 2_500
+NEWS_WHITELIST_SIZE = 5_000
+BEGINNER_MAX_WORDS = 15
+INTERMEDIATE_MAX_WORDS = 20
+LIGHT_MAX_WORDS = 35
+RUNG_NAMES = ("strict", "beginner", "intermediate", "light")
+CASCADE_RUNG_NAMES = ("beginner", "intermediate", "light")
+
+# --- Track 2: open-weight Hebrew news simplification pipeline ----------------
+
+NEWS_RAW_DIR = DATA_DIR / "news_raw"
+NEWS_SOURCES_PATH = DATA_DIR / "news_sources.jsonl"
+NEWS_RAW_PAIRS_PATH = DATA_DIR / "news_raw_pairs.jsonl"
+NEWS_DATASETS = ("biunlp/HeSum", "imvladikon/hebrew_news")
+NEWS_STUDENT_MODEL = "dicta-il/DictaLM-3.0-1.7B-Instruct"
+NEWS_STUDENT_OUTPUT_DIR = MODELS_DIR / "news_student"
+NEWS_GGUF_DEFAULT_PATH = MODELS_DIR / "news_student" / "hebsimp-news-q4_k_m.gguf"

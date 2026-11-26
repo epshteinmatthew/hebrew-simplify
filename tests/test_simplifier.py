@@ -91,3 +91,60 @@ def test_simplify_many_keeps_order_across_rungs() -> None:
         SimplifyPath.ALREADY_SIMPLE,
         SimplifyPath.MODEL,
     ]
+
+
+def test_rungs_cascade_and_simplicity_ranking() -> None:
+    from hebsimp.records import AnalyzedSentence, Token
+    from hebsimp.validator import ValidationProfile
+
+    rare_n = Token("נדיר", "נדיר", "NOUN", False)
+    easy_v = Token("פשוט", "פשוט", "VERB", False)
+    hard_v = Token("סבוך", "סבוך", "VERB", False)
+    common_n = Token("רגיל", "רגיל", "NOUN", False)
+
+    src = AnalyzedSentence("נדיר סבוך", [rare_n, hard_v])
+    kept_rare_noun = AnalyzedSentence("נדיר פשוט", [rare_n, easy_v])
+    simpler_all = AnalyzedSentence("רגיל פשוט", [common_n, easy_v])
+    analyses = {
+        src.text: src,
+        kept_rare_noun.text: kept_rare_noun,
+        simpler_all.text: simpler_all,
+    }
+    tools = LadderTools(
+        analyze_function=lambda texts: [analyses[t] for t in texts],
+        validate_function=lambda pairs: [],
+        fallback_function=lambda s: SubstitutionResult(s.text, [], []),
+        whitelist=frozenset({"פשוט", "רגיל"}),
+        similarity_function=lambda srcs, outs: [0.9] * len(srcs),
+        lemma_ranks={"רגיל": 10, "פשוט": 20, "נדיר": 9000, "סבוך": 8000},
+    )
+    beginner = ValidationProfile(
+        name="beginner",
+        whitelist=frozenset({"פשוט", "רגיל"}),
+        max_kept_source_nouns=0,
+    )
+    intermediate = ValidationProfile(
+        name="intermediate",
+        whitelist=frozenset({"פשוט", "רגיל"}),
+        max_kept_source_nouns=1,
+        require_simplification_progress=True,
+    )
+    # Only kept_rare_noun is generated -> fails beginner, passes intermediate.
+    res_inter = simplify(
+        src.text,
+        FakeGenerator({src.text: [kept_rare_noun.text]}),
+        tools,
+        rungs=(beginner, intermediate),
+    )
+    assert res_inter.path == SimplifyPath.MODEL
+    assert res_inter.rung == "intermediate"
+
+    # Both generated -> intermediate ranks simpler_all ahead of kept_rare_noun.
+    res_ranked = simplify(
+        src.text,
+        FakeGenerator({src.text: [kept_rare_noun.text, simpler_all.text]}),
+        tools,
+        rungs=(intermediate,),
+    )
+    assert res_ranked.text == simpler_all.text
+    assert res_ranked.rung == "intermediate"

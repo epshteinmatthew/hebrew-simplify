@@ -104,6 +104,32 @@ def load_whitelist(path: Path = WHITELIST_PATH) -> frozenset[str]:
     return frozenset(line.strip() for line in lines if line.strip())
 
 
+@functools.cache
+def load_lemma_ranks(path: Path = LEMMA_COUNTS_PATH) -> dict[str, int]:
+    """Return lemma -> 1-based frequency rank from lemma_counts.tsv."""
+    if not path.exists():
+        return {}
+    ranks: dict[str, int] = {}
+    for line in path.read_text(encoding="utf-8").splitlines()[1:]:
+        parts = line.split("\t")
+        if len(parts) >= 2 and parts[0].isdigit():
+            ranks[parts[1].strip()] = int(parts[0])
+    return ranks
+
+
+@functools.cache
+def load_top_whitelist(
+    size: int,
+    counts_path: Path = LEMMA_COUNTS_PATH,
+    fallback_path: Path = WHITELIST_PATH,
+) -> frozenset[str]:
+    """Return the top size ranked lemmas, falling back to whitelist.txt if absent."""
+    ranks = load_lemma_ranks(counts_path)
+    if not ranks:
+        return load_whitelist(fallback_path)
+    return frozenset(lemma for lemma, rank in ranks.items() if rank <= size)
+
+
 # --- Sampling and cached analysis -------------------------------------------
 
 

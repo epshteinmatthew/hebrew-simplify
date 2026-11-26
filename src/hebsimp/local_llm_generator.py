@@ -19,7 +19,13 @@ from typing import Any
 
 import torch
 
-from hebsimp.config import LOCAL_LLM_MAX_NEW_TOKENS, LOCAL_LLM_MODEL, LOCAL_LLM_REVISION
+from hebsimp.config import (
+    LOCAL_LLM_MAX_NEW_TOKENS,
+    LOCAL_LLM_MODEL,
+    LOCAL_LLM_REVISION,
+    RANDOM_SEED,
+)
+from hebsimp.news_pipeline import STUDENT_SYSTEM_PROMPT, format_student_user_message
 from hebsimp.pair_filter import clean_output
 from hebsimp.prompt import build_message_for_text, build_system_prompt
 
@@ -98,4 +104,69 @@ class LocalLLMGenerator:
             reply = self.complete(message)
             if reply and reply not in candidates:
                 candidates.append(reply)
+        return candidates
+
+
+@dataclass(frozen=True)
+class LlamaCppGenerator:
+    """Offline GGUF causal LM via llama-cpp-python (runs on CPU / Vulkan)."""
+
+    llm: Any
+    hard_words_function: HardWordsFunction
+    system_prompt: str
+    n_ctx: int = 2048
+    name: str = "gguf"
+
+    @classmethod
+    def load(
+        cls,
+        gguf_path: Any,
+        hard_words_function: HardWordsFunction,
+        system_prompt: str | None = None,
+        n_ctx: int = 2048,
+        n_threads: int | None = None,
+    ) -> "LlamaCppGenerator":
+        import os
+        from pathlib import Path
+
+        from llama_cpp import Llama
+
+        path = Path(gguf_path)
+        if not path.exists():
+            raise FileNotFoundError(
+                f"GGUF model not found at {path}. Pass --gguf <path/to/model.gguf>."
+            )
+        threads = n_threads or max(1, (os.cpu_count() or 4) // 2)
+        llm = Llama(
+            model_path=str(path),
+            n_ctx=n_ctx,
+            n_threads=threads,
+            seed=RANDOM_SEED,
+            verbose=False,
+        )
+        return cls(
+            llm=llm,
+            hard_words_function=hard_words_function,
+            system_prompt=system_prompt or STUDENT_SYSTEM_PROMPT,
+            n_ctx=n_ctx,
+        )
+
+    def complete(self, user_message: str, temperature: float = 0.0) -> str:
+        messages = chat_messages(self.system_prompt, user_message)
+        response = self.llm.create_chat_completion(
+            messages=messages,
+            temperature=temperature,
+            max_tokens=LOCAL_LLM_MAX_NEW_TOKENS,
+        )
+        raw = response["choices"][0]["message"]["content"] or ""
+        return clean_output(raw)
+
+    def generate_candidates(self, sentence: str) -> list[str]:
+        prompt = format_student_user_message(sentence, level="intermediate")
+        first = self.complete(prompt, temperature=0.0)
+        candidates = [first] if first else []
+        if self.hard_words_function(sentence) or first.strip() == sentence.strip():
+            second = self.complete(prompt, temperature=0.4)
+            if second and second not in candidates:
+                candidates.append(second)
         return candidates

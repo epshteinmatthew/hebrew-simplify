@@ -3,26 +3,27 @@
 Each sentence goes down five rungs and stops at the first that applies:
 
     1. ALREADY_SIMPLE  no hard words and not too long: return it unchanged
-    2. MODEL           the first generator candidate the validator accepts
+    2. MODEL           the simplest generator candidate the validator accepts
     3. FALLBACK        the fallback's output, if the validator accepts it
     4. PARTIAL         the fallback replaced some words but not enough to pass
     5. UNCHANGED       nothing worked: return the original
 
+When multiple validation profiles (--rungs) are provided, Rung 2 checks the
+generated candidates across profiles from strictest to lightest without
+re-running the generator, analyzer, or LaBSE.
+
 Example:
     simplify(<sentence with one rare word>, NoGenerator())
     ->  SimplifyResult(text=<sentence with a common word>, path=FALLBACK, ...)
-
-The model work (analysis, generation, validation) is batched in
-simplify_many; choose_output holds the policy and reads only the evidence
-gathered for one sentence.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from enum import StrEnum
 
 from hebsimp.analyzer import analyze
 from hebsimp.generators import Generator, generate_for_all
+from hebsimp.hebrew_text import count_words, split_sentences
 from hebsimp.records import AnalyzedSentence, ValidationResult
 from hebsimp.substitutor import (
     Change,
@@ -30,12 +31,23 @@ from hebsimp.substitutor import (
     real_fallback_tools,
     substitute_hard_words,
 )
-from hebsimp.validator import needs_simplifying, offlist_lemmas, validate_many
-from hebsimp.whitelist import load_whitelist
+from hebsimp.validator import (
+    ValidationProfile,
+    check_pair,
+    default_profile,
+    labse_similarities,
+    needs_simplifying,
+    offlist_lemmas,
+    validate_many,
+)
+from hebsimp.whitelist import countable_lemma, load_lemma_ranks, load_whitelist
 
 AnalyzeFunction = Callable[[list[str]], list[AnalyzedSentence]]
 ValidateFunction = Callable[[list[tuple[str, str]]], list[ValidationResult]]
 FallbackFunction = Callable[[AnalyzedSentence], SubstitutionResult]
+SimilarityFunction = Callable[[list[str], list[str]], list[float]]
+
+UNKNOWN_LEMMA_RANK = 100_000
 
 
 class SimplifyPath(StrEnum):
@@ -69,6 +81,8 @@ class SimplifyResult:
     failures: list[RejectedCandidate] = field(default_factory=list)
     # Words the fallback replaced (FALLBACK and PARTIAL only).
     changes: list[Change] = field(default_factory=list)
+    # Name of the validation profile that accepted or evaluated this result.
+    rung: str | None = None
 
 
 @dataclass(frozen=True)
@@ -79,6 +93,8 @@ class LadderTools:
     validate_function: ValidateFunction
     fallback_function: FallbackFunction
     whitelist: frozenset[str]
+    similarity_function: SimilarityFunction | None = None
+    lemma_ranks: dict[str, int] | None = None
 
 
 @dataclass(frozen=True)
@@ -87,9 +103,12 @@ class Evidence:
 
     sentence: AnalyzedSentence
     needs_simplifying: bool
-    # Each generator candidate with the validator's verdict, best first.
+    # Each generator candidate with the validator's verdict (legacy / fake path).
     model_verdicts: list[tuple[str, ValidationResult]] = field(default_factory=list)
+    # Pre-analyzed candidates + similarities for multi-rung checking.
+    model_analyzed: list[tuple[AnalyzedSentence, float]] = field(default_factory=list)
     fallback: SubstitutionResult | None = None
+    fallback_analyzed: tuple[AnalyzedSentence, float] | None = None
     # None when the fallback changed nothing, so there was nothing to validate.
     fallback_verdict: ValidationResult | None = None
 
@@ -98,141 +117,358 @@ def reasons_of(verdict: ValidationResult) -> list[str]:
     return [failure.reason.value for failure in verdict.failures]
 
 
-def rejected_candidates(evidence: Evidence) -> list[RejectedCandidate]:
-    """Return every candidate the validator turned down for this sentence."""
+def simplicity_rank_key(
+    output: AnalyzedSentence,
+    similarity: float,
+    whitelist: frozenset[str],
+    lemma_ranks: dict[str, int] | None,
+) -> tuple[int, float, int, float]:
+    """Rank passing candidates: fewest hard words, common lemmas, short sentences."""
+    offlist_count = len(offlist_lemmas(output, whitelist))
+    ranks = []
+    if lemma_ranks:
+        for token in output.tokens:
+            lemma = countable_lemma(token)
+            if lemma is not None:
+                ranks.append(lemma_ranks.get(lemma, UNKNOWN_LEMMA_RANK))
+    mean_rank = sum(ranks) / len(ranks) if ranks else 0.0
+    sentences = split_sentences(output.text)
+    max_words = max(
+        (count_words(s) for s in sentences), default=count_words(output.text)
+    )
+    return (offlist_count, mean_rank, max_words, -similarity)
+
+
+def evaluate_candidates_for_profile(
+    evidence: Evidence, profile: ValidationProfile
+) -> list[tuple[str, AnalyzedSentence | None, ValidationResult]]:
+    """Return (text, analyzed_or_none, verdict) for every model candidate."""
+    if evidence.model_analyzed:
+        evaluated = []
+        for cand_sentence, similarity in evidence.model_analyzed:
+            verdict = check_pair(
+                evidence.sentence, cand_sentence, similarity, profile=profile
+            )
+            evaluated.append((cand_sentence.text, cand_sentence, verdict))
+        return evaluated
+    return [(text, None, verdict) for text, verdict in evidence.model_verdicts]
+
+
+def evaluate_fallback_for_profile(
+    evidence: Evidence, profile: ValidationProfile
+) -> ValidationResult | None:
+    if evidence.fallback_analyzed is not None:
+        fb_sentence, similarity = evidence.fallback_analyzed
+        return check_pair(evidence.sentence, fb_sentence, similarity, profile=profile)
+    return evidence.fallback_verdict
+
+
+def collect_failures(
+    model_results: list[tuple[str, AnalyzedSentence | None, ValidationResult]],
+    fallback_text: str | None,
+    fallback_verdict: ValidationResult | None,
+) -> list[RejectedCandidate]:
     rejected = []
-    for text, verdict in evidence.model_verdicts:
+    for text, _analyzed, verdict in model_results:
         if not verdict.passed:
             rejected.append(RejectedCandidate(text, "model", reasons_of(verdict)))
-    verdict = evidence.fallback_verdict
-    if verdict is not None and not verdict.passed:
-        reasons = reasons_of(verdict)
-        rejected.append(RejectedCandidate(evidence.fallback.text, "fallback", reasons))
+    if fallback_verdict is not None and not fallback_verdict.passed and fallback_text:
+        rejected.append(
+            RejectedCandidate(fallback_text, "fallback", reasons_of(fallback_verdict))
+        )
     return rejected
 
 
 # --- The policy -------------------------------------------------------------------
 
 
-def choose_output(evidence: Evidence, whitelist: frozenset[str]) -> SimplifyResult:
+def choose_output(
+    evidence: Evidence,
+    whitelist: frozenset[str],
+    profiles: tuple[ValidationProfile, ...] | None = None,
+    lemma_ranks: dict[str, int] | None = None,
+    record_rung: bool = False,
+    allow_partial: bool = True,
+) -> SimplifyResult:
     """Walk the five rungs for one sentence and return the first that applies."""
     original = evidence.sentence.text
-    failures = rejected_candidates(evidence)
+    active_profiles = profiles or (default_profile(whitelist),)
+    lightest = active_profiles[-1]
+    rung_tag = lightest.name if record_rung else None
 
     # Rung 1, ALREADY_SIMPLE: no hard words and short enough; leave it alone.
     if not evidence.needs_simplifying:
-        return SimplifyResult(original, SimplifyPath.ALREADY_SIMPLE, [])
-
-    # Rung 2, MODEL: the first generator candidate that passes the validator.
-    for text, verdict in evidence.model_verdicts:
-        if verdict.passed:
-            return SimplifyResult(text, SimplifyPath.MODEL, [], failures)
-
-    # Rung 3, FALLBACK: the fallback's output, if it passes the validator.
-    fallback = evidence.fallback
-    if evidence.fallback_verdict is not None and evidence.fallback_verdict.passed:
         return SimplifyResult(
-            fallback.text, SimplifyPath.FALLBACK, [], failures, fallback.changes
+            original,
+            SimplifyPath.ALREADY_SIMPLE,
+            [],
+            rung=active_profiles[0].name if record_rung else None,
         )
 
-    # Rung 4, PARTIAL: the fallback replaced at least one word. Each change
-    # already passed the fallback's own safety rules, so keep them.
-    if fallback is not None and fallback.changes:
-        remaining = fallback.remaining_hard_words
+    fallback = evidence.fallback
+    fallback_text = fallback.text if fallback is not None else None
+    fallback_verdict = evaluate_fallback_for_profile(evidence, lightest)
+
+    # Rung 2, MODEL: try profiles strictest -> lightest, pick simplest passing beam.
+    last_model_results: list[tuple[str, AnalyzedSentence | None, ValidationResult]] = []
+    for profile in active_profiles:
+        evaluated = evaluate_candidates_for_profile(evidence, profile)
+        last_model_results = evaluated
+        passing = [item for item in evaluated if item[2].passed]
+        if passing:
+            if all(item[1] is not None for item in passing):
+                chosen_text, _cand, _verdict = min(
+                    passing,
+                    key=lambda item: simplicity_rank_key(
+                        item[1],  # type: ignore[arg-type]
+                        item[2].similarity,
+                        profile.whitelist,
+                        lemma_ranks,
+                    ),
+                )
+            else:
+                chosen_text = passing[0][0]
+            failures = collect_failures(evaluated, fallback_text, fallback_verdict)
+            return SimplifyResult(
+                chosen_text,
+                SimplifyPath.MODEL,
+                [],
+                failures,
+                rung=profile.name if record_rung else None,
+            )
+
+    failures = collect_failures(last_model_results, fallback_text, fallback_verdict)
+
+    # Rung 3, FALLBACK: the fallback's output, if the lightest validator accepts it.
+    if (
+        fallback_verdict is not None
+        and fallback_verdict.passed
+        and fallback is not None
+    ):
         return SimplifyResult(
-            fallback.text, SimplifyPath.PARTIAL, remaining, failures, fallback.changes
+            fallback.text,
+            SimplifyPath.FALLBACK,
+            [],
+            failures,
+            fallback.changes,
+            rung=rung_tag,
+        )
+
+    # Rung 4, PARTIAL: the fallback replaced at least one word safely.
+    if allow_partial and fallback is not None and fallback.changes:
+        return SimplifyResult(
+            fallback.text,
+            SimplifyPath.PARTIAL,
+            fallback.remaining_hard_words,
+            failures,
+            fallback.changes,
+            rung=rung_tag,
         )
 
     # Rung 5, UNCHANGED: nothing worked; return the original.
-    remaining = offlist_lemmas(evidence.sentence, whitelist)
-    return SimplifyResult(original, SimplifyPath.UNCHANGED, remaining, failures)
+    remaining = offlist_lemmas(evidence.sentence, lightest.whitelist)
+    return SimplifyResult(
+        original,
+        SimplifyPath.UNCHANGED,
+        remaining,
+        failures,
+        rung=rung_tag,
+    )
 
 
 # --- Gathering the evidence, batched -----------------------------------------------
 
 
-def gather_model_verdicts(
-    texts: list[str], generator: Generator, tools: LadderTools
-) -> list[list[tuple[str, ValidationResult]]]:
-    """Return each sentence's generator candidates with their verdicts."""
-    candidates = generate_for_all(generator, texts)
-    pairs = []
-    for text, sentence_candidates in zip(texts, candidates, strict=True):
+def gather_model_evidence(
+    analyzed_sources: list[AnalyzedSentence],
+    needing: list[bool],
+    generator: Generator,
+    tools: LadderTools,
+    use_profile_path: bool,
+) -> tuple[
+    list[list[tuple[AnalyzedSentence, float]]],
+    list[list[tuple[str, ValidationResult]]],
+]:
+    """Generate candidates for sentences needing work and analyze/score them once."""
+    texts_needing = [
+        s.text for s, need in zip(analyzed_sources, needing, strict=True) if need
+    ]
+    candidates_by_needing = generate_for_all(generator, texts_needing)
+    pairs: list[tuple[str, str]] = []
+    for text, sentence_candidates in zip(
+        texts_needing, candidates_by_needing, strict=True
+    ):
         for candidate in sentence_candidates:
             pairs.append((text, candidate))
+
+    if use_profile_path and tools.similarity_function is not None:
+        cand_texts = [cand for _src, cand in pairs]
+        analyzed_cands = tools.analyze_function(cand_texts) if cand_texts else []
+        sims = (
+            tools.similarity_function([s for s, _c in pairs], cand_texts)
+            if pairs
+            else []
+        )
+        cand_iter = iter(zip(analyzed_cands, sims, strict=True))
+        per_sentence_analyzed: list[list[tuple[AnalyzedSentence, float]]] = []
+        for sentence_candidates in candidates_by_needing:
+            per_sentence_analyzed.append([next(cand_iter) for _ in sentence_candidates])
+        return per_sentence_analyzed, [[] for _ in candidates_by_needing]
+
     verdicts = iter(tools.validate_function(pairs) if pairs else [])
-    grouped = []
-    for sentence_candidates in candidates:
-        group = []
-        for candidate in sentence_candidates:
-            group.append((candidate, next(verdicts)))
-        grouped.append(group)
-    return grouped
+    per_sentence_verdicts: list[list[tuple[str, ValidationResult]]] = []
+    for sentence_candidates in candidates_by_needing:
+        per_sentence_verdicts.append(
+            [(cand, next(verdicts)) for cand in sentence_candidates]
+        )
+    return [[] for _ in candidates_by_needing], per_sentence_verdicts
 
 
-def model_passed(item: Evidence) -> bool:
-    return any(verdict.passed for _text, verdict in item.model_verdicts)
+def model_passed_any(item: Evidence, profiles: tuple[ValidationProfile, ...]) -> bool:
+    for profile in profiles:
+        if any(
+            verdict.passed
+            for _text, _cand, verdict in evaluate_candidates_for_profile(item, profile)
+        ):
+            return True
+    return False
 
 
-def add_fallback(evidence: list[Evidence], tools: LadderTools) -> list[Evidence]:
+def add_fallback(
+    evidence: list[Evidence],
+    tools: LadderTools,
+    profiles: tuple[ValidationProfile, ...],
+    use_profile_path: bool,
+) -> list[Evidence]:
     """Run the fallback where no model candidate passed, and validate its outputs."""
     updated = []
     for item in evidence:
-        if item.needs_simplifying and not model_passed(item):
+        if item.needs_simplifying and not model_passed_any(item, profiles):
             item = replace(item, fallback=tools.fallback_function(item.sentence))
         updated.append(item)
-    changed = []
-    for index, item in enumerate(updated):
-        if item.fallback is not None and item.fallback.changes:
-            changed.append(index)
-    pairs = [(updated[i].sentence.text, updated[i].fallback.text) for i in changed]
-    verdicts = tools.validate_function(pairs) if pairs else []
+    changed = [
+        index
+        for index, item in enumerate(updated)
+        if item.fallback is not None and item.fallback.changes
+    ]
+    if not changed:
+        return updated
+
+    if use_profile_path and tools.similarity_function is not None:
+        fb_texts = [updated[i].fallback.text for i in changed]  # type: ignore[union-attr]
+        src_texts = [updated[i].sentence.text for i in changed]
+        analyzed_fbs = tools.analyze_function(fb_texts)
+        sims = tools.similarity_function(src_texts, fb_texts)
+        for index, fb_sentence, sim in zip(changed, analyzed_fbs, sims, strict=True):
+            updated[index] = replace(
+                updated[index], fallback_analyzed=(fb_sentence, sim)
+            )
+        return updated
+
+    pairs = [(updated[i].sentence.text, updated[i].fallback.text) for i in changed]  # type: ignore[union-attr]
+    verdicts = tools.validate_function(pairs)
     for index, verdict in zip(changed, verdicts, strict=True):
         updated[index] = replace(updated[index], fallback_verdict=verdict)
     return updated
 
 
 def simplify_many(
-    sentences: list[str], generator: Generator, tools: LadderTools | None = None
+    sentences: list[str],
+    generator: Generator,
+    tools: LadderTools | None = None,
+    profile: ValidationProfile | None = None,
+    rungs: Sequence[ValidationProfile] | None = None,
+    always_simplify: bool = False,
+    allow_partial: bool = True,
 ) -> list[SimplifyResult]:
     """Simplify each sentence, batching analysis, generation and validation."""
+    explicit_profiles = (
+        tuple(rungs)
+        if rungs is not None
+        else ((profile,) if profile is not None else None)
+    )
     if tools is None:
-        tools = real_ladder_tools()
+        fb_whitelist = explicit_profiles[-1].whitelist if explicit_profiles else None
+        tools = real_ladder_tools(whitelist=fb_whitelist)
+
+    active_profiles = explicit_profiles or (default_profile(tools.whitelist),)
+    use_profile_path = (
+        explicit_profiles is not None and tools.similarity_function is not None
+    )
     analyzed = tools.analyze_function(sentences)
-    needing = []
-    for sentence in analyzed:
-        needing.append(needs_simplifying(sentence, tools.whitelist))
-    texts_needing = [s.text for s, need in zip(analyzed, needing, strict=True) if need]
-    model_verdicts = iter(gather_model_verdicts(texts_needing, generator, tools))
+    needing = [
+        True
+        if always_simplify
+        else needs_simplifying(sentence, profile=active_profiles[0])
+        for sentence in analyzed
+    ]
+    analyzed_cands_list, legacy_verdicts_list = gather_model_evidence(
+        analyzed, needing, generator, tools, use_profile_path
+    )
+    analyzed_iter = iter(analyzed_cands_list)
+    verdicts_iter = iter(legacy_verdicts_list)
     evidence = []
     for sentence, need in zip(analyzed, needing, strict=True):
-        verdicts = next(model_verdicts) if need else []
-        evidence.append(Evidence(sentence, need, verdicts))
-    evidence = add_fallback(evidence, tools)
-    return [choose_output(item, tools.whitelist) for item in evidence]
+        evidence.append(
+            Evidence(
+                sentence=sentence,
+                needs_simplifying=need,
+                model_verdicts=next(verdicts_iter) if need else [],
+                model_analyzed=next(analyzed_iter) if need else [],
+            )
+        )
+    evidence = add_fallback(evidence, tools, active_profiles, use_profile_path)
+    return [
+        choose_output(
+            item,
+            tools.whitelist,
+            profiles=active_profiles,
+            lemma_ranks=tools.lemma_ranks,
+            record_rung=explicit_profiles is not None,
+            allow_partial=allow_partial,
+        )
+        for item in evidence
+    ]
 
 
 def simplify(
-    sentence: str, generator: Generator, tools: LadderTools | None = None
+    sentence: str,
+    generator: Generator,
+    tools: LadderTools | None = None,
+    profile: ValidationProfile | None = None,
+    rungs: Sequence[ValidationProfile] | None = None,
+    always_simplify: bool = False,
+    allow_partial: bool = True,
 ) -> SimplifyResult:
     """Simplify one sentence. Use simplify_many for more than a few."""
-    return simplify_many([sentence], generator, tools)[0]
+    return simplify_many(
+        [sentence],
+        generator,
+        tools,
+        profile=profile,
+        rungs=rungs,
+        always_simplify=always_simplify,
+        allow_partial=allow_partial,
+    )[0]
 
 
-def real_ladder_tools() -> LadderTools:
+def real_ladder_tools(whitelist: frozenset[str] | None = None) -> LadderTools:
     """Return the ladder tools backed by the real models and data files."""
-    fallback_tools = real_fallback_tools()
+    active_whitelist = load_whitelist() if whitelist is None else whitelist
+    fallback_tools = real_fallback_tools(whitelist=active_whitelist)
     return LadderTools(
         analyze_function=lambda texts: analyze(texts, show_progress=False),
         validate_function=validate_many,
         fallback_function=lambda s: substitute_hard_words(s, fallback_tools),
-        whitelist=load_whitelist(),
+        whitelist=active_whitelist,
+        similarity_function=labse_similarities,
+        lemma_ranks=load_lemma_ranks(),
     )
 
 
 # --- Choosing a generator ------------------------------------------------------------
 
-GENERATOR_NAMES = ("seq2seq", "local_llm", "none")
+GENERATOR_NAMES = ("seq2seq", "local_llm", "gguf", "none")
 
 
 def sentence_hard_words(sentence: str) -> list[str]:
@@ -241,9 +477,11 @@ def sentence_hard_words(sentence: str) -> list[str]:
     return offlist_lemmas(analyzed, load_whitelist())
 
 
-def build_generator(name: str, model_dir=None, llm_4bit: bool = False) -> Generator:
+def build_generator(
+    name: str, model_dir=None, llm_4bit: bool = False, gguf_path=None
+) -> Generator:
     """Return the named generator. In rehearsal, local_llm is the fake one."""
-    from hebsimp.config import REHEARSAL
+    from hebsimp.config import NEWS_GGUF_DEFAULT_PATH, REHEARSAL
     from hebsimp.generators import NoGenerator
 
     if name == "none":
@@ -260,4 +498,14 @@ def build_generator(name: str, model_dir=None, llm_4bit: bool = False) -> Genera
         from hebsimp.local_llm_generator import LocalLLMGenerator
 
         return LocalLLMGenerator.load(sentence_hard_words, load_in_4bit=llm_4bit)
+    if name == "gguf":
+        if REHEARSAL:
+            from hebsimp.fakes import FakeLocalLLM
+
+            return FakeLocalLLM()
+        from hebsimp.local_llm_generator import LlamaCppGenerator
+
+        return LlamaCppGenerator.load(
+            gguf_path or NEWS_GGUF_DEFAULT_PATH, sentence_hard_words
+        )
     raise ValueError(f"Unknown generator {name!r}; use one of {GENERATOR_NAMES}.")

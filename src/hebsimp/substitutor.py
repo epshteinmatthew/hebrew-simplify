@@ -365,7 +365,7 @@ def masked_lm_candidates(masked_sentence: str, top_k: int) -> list[str]:
     return words
 
 
-def real_fallback_tools() -> FallbackTools:
+def real_fallback_tools(whitelist: frozenset[str] | None = None) -> FallbackTools:
     """Return the fallback tools backed by the real models and data files."""
     from hebsimp.validator import labse_similarities
 
@@ -373,6 +373,6 @@ def real_fallback_tools() -> FallbackTools:
         analyze_function=lambda texts: analyze(texts, show_progress=False),
         propose_function=masked_lm_candidates,
         similarity_function=labse_similarities,
-        whitelist=load_whitelist(),
+        whitelist=load_whitelist() if whitelist is None else whitelist,
         lemma_ranks=load_lemma_ranks(),
     )

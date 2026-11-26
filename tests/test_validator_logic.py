@@ -198,3 +198,86 @@ def test_output_much_longer_than_source_fails() -> None:
     assert check_overall_length("a " * 10, "b " * 13) is None
     failure = check_overall_length("a " * 10, "b " * 14)
     assert failure.reason == FailureReason.TOO_LONG_OVERALL
+
+
+def test_anti_omission_checks_catch_short_new_pronoun_and_dropped_nouns() -> None:
+    from hebsimp.validator import ValidationProfile
+
+    word_a = Token("אב", "אב", "NOUN", False)
+    word_b = Token("גד", "גד", "NOUN", False)
+    word_c = Token("הו", "הו", "NOUN", False)
+    pron = Token("הוא", "הוא", "PRON", False)
+    source = AnalyzedSentence("אב גד הו זח טו יא", [word_a, word_b, word_c])
+    gutted = AnalyzedSentence("הוא זח", [pron])
+    profile = ValidationProfile(
+        name="news",
+        whitelist=frozenset({"אב", "גד", "הו", "הוא"}),
+        min_length_ratio=0.70,
+        forbid_new_pronouns=True,
+        min_noun_retention=0.70,
+    )
+    result = check_pair(source, gutted, GOOD_SIMILARITY, profile=profile)
+    reasons = {f.reason for f in result.failures}
+    assert FailureReason.TOO_SHORT_OVERALL in reasons
+    assert FailureReason.NEW_PRONOUN in reasons
+    assert FailureReason.NOUN_DROPPED in reasons
+
+
+def test_new_pronoun_allowed_in_second_sentence_when_nouns_kept() -> None:
+    from hebsimp.validator import ValidationProfile
+
+    noun = Token("אב", "אב", "NOUN", False)
+    verb = Token("גד", "גד", "VERB", False)
+    dot = Token(".", ".", "PUNCT", False)
+    pron = Token("הוא", "הוא", "PRON", False)
+    source = AnalyzedSentence("אב גד הו זח", [noun, verb])
+    split_ok = AnalyzedSentence("אב. הוא גד", [noun, dot, pron, verb])
+    profile = ValidationProfile(
+        name="news",
+        whitelist=frozenset({"אב", "גד", "הוא"}),
+        min_length_ratio=0.70,
+        forbid_new_pronouns=True,
+        min_noun_retention=1.0,
+    )
+    result = check_pair(source, split_ok, GOOD_SIMILARITY, profile=profile)
+    assert result.passed
+
+
+def test_kept_source_noun_requires_simplification_progress() -> None:
+    from hebsimp.validator import ValidationProfile
+
+    rare_noun = Token("נדיר", "נדיר", "NOUN", False)
+    rare_verb = Token("פועל", "פועל", "VERB", False)
+    easy_verb = Token("פשוט", "פשוט", "VERB", False)
+    source = AnalyzedSentence("נדיר פועל", [rare_noun, rare_verb])
+    lazy_edit = AnalyzedSentence("נדיר פועל.", [rare_noun, rare_verb])
+    real_edit = AnalyzedSentence("נדיר פשוט", [rare_noun, easy_verb])
+    profile = ValidationProfile(
+        name="intermediate",
+        whitelist=frozenset({"פשוט"}),
+        max_kept_source_nouns=1,
+        require_simplification_progress=True,
+    )
+    lazy_res = check_pair(source, lazy_edit, GOOD_SIMILARITY, profile=profile)
+    assert FailureReason.NO_SIMPLIFICATION in {f.reason for f in lazy_res.failures}
+    assert FailureReason.OFF_LIST_LEMMA in {f.reason for f in lazy_res.failures}
+
+    good_res = check_pair(source, real_edit, GOOD_SIMILARITY, profile=profile)
+    assert good_res.passed
+
+
+def test_tense_shift_is_flagged_when_forbid_tense_shift_enabled() -> None:
+    from hebsimp.validator import ValidationProfile
+
+    pres_v = Token("פועל", "פעל", "VERB", False, {"Tense": "Pres"})
+    past_v = Token("פעל", "פעל", "VERB", False, {"Tense": "Past"})
+    noun = Token("דבר", "דבר", "NOUN", False)
+    src = AnalyzedSentence("דבר פועל", [noun, pres_v])
+    shifted = AnalyzedSentence("דבר פעל", [noun, past_v])
+    profile = ValidationProfile(
+        name="news",
+        whitelist=frozenset({"דבר", "פעל"}),
+        forbid_tense_shift=True,
+    )
+    res = check_pair(src, shifted, GOOD_SIMILARITY, profile=profile)
+    assert FailureReason.TENSE_CHANGED in {f.reason for f in res.failures}

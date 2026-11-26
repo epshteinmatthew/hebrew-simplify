@@ -1,0 +1,1000 @@
+{"dataset": "dev", "id": "he-000007", "passed": true, "similarity": 0.8702, "reasons": []}
+{"dataset": "dev", "id": "he-000014", "passed": false, "similarity": 0.967, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-000015", "passed": false, "similarity": 0.9666, "reasons": ["OFF_LIST_LEMMA", "TOO_MANY_SENTENCES"]}
+{"dataset": "dev", "id": "he-000188", "passed": false, "similarity": 0.8283, "reasons": ["OFF_LIST_LEMMA", "NAME_MISSING"]}
+{"dataset": "dev", "id": "he-000298", "passed": false, "similarity": 0.8398, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-000380", "passed": false, "similarity": 0.9595, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-000381", "passed": false, "similarity": 0.9387, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-000444", "passed": false, "similarity": 0.9606, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-000513", "passed": false, "similarity": 0.9867, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-000515", "passed": false, "similarity": 0.936, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-000522", "passed": false, "similarity": 0.9688, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-000626", "passed": false, "similarity": 0.9598, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-000696", "passed": false, "similarity": 0.9919, "reasons": ["SENTENCE_TOO_LONG"]}
+{"dataset": "dev", "id": "he-000920", "passed": false, "similarity": 0.9615, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-000925", "passed": true, "similarity": 0.9459, "reasons": []}
+{"dataset": "dev", "id": "he-000959", "passed": true, "similarity": 0.9883, "reasons": []}
+{"dataset": "dev", "id": "he-001021", "passed": false, "similarity": 0.9519, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-001022", "passed": false, "similarity": 0.9428, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-001341", "passed": false, "similarity": 0.9757, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-001454", "passed": false, "similarity": 0.8612, "reasons": ["OFF_LIST_LEMMA", "NAME_MISSING"]}
+{"dataset": "dev", "id": "he-001647", "passed": false, "similarity": 0.9764, "reasons": ["UNCHANGED", "OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-001648", "passed": false, "similarity": 0.9366, "reasons": ["OFF_LIST_LEMMA", "TOO_LONG_OVERALL"]}
+{"dataset": "dev", "id": "he-001649", "passed": false, "similarity": 0.9332, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-001710", "passed": false, "similarity": 0.9873, "reasons": ["UNCHANGED", "OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-001711", "passed": false, "similarity": 0.9647, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-001774", "passed": true, "similarity": 0.9717, "reasons": []}
+{"dataset": "dev", "id": "he-001907", "passed": true, "similarity": 0.938, "reasons": []}
+{"dataset": "dev", "id": "he-001982", "passed": false, "similarity": 0.9381, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-002025", "passed": false, "similarity": 0.9289, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-002075", "passed": false, "similarity": 0.9321, "reasons": ["OFF_LIST_LEMMA", "SENTENCE_TOO_LONG"]}
+{"dataset": "dev", "id": "he-002103", "passed": false, "similarity": 0.9521, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-002293", "passed": true, "similarity": 0.8824, "reasons": []}
+{"dataset": "dev", "id": "he-002299", "passed": true, "similarity": 0.9688, "reasons": []}
+{"dataset": "dev", "id": "he-002305", "passed": true, "similarity": 0.9791, "reasons": []}
+{"dataset": "dev", "id": "he-002366", "passed": true, "similarity": 0.8624, "reasons": []}
+{"dataset": "dev", "id": "he-002371", "passed": false, "similarity": 0.9403, "reasons": ["OFF_LIST_LEMMA", "NAME_MISSING"]}
+{"dataset": "dev", "id": "he-002486", "passed": false, "similarity": 0.9133, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-002487", "passed": false, "similarity": 0.9686, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-002508", "passed": true, "similarity": 0.8629, "reasons": []}
+{"dataset": "dev", "id": "he-002681", "passed": false, "similarity": 0.9333, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-002889", "passed": false, "similarity": 0.9733, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-002903", "passed": false, "similarity": 0.9518, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-003108", "passed": true, "similarity": 0.979, "reasons": []}
+{"dataset": "dev", "id": "he-003158", "passed": false, "similarity": 0.857, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-003213", "passed": true, "similarity": 0.9707, "reasons": []}
+{"dataset": "dev", "id": "he-003250", "passed": true, "similarity": 0.9805, "reasons": []}
+{"dataset": "dev", "id": "he-003327", "passed": false, "similarity": 0.9561, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-003328", "passed": false, "similarity": 0.8585, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-003408", "passed": false, "similarity": 0.8564, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-003417", "passed": false, "similarity": 0.9762, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-003429", "passed": true, "similarity": 0.8821, "reasons": []}
+{"dataset": "dev", "id": "he-003533", "passed": false, "similarity": 0.944, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-003778", "passed": true, "similarity": 0.9671, "reasons": []}
+{"dataset": "dev", "id": "he-003779", "passed": false, "similarity": 0.9316, "reasons": ["OFF_LIST_LEMMA", "TOO_LONG_OVERALL"]}
+{"dataset": "dev", "id": "he-003802", "passed": false, "similarity": 0.8879, "reasons": ["NAME_MISSING"]}
+{"dataset": "dev", "id": "he-003803", "passed": false, "similarity": 0.9709, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-003836", "passed": false, "similarity": 0.987, "reasons": ["OFF_LIST_LEMMA", "SENTENCE_TOO_LONG"]}
+{"dataset": "dev", "id": "he-003837", "passed": false, "similarity": 0.9427, "reasons": ["OFF_LIST_LEMMA", "SENTENCE_TOO_LONG"]}
+{"dataset": "dev", "id": "he-003871", "passed": false, "similarity": 0.9536, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-003931", "passed": false, "similarity": 0.9264, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-004084", "passed": false, "similarity": 0.9795, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-004105", "passed": false, "similarity": 0.9623, "reasons": ["NAME_MISSING"]}
+{"dataset": "dev", "id": "he-004109", "passed": false, "similarity": 0.9929, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-004126", "passed": false, "similarity": 0.9279, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-004127", "passed": false, "similarity": 0.8982, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-004229", "passed": false, "similarity": 0.9054, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-004238", "passed": false, "similarity": 0.9657, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-004267", "passed": false, "similarity": 0.9228, "reasons": ["NAME_MISSING"]}
+{"dataset": "dev", "id": "he-004355", "passed": false, "similarity": 0.9555, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-004356", "passed": true, "similarity": 0.9555, "reasons": []}
+{"dataset": "dev", "id": "he-004411", "passed": false, "similarity": 0.9843, "reasons": ["OFF_LIST_LEMMA", "SENTENCE_TOO_LONG"]}
+{"dataset": "dev", "id": "he-004451", "passed": false, "similarity": 0.9643, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-004452", "passed": true, "similarity": 0.8952, "reasons": []}
+{"dataset": "dev", "id": "he-004500", "passed": false, "similarity": 0.9406, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-004517", "passed": false, "similarity": 0.8918, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-004538", "passed": false, "similarity": 0.9252, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-004543", "passed": true, "similarity": 0.9345, "reasons": []}
+{"dataset": "dev", "id": "he-004676", "passed": false, "similarity": 0.9445, "reasons": ["OFF_LIST_LEMMA", "TOO_MANY_SENTENCES"]}
+{"dataset": "dev", "id": "he-004795", "passed": false, "similarity": 0.9245, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-004796", "passed": false, "similarity": 0.9572, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-004800", "passed": false, "similarity": 0.6718, "reasons": ["TOO_LONG_OVERALL", "MEANING_DRIFT"]}
+{"dataset": "dev", "id": "he-004818", "passed": false, "similarity": 0.9918, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-004819", "passed": false, "similarity": 0.7598, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-004820", "passed": true, "similarity": 0.8601, "reasons": []}
+{"dataset": "dev", "id": "he-004908", "passed": true, "similarity": 0.981, "reasons": []}
+{"dataset": "dev", "id": "he-004949", "passed": true, "similarity": 0.9668, "reasons": []}
+{"dataset": "dev", "id": "he-004950", "passed": false, "similarity": 0.9279, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-004951", "passed": true, "similarity": 0.9305, "reasons": []}
+{"dataset": "dev", "id": "he-005005", "passed": false, "similarity": 0.9993, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-005022", "passed": false, "similarity": 0.9692, "reasons": ["OFF_LIST_LEMMA", "TOO_LONG_OVERALL"]}
+{"dataset": "dev", "id": "he-005023", "passed": false, "similarity": 0.9727, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-005143", "passed": false, "similarity": 0.9792, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-005144", "passed": true, "similarity": 0.8812, "reasons": []}
+{"dataset": "dev", "id": "he-005158", "passed": false, "similarity": 0.9334, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-005388", "passed": false, "similarity": 0.9309, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-005503", "passed": false, "similarity": 0.9676, "reasons": ["OFF_LIST_LEMMA", "NAME_MISSING"]}
+{"dataset": "dev", "id": "he-005526", "passed": true, "similarity": 0.9432, "reasons": []}
+{"dataset": "dev", "id": "he-005630", "passed": false, "similarity": 0.9364, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-005660", "passed": false, "similarity": 0.9214, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-005695", "passed": false, "similarity": 0.9641, "reasons": ["SENTENCE_TOO_LONG"]}
+{"dataset": "dev", "id": "he-005848", "passed": true, "similarity": 0.9818, "reasons": []}
+{"dataset": "dev", "id": "he-005859", "passed": true, "similarity": 0.9319, "reasons": []}
+{"dataset": "dev", "id": "he-005873", "passed": true, "similarity": 0.9501, "reasons": []}
+{"dataset": "dev", "id": "he-005936", "passed": false, "similarity": 0.9588, "reasons": ["OUTPUT_NOT_HEBREW"]}
+{"dataset": "dev", "id": "he-005951", "passed": true, "similarity": 0.9752, "reasons": []}
+{"dataset": "dev", "id": "he-005958", "passed": false, "similarity": 0.6764, "reasons": ["OFF_LIST_LEMMA", "MEANING_DRIFT"]}
+{"dataset": "dev", "id": "he-005959", "passed": false, "similarity": 0.8521, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-005981", "passed": false, "similarity": 0.9347, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-005982", "passed": false, "similarity": 0.9566, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-006138", "passed": false, "similarity": 0.9541, "reasons": ["OFF_LIST_LEMMA", "NAME_MISSING"]}
+{"dataset": "dev", "id": "he-006230", "passed": false, "similarity": 0.9171, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-006660", "passed": false, "similarity": 0.9476, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-006661", "passed": false, "similarity": 0.964, "reasons": ["NAME_MISSING"]}
+{"dataset": "dev", "id": "he-006692", "passed": true, "similarity": 0.9369, "reasons": []}
+{"dataset": "dev", "id": "he-006696", "passed": true, "similarity": 0.9793, "reasons": []}
+{"dataset": "dev", "id": "he-006796", "passed": false, "similarity": 0.9122, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-006886", "passed": false, "similarity": 1.0, "reasons": ["UNCHANGED", "OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-006909", "passed": true, "similarity": 0.9451, "reasons": []}
+{"dataset": "dev", "id": "he-006967", "passed": false, "similarity": 0.9651, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-007002", "passed": true, "similarity": 0.8215, "reasons": []}
+{"dataset": "dev", "id": "he-007003", "passed": false, "similarity": 0.9554, "reasons": ["TOO_MANY_SENTENCES"]}
+{"dataset": "dev", "id": "he-007019", "passed": false, "similarity": 0.9695, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-007175", "passed": true, "similarity": 0.994, "reasons": []}
+{"dataset": "dev", "id": "he-007195", "passed": false, "similarity": 0.9771, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-007266", "passed": false, "similarity": 0.9546, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-007268", "passed": false, "similarity": 0.8784, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-007359", "passed": false, "similarity": 0.9573, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-007376", "passed": true, "similarity": 0.993, "reasons": []}
+{"dataset": "dev", "id": "he-007386", "passed": false, "similarity": 0.9897, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-007458", "passed": false, "similarity": 0.9661, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-007568", "passed": false, "similarity": 0.9343, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-007652", "passed": true, "similarity": 0.9553, "reasons": []}
+{"dataset": "dev", "id": "he-007864", "passed": false, "similarity": 0.9883, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-007865", "passed": true, "similarity": 0.9621, "reasons": []}
+{"dataset": "dev", "id": "he-007870", "passed": false, "similarity": 0.9663, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-007872", "passed": false, "similarity": 0.8561, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-007949", "passed": false, "similarity": 0.9782, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-008049", "passed": false, "similarity": 0.9483, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-008331", "passed": false, "similarity": 0.907, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-008399", "passed": true, "similarity": 0.9633, "reasons": []}
+{"dataset": "dev", "id": "he-008755", "passed": false, "similarity": 0.9578, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-008790", "passed": false, "similarity": 1.0, "reasons": ["UNCHANGED", "OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-008794", "passed": false, "similarity": 0.9793, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-008798", "passed": true, "similarity": 0.9445, "reasons": []}
+{"dataset": "dev", "id": "he-008827", "passed": false, "similarity": 0.9612, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-008846", "passed": false, "similarity": 0.9754, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-008872", "passed": false, "similarity": 0.9774, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-008905", "passed": false, "similarity": 0.987, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-008914", "passed": false, "similarity": 0.9408, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-008916", "passed": false, "similarity": 0.9357, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-008975", "passed": false, "similarity": 0.9505, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-009211", "passed": false, "similarity": 0.9867, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-009214", "passed": true, "similarity": 0.9912, "reasons": []}
+{"dataset": "dev", "id": "he-009215", "passed": false, "similarity": 0.8841, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-009352", "passed": false, "similarity": 0.9797, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-009363", "passed": true, "similarity": 0.9387, "reasons": []}
+{"dataset": "dev", "id": "he-009387", "passed": true, "similarity": 0.9672, "reasons": []}
+{"dataset": "dev", "id": "he-009547", "passed": false, "similarity": 0.9586, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-009639", "passed": true, "similarity": 0.9801, "reasons": []}
+{"dataset": "dev", "id": "he-009640", "passed": true, "similarity": 0.9616, "reasons": []}
+{"dataset": "dev", "id": "he-009849", "passed": false, "similarity": 0.9558, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-009850", "passed": false, "similarity": 0.8797, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-009855", "passed": false, "similarity": 0.987, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-009883", "passed": false, "similarity": 0.9042, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-009907", "passed": false, "similarity": 0.9456, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-009924", "passed": true, "similarity": 0.9872, "reasons": []}
+{"dataset": "dev", "id": "he-009925", "passed": false, "similarity": 0.9409, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-009960", "passed": false, "similarity": 0.9357, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-009962", "passed": false, "similarity": 0.9807, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-010132", "passed": false, "similarity": 0.9793, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-010133", "passed": false, "similarity": 0.8185, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-010234", "passed": false, "similarity": 0.9616, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-010307", "passed": true, "similarity": 0.8922, "reasons": []}
+{"dataset": "dev", "id": "he-010437", "passed": true, "similarity": 0.9688, "reasons": []}
+{"dataset": "dev", "id": "he-010545", "passed": false, "similarity": 0.9484, "reasons": ["NAME_MISSING"]}
+{"dataset": "dev", "id": "he-010550", "passed": false, "similarity": 0.8865, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-010589", "passed": false, "similarity": 0.9444, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-010592", "passed": true, "similarity": 0.9486, "reasons": []}
+{"dataset": "dev", "id": "he-010658", "passed": false, "similarity": 0.964, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-010659", "passed": false, "similarity": 0.9111, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-010802", "passed": false, "similarity": 0.959, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-010838", "passed": true, "similarity": 0.9921, "reasons": []}
+{"dataset": "dev", "id": "he-010883", "passed": true, "similarity": 0.9482, "reasons": []}
+{"dataset": "dev", "id": "he-010884", "passed": false, "similarity": 0.9278, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-011029", "passed": false, "similarity": 0.975, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-011041", "passed": false, "similarity": 0.9638, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-011113", "passed": false, "similarity": 0.9788, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-011164", "passed": false, "similarity": 0.9775, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-011194", "passed": true, "similarity": 0.9755, "reasons": []}
+{"dataset": "dev", "id": "he-011287", "passed": false, "similarity": 0.9651, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-011533", "passed": false, "similarity": 0.9943, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-011550", "passed": false, "similarity": 0.924, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-011632", "passed": false, "similarity": 0.9192, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-011700", "passed": false, "similarity": 0.9732, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-011750", "passed": false, "similarity": 0.9951, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-011775", "passed": false, "similarity": 0.9362, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-011795", "passed": false, "similarity": 0.9491, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-011797", "passed": false, "similarity": 0.8725, "reasons": ["OFF_LIST_LEMMA", "NUMBER_MISSING"]}
+{"dataset": "dev", "id": "he-011960", "passed": true, "similarity": 0.9739, "reasons": []}
+{"dataset": "dev", "id": "he-011980", "passed": true, "similarity": 0.9209, "reasons": []}
+{"dataset": "dev", "id": "he-012006", "passed": true, "similarity": 0.9708, "reasons": []}
+{"dataset": "dev", "id": "he-012007", "passed": false, "similarity": 0.9585, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-012051", "passed": true, "similarity": 0.8991, "reasons": []}
+{"dataset": "dev", "id": "he-012076", "passed": true, "similarity": 0.9566, "reasons": []}
+{"dataset": "dev", "id": "he-012155", "passed": false, "similarity": 0.9631, "reasons": ["NAME_MISSING"]}
+{"dataset": "dev", "id": "he-012259", "passed": false, "similarity": 0.8895, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-012285", "passed": false, "similarity": 0.976, "reasons": ["NAME_MISSING"]}
+{"dataset": "dev", "id": "he-012286", "passed": true, "similarity": 0.9376, "reasons": []}
+{"dataset": "dev", "id": "he-012408", "passed": false, "similarity": 0.8987, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-012453", "passed": true, "similarity": 0.9332, "reasons": []}
+{"dataset": "dev", "id": "he-012477", "passed": false, "similarity": 0.8562, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-012482", "passed": false, "similarity": 0.8678, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-012513", "passed": true, "similarity": 0.9765, "reasons": []}
+{"dataset": "dev", "id": "he-012548", "passed": true, "similarity": 0.961, "reasons": []}
+{"dataset": "dev", "id": "he-012549", "passed": true, "similarity": 0.9273, "reasons": []}
+{"dataset": "dev", "id": "he-012611", "passed": true, "similarity": 0.8936, "reasons": []}
+{"dataset": "dev", "id": "he-012763", "passed": false, "similarity": 0.928, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-012764", "passed": false, "similarity": 0.9463, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-012895", "passed": true, "similarity": 0.9419, "reasons": []}
+{"dataset": "dev", "id": "he-012987", "passed": true, "similarity": 0.9837, "reasons": []}
+{"dataset": "dev", "id": "he-013102", "passed": false, "similarity": 0.9258, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-013177", "passed": true, "similarity": 0.9158, "reasons": []}
+{"dataset": "dev", "id": "he-013178", "passed": false, "similarity": 0.9521, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-013259", "passed": false, "similarity": 0.8408, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-013349", "passed": false, "similarity": 0.974, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-013458", "passed": false, "similarity": 0.9717, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-013460", "passed": true, "similarity": 0.9035, "reasons": []}
+{"dataset": "dev", "id": "he-013544", "passed": true, "similarity": 0.9262, "reasons": []}
+{"dataset": "dev", "id": "he-013545", "passed": false, "similarity": 0.8837, "reasons": ["OFF_LIST_LEMMA", "TOO_LONG_OVERALL"]}
+{"dataset": "dev", "id": "he-013573", "passed": false, "similarity": 0.9781, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-013608", "passed": false, "similarity": 0.9663, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-013627", "passed": false, "similarity": 0.9508, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-013637", "passed": false, "similarity": 0.9869, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-013651", "passed": false, "similarity": 0.9796, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-013652", "passed": false, "similarity": 0.9856, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-013670", "passed": false, "similarity": 0.9199, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-013695", "passed": false, "similarity": 0.9316, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-013884", "passed": false, "similarity": 0.9417, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-013908", "passed": false, "similarity": 0.957, "reasons": ["NUMBER_MISSING"]}
+{"dataset": "dev", "id": "he-013914", "passed": false, "similarity": 0.9642, "reasons": ["OUTPUT_NOT_HEBREW"]}
+{"dataset": "dev", "id": "he-013915", "passed": true, "similarity": 0.9583, "reasons": []}
+{"dataset": "dev", "id": "he-014014", "passed": false, "similarity": 0.9899, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-014207", "passed": true, "similarity": 0.9679, "reasons": []}
+{"dataset": "dev", "id": "he-014216", "passed": false, "similarity": 1.0, "reasons": ["UNCHANGED", "OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-014234", "passed": false, "similarity": 0.7911, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-014313", "passed": false, "similarity": 0.9604, "reasons": ["TOO_LONG_OVERALL", "NAME_MISSING"]}
+{"dataset": "dev", "id": "he-014321", "passed": false, "similarity": 0.9801, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-014322", "passed": false, "similarity": 0.9219, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-014376", "passed": false, "similarity": 1.0, "reasons": ["UNCHANGED", "OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-014377", "passed": false, "similarity": 0.8818, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-014494", "passed": false, "similarity": 0.9077, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-014548", "passed": false, "similarity": 0.9668, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-014558", "passed": true, "similarity": 0.905, "reasons": []}
+{"dataset": "dev", "id": "he-014559", "passed": false, "similarity": 0.9762, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-014574", "passed": true, "similarity": 0.8566, "reasons": []}
+{"dataset": "dev", "id": "he-014604", "passed": false, "similarity": 0.9575, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-014606", "passed": false, "similarity": 0.8967, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-014779", "passed": false, "similarity": 0.9753, "reasons": ["OFF_LIST_LEMMA", "NAME_MISSING"]}
+{"dataset": "dev", "id": "he-014918", "passed": false, "similarity": 0.9612, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-014926", "passed": false, "similarity": 0.9744, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-014927", "passed": false, "similarity": 0.9776, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-014935", "passed": true, "similarity": 0.9356, "reasons": []}
+{"dataset": "dev", "id": "he-014939", "passed": false, "similarity": 0.9323, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-015017", "passed": true, "similarity": 0.9116, "reasons": []}
+{"dataset": "dev", "id": "he-015178", "passed": false, "similarity": 0.9197, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-015331", "passed": false, "similarity": 0.8224, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-015348", "passed": false, "similarity": 0.9587, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-015418", "passed": false, "similarity": 0.9527, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-015441", "passed": true, "similarity": 0.9827, "reasons": []}
+{"dataset": "dev", "id": "he-015442", "passed": false, "similarity": 0.9761, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-015443", "passed": false, "similarity": 0.9278, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-015465", "passed": false, "similarity": 0.9613, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-015517", "passed": true, "similarity": 0.9109, "reasons": []}
+{"dataset": "dev", "id": "he-015518", "passed": false, "similarity": 0.9349, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-015538", "passed": false, "similarity": 0.8289, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-015539", "passed": false, "similarity": 0.9256, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-015570", "passed": false, "similarity": 0.9697, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-015755", "passed": true, "similarity": 0.9805, "reasons": []}
+{"dataset": "dev", "id": "he-015810", "passed": false, "similarity": 0.9464, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-015907", "passed": true, "similarity": 0.8793, "reasons": []}
+{"dataset": "dev", "id": "he-015960", "passed": true, "similarity": 0.9497, "reasons": []}
+{"dataset": "dev", "id": "he-015964", "passed": false, "similarity": 0.9849, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-016002", "passed": false, "similarity": 0.9642, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-016112", "passed": true, "similarity": 0.9275, "reasons": []}
+{"dataset": "dev", "id": "he-016169", "passed": false, "similarity": 0.9491, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-016208", "passed": false, "similarity": 0.9477, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-016325", "passed": true, "similarity": 0.9786, "reasons": []}
+{"dataset": "dev", "id": "he-016339", "passed": false, "similarity": 0.9726, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-016565", "passed": false, "similarity": 0.996, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-016649", "passed": false, "similarity": 0.9879, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-016701", "passed": false, "similarity": 0.9792, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-016721", "passed": false, "similarity": 0.9304, "reasons": ["OFF_LIST_LEMMA", "SENTENCE_TOO_LONG"]}
+{"dataset": "dev", "id": "he-016764", "passed": false, "similarity": 0.8771, "reasons": ["NAME_MISSING"]}
+{"dataset": "dev", "id": "he-016892", "passed": false, "similarity": 0.9547, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-016937", "passed": true, "similarity": 0.9533, "reasons": []}
+{"dataset": "dev", "id": "he-016952", "passed": true, "similarity": 0.9053, "reasons": []}
+{"dataset": "dev", "id": "he-016989", "passed": false, "similarity": 0.9695, "reasons": ["UNCHANGED", "OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-017079", "passed": false, "similarity": 0.9458, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-017240", "passed": false, "similarity": 0.9279, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-017361", "passed": false, "similarity": 0.9599, "reasons": ["NAME_MISSING"]}
+{"dataset": "dev", "id": "he-017362", "passed": true, "similarity": 0.9196, "reasons": []}
+{"dataset": "dev", "id": "he-017611", "passed": false, "similarity": 0.9364, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-017612", "passed": false, "similarity": 0.9798, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-017670", "passed": false, "similarity": 0.9703, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-017726", "passed": false, "similarity": 0.8538, "reasons": ["NUMBER_MISSING"]}
+{"dataset": "dev", "id": "he-017870", "passed": false, "similarity": 0.962, "reasons": ["OFF_LIST_LEMMA", "TOO_LONG_OVERALL"]}
+{"dataset": "dev", "id": "he-017971", "passed": false, "similarity": 0.9173, "reasons": ["OFF_LIST_LEMMA", "TOO_LONG_OVERALL"]}
+{"dataset": "dev", "id": "he-018032", "passed": false, "similarity": 0.9725, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-018034", "passed": true, "similarity": 0.8741, "reasons": []}
+{"dataset": "dev", "id": "he-018046", "passed": false, "similarity": 0.9774, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-018048", "passed": false, "similarity": 1.0, "reasons": ["UNCHANGED", "OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-018214", "passed": false, "similarity": 1.0, "reasons": ["UNCHANGED", "OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-018215", "passed": false, "similarity": 0.9881, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-018224", "passed": false, "similarity": 0.9149, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-018420", "passed": true, "similarity": 0.9194, "reasons": []}
+{"dataset": "dev", "id": "he-018442", "passed": false, "similarity": 0.9353, "reasons": ["OFF_LIST_LEMMA", "TOO_LONG_OVERALL"]}
+{"dataset": "dev", "id": "he-018473", "passed": false, "similarity": 1.0, "reasons": ["UNCHANGED", "OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-018605", "passed": false, "similarity": 0.9694, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-018607", "passed": false, "similarity": 0.8534, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-018608", "passed": false, "similarity": 0.8947, "reasons": ["OFF_LIST_LEMMA", "TOO_MANY_SENTENCES"]}
+{"dataset": "dev", "id": "he-018625", "passed": false, "similarity": 0.9249, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-018657", "passed": false, "similarity": 0.9495, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-018673", "passed": false, "similarity": 0.9744, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-018674", "passed": false, "similarity": 0.9201, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-018747", "passed": false, "similarity": 1.0, "reasons": ["UNCHANGED", "OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-018983", "passed": true, "similarity": 0.9065, "reasons": []}
+{"dataset": "dev", "id": "he-018985", "passed": false, "similarity": 0.8763, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-018986", "passed": true, "similarity": 0.9914, "reasons": []}
+{"dataset": "dev", "id": "he-019026", "passed": true, "similarity": 0.9703, "reasons": []}
+{"dataset": "dev", "id": "he-019127", "passed": true, "similarity": 0.9714, "reasons": []}
+{"dataset": "dev", "id": "he-019160", "passed": false, "similarity": 0.9513, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-019161", "passed": true, "similarity": 0.8739, "reasons": []}
+{"dataset": "dev", "id": "he-019487", "passed": true, "similarity": 0.9546, "reasons": []}
+{"dataset": "dev", "id": "he-019498", "passed": false, "similarity": 0.9915, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-019614", "passed": false, "similarity": 0.9793, "reasons": ["NAME_MISSING"]}
+{"dataset": "dev", "id": "he-019615", "passed": false, "similarity": 0.9564, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-019662", "passed": false, "similarity": 0.9319, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-019723", "passed": false, "similarity": 0.8823, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-019725", "passed": false, "similarity": 0.9781, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-019845", "passed": false, "similarity": 0.9786, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-019860", "passed": false, "similarity": 0.9561, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-019861", "passed": true, "similarity": 0.924, "reasons": []}
+{"dataset": "dev", "id": "he-020028", "passed": false, "similarity": 0.9737, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-020029", "passed": false, "similarity": 0.9652, "reasons": ["OFF_LIST_LEMMA", "SENTENCE_TOO_LONG"]}
+{"dataset": "dev", "id": "he-020104", "passed": false, "similarity": 0.9124, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-020106", "passed": false, "similarity": 0.986, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-020150", "passed": true, "similarity": 0.896, "reasons": []}
+{"dataset": "dev", "id": "he-020184", "passed": true, "similarity": 0.9891, "reasons": []}
+{"dataset": "dev", "id": "he-020311", "passed": false, "similarity": 0.9676, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-020576", "passed": true, "similarity": 0.9636, "reasons": []}
+{"dataset": "dev", "id": "he-020812", "passed": true, "similarity": 0.9832, "reasons": []}
+{"dataset": "dev", "id": "he-020814", "passed": true, "similarity": 0.9677, "reasons": []}
+{"dataset": "dev", "id": "he-020821", "passed": false, "similarity": 0.9796, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-020827", "passed": false, "similarity": 0.979, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-020828", "passed": false, "similarity": 0.8594, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-020852", "passed": false, "similarity": 0.9451, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-021109", "passed": false, "similarity": 0.9347, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-021253", "passed": true, "similarity": 0.9577, "reasons": []}
+{"dataset": "dev", "id": "he-021301", "passed": true, "similarity": 0.8966, "reasons": []}
+{"dataset": "dev", "id": "he-021334", "passed": true, "similarity": 0.8568, "reasons": []}
+{"dataset": "dev", "id": "he-021358", "passed": false, "similarity": 0.991, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-021535", "passed": true, "similarity": 0.9529, "reasons": []}
+{"dataset": "dev", "id": "he-021617", "passed": true, "similarity": 0.9642, "reasons": []}
+{"dataset": "dev", "id": "he-021618", "passed": false, "similarity": 0.9698, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-021664", "passed": false, "similarity": 0.9027, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-021878", "passed": false, "similarity": 0.9981, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-021895", "passed": false, "similarity": 0.9306, "reasons": ["OFF_LIST_LEMMA", "TOO_MANY_SENTENCES"]}
+{"dataset": "dev", "id": "he-021979", "passed": true, "similarity": 0.8971, "reasons": []}
+{"dataset": "dev", "id": "he-022170", "passed": false, "similarity": 0.9118, "reasons": ["OFF_LIST_LEMMA", "SENTENCE_TOO_LONG", "NAME_MISSING"]}
+{"dataset": "dev", "id": "he-022293", "passed": false, "similarity": 0.9636, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-022406", "passed": true, "similarity": 0.9248, "reasons": []}
+{"dataset": "dev", "id": "he-022434", "passed": false, "similarity": 0.9306, "reasons": ["OFF_LIST_LEMMA", "NAME_MISSING"]}
+{"dataset": "dev", "id": "he-022475", "passed": false, "similarity": 0.9585, "reasons": ["OFF_LIST_LEMMA", "NAME_MISSING"]}
+{"dataset": "dev", "id": "he-022562", "passed": false, "similarity": 0.9495, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-022601", "passed": false, "similarity": 0.9519, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-022624", "passed": false, "similarity": 0.9875, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-022715", "passed": false, "similarity": 0.9841, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-022767", "passed": false, "similarity": 0.9842, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-022771", "passed": false, "similarity": 0.9126, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-022786", "passed": false, "similarity": 0.9631, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-022971", "passed": false, "similarity": 1.0, "reasons": ["UNCHANGED", "OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-022982", "passed": true, "similarity": 0.8103, "reasons": []}
+{"dataset": "dev", "id": "he-023018", "passed": false, "similarity": 0.9103, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-023022", "passed": false, "similarity": 0.9623, "reasons": ["OFF_LIST_LEMMA", "NAME_MISSING"]}
+{"dataset": "dev", "id": "he-023054", "passed": true, "similarity": 0.9075, "reasons": []}
+{"dataset": "dev", "id": "he-023075", "passed": false, "similarity": 0.9413, "reasons": ["OUTPUT_NOT_HEBREW"]}
+{"dataset": "dev", "id": "he-023148", "passed": false, "similarity": 0.9651, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-023184", "passed": false, "similarity": 0.981, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-023239", "passed": false, "similarity": 0.9189, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-023301", "passed": false, "similarity": 0.9347, "reasons": ["OFF_LIST_LEMMA", "SENTENCE_TOO_LONG"]}
+{"dataset": "dev", "id": "he-023333", "passed": false, "similarity": 0.7912, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-023334", "passed": false, "similarity": 1.0, "reasons": ["UNCHANGED", "OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-023351", "passed": true, "similarity": 0.7742, "reasons": []}
+{"dataset": "dev", "id": "he-023352", "passed": false, "similarity": 0.925, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-023509", "passed": true, "similarity": 0.9817, "reasons": []}
+{"dataset": "dev", "id": "he-023593", "passed": false, "similarity": 0.9781, "reasons": ["SENTENCE_TOO_LONG", "NUMBER_MISSING"]}
+{"dataset": "dev", "id": "he-023703", "passed": false, "similarity": 0.9675, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-023704", "passed": false, "similarity": 0.9706, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-023784", "passed": false, "similarity": 0.9679, "reasons": ["NAME_MISSING"]}
+{"dataset": "dev", "id": "he-023947", "passed": false, "similarity": 0.9852, "reasons": ["NAME_MISSING"]}
+{"dataset": "dev", "id": "he-024124", "passed": false, "similarity": 0.9521, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-024125", "passed": false, "similarity": 0.9196, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-024138", "passed": true, "similarity": 0.8773, "reasons": []}
+{"dataset": "dev", "id": "he-024153", "passed": false, "similarity": 0.9329, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-024154", "passed": false, "similarity": 0.9799, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-024169", "passed": false, "similarity": 0.7808, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-024186", "passed": true, "similarity": 0.8375, "reasons": []}
+{"dataset": "dev", "id": "he-024210", "passed": false, "similarity": 0.9592, "reasons": ["OUTPUT_NOT_HEBREW"]}
+{"dataset": "dev", "id": "he-024362", "passed": false, "similarity": 0.9749, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-024385", "passed": true, "similarity": 0.9503, "reasons": []}
+{"dataset": "dev", "id": "he-024450", "passed": false, "similarity": 0.9481, "reasons": ["NAME_MISSING"]}
+{"dataset": "dev", "id": "he-024517", "passed": true, "similarity": 0.9194, "reasons": []}
+{"dataset": "dev", "id": "he-024607", "passed": false, "similarity": 0.9599, "reasons": ["SENTENCE_TOO_LONG"]}
+{"dataset": "dev", "id": "he-024643", "passed": false, "similarity": 0.9623, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-024706", "passed": false, "similarity": 0.8254, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-024707", "passed": false, "similarity": 0.9535, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-024788", "passed": false, "similarity": 0.977, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-024815", "passed": true, "similarity": 0.9664, "reasons": []}
+{"dataset": "dev", "id": "he-024894", "passed": false, "similarity": 0.8602, "reasons": ["NAME_MISSING"]}
+{"dataset": "dev", "id": "he-025072", "passed": false, "similarity": 0.9014, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-025139", "passed": false, "similarity": 0.9605, "reasons": ["OFF_LIST_LEMMA", "TOO_LONG_OVERALL"]}
+{"dataset": "dev", "id": "he-025146", "passed": true, "similarity": 0.9568, "reasons": []}
+{"dataset": "dev", "id": "he-025216", "passed": false, "similarity": 0.9789, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-025238", "passed": true, "similarity": 0.8017, "reasons": []}
+{"dataset": "dev", "id": "he-025286", "passed": true, "similarity": 0.8639, "reasons": []}
+{"dataset": "dev", "id": "he-025466", "passed": true, "similarity": 0.9621, "reasons": []}
+{"dataset": "dev", "id": "he-025511", "passed": false, "similarity": 0.8952, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-025570", "passed": false, "similarity": 0.9996, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-025657", "passed": true, "similarity": 0.9323, "reasons": []}
+{"dataset": "dev", "id": "he-025760", "passed": false, "similarity": 0.9729, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-025837", "passed": false, "similarity": 0.97, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-025839", "passed": false, "similarity": 0.9788, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-025841", "passed": false, "similarity": 0.9429, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-026013", "passed": false, "similarity": 0.8404, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-026014", "passed": true, "similarity": 0.826, "reasons": []}
+{"dataset": "dev", "id": "he-026077", "passed": true, "similarity": 0.963, "reasons": []}
+{"dataset": "dev", "id": "he-026246", "passed": false, "similarity": 0.9461, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-026322", "passed": true, "similarity": 0.8869, "reasons": []}
+{"dataset": "dev", "id": "he-026368", "passed": false, "similarity": 0.9606, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-026376", "passed": false, "similarity": 0.9323, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-026673", "passed": false, "similarity": 0.8982, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-026714", "passed": false, "similarity": 0.9631, "reasons": ["OFF_LIST_LEMMA", "NAME_MISSING"]}
+{"dataset": "dev", "id": "he-026888", "passed": false, "similarity": 0.982, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-027023", "passed": false, "similarity": 0.9558, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-027184", "passed": false, "similarity": 0.9431, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-027259", "passed": true, "similarity": 0.969, "reasons": []}
+{"dataset": "dev", "id": "he-027268", "passed": false, "similarity": 0.9645, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-027399", "passed": true, "similarity": 0.9372, "reasons": []}
+{"dataset": "dev", "id": "he-027409", "passed": true, "similarity": 0.9294, "reasons": []}
+{"dataset": "dev", "id": "he-027434", "passed": false, "similarity": 0.8661, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-027445", "passed": true, "similarity": 0.945, "reasons": []}
+{"dataset": "dev", "id": "he-027490", "passed": false, "similarity": 0.9462, "reasons": ["NUMBER_MISSING"]}
+{"dataset": "dev", "id": "he-027634", "passed": false, "similarity": 0.9474, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-027655", "passed": true, "similarity": 0.9615, "reasons": []}
+{"dataset": "dev", "id": "he-027696", "passed": false, "similarity": 0.9044, "reasons": ["OFF_LIST_LEMMA", "NAME_MISSING"]}
+{"dataset": "dev", "id": "he-027787", "passed": false, "similarity": 0.9432, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-027788", "passed": false, "similarity": 0.9534, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-027826", "passed": false, "similarity": 0.8891, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-027913", "passed": false, "similarity": 0.91, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-027956", "passed": false, "similarity": 0.9455, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-027996", "passed": false, "similarity": 0.9328, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-028034", "passed": false, "similarity": 0.9859, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-028041", "passed": false, "similarity": 0.9776, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-028055", "passed": false, "similarity": 0.9675, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-028088", "passed": false, "similarity": 0.9512, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-028124", "passed": true, "similarity": 0.9578, "reasons": []}
+{"dataset": "dev", "id": "he-028237", "passed": false, "similarity": 0.9606, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-028269", "passed": false, "similarity": 0.9698, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-028277", "passed": true, "similarity": 0.793, "reasons": []}
+{"dataset": "dev", "id": "he-028283", "passed": false, "similarity": 0.9812, "reasons": ["OFF_LIST_LEMMA", "SENTENCE_TOO_LONG"]}
+{"dataset": "dev", "id": "he-028322", "passed": true, "similarity": 0.9897, "reasons": []}
+{"dataset": "dev", "id": "he-028386", "passed": false, "similarity": 0.9623, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-028427", "passed": false, "similarity": 0.9725, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-028470", "passed": false, "similarity": 0.871, "reasons": ["OFF_LIST_LEMMA", "NUMBER_MISSING"]}
+{"dataset": "dev", "id": "he-028481", "passed": false, "similarity": 0.9554, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-028517", "passed": false, "similarity": 0.977, "reasons": ["SENTENCE_TOO_LONG"]}
+{"dataset": "dev", "id": "he-028557", "passed": false, "similarity": 0.9533, "reasons": ["OFF_LIST_LEMMA", "NAME_MISSING"]}
+{"dataset": "dev", "id": "he-028591", "passed": false, "similarity": 0.841, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-028637", "passed": false, "similarity": 0.9547, "reasons": ["OFF_LIST_LEMMA", "NAME_MISSING"]}
+{"dataset": "dev", "id": "he-028665", "passed": false, "similarity": 0.9329, "reasons": ["NUMBER_MISSING", "NAME_MISSING"]}
+{"dataset": "dev", "id": "he-028677", "passed": false, "similarity": 0.9353, "reasons": ["OFF_LIST_LEMMA", "TOO_MANY_SENTENCES"]}
+{"dataset": "dev", "id": "he-028713", "passed": false, "similarity": 0.9444, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-028786", "passed": false, "similarity": 0.8657, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-028828", "passed": false, "similarity": 0.985, "reasons": ["OFF_LIST_LEMMA", "SENTENCE_TOO_LONG"]}
+{"dataset": "dev", "id": "he-028866", "passed": true, "similarity": 0.9496, "reasons": []}
+{"dataset": "dev", "id": "he-028867", "passed": false, "similarity": 0.9758, "reasons": ["SENTENCE_TOO_LONG"]}
+{"dataset": "dev", "id": "he-028869", "passed": false, "similarity": 0.9864, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-028963", "passed": false, "similarity": 0.8427, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-029326", "passed": true, "similarity": 0.9801, "reasons": []}
+{"dataset": "dev", "id": "he-029537", "passed": true, "similarity": 0.9577, "reasons": []}
+{"dataset": "dev", "id": "he-029590", "passed": false, "similarity": 0.9881, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-029680", "passed": false, "similarity": 0.9014, "reasons": ["OFF_LIST_LEMMA", "NAME_MISSING"]}
+{"dataset": "dev", "id": "he-029726", "passed": true, "similarity": 0.9725, "reasons": []}
+{"dataset": "dev", "id": "he-029738", "passed": true, "similarity": 0.9944, "reasons": []}
+{"dataset": "dev", "id": "he-029748", "passed": false, "similarity": 0.8812, "reasons": ["NUMBER_MISSING", "NAME_MISSING"]}
+{"dataset": "dev", "id": "he-029790", "passed": true, "similarity": 0.9669, "reasons": []}
+{"dataset": "dev", "id": "he-029804", "passed": true, "similarity": 0.9489, "reasons": []}
+{"dataset": "dev", "id": "he-029835", "passed": false, "similarity": 0.8051, "reasons": ["OFF_LIST_LEMMA", "NAME_MISSING"]}
+{"dataset": "dev", "id": "he-029908", "passed": false, "similarity": 0.9832, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "dev", "id": "he-029930", "passed": false, "similarity": 0.9681, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-000108", "passed": false, "similarity": 0.9585, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-000134", "passed": false, "similarity": 0.9777, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-000198", "passed": true, "similarity": 0.9689, "reasons": []}
+{"dataset": "test", "id": "he-000199", "passed": true, "similarity": 0.9619, "reasons": []}
+{"dataset": "test", "id": "he-000432", "passed": true, "similarity": 0.9562, "reasons": []}
+{"dataset": "test", "id": "he-000433", "passed": false, "similarity": 0.9332, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-000656", "passed": true, "similarity": 0.9771, "reasons": []}
+{"dataset": "test", "id": "he-000675", "passed": false, "similarity": 0.9712, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-000676", "passed": false, "similarity": 0.9173, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-000750", "passed": false, "similarity": 0.9645, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-000853", "passed": true, "similarity": 0.9074, "reasons": []}
+{"dataset": "test", "id": "he-000854", "passed": false, "similarity": 0.9405, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-000858", "passed": true, "similarity": 0.9367, "reasons": []}
+{"dataset": "test", "id": "he-001030", "passed": true, "similarity": 0.9809, "reasons": []}
+{"dataset": "test", "id": "he-001042", "passed": false, "similarity": 0.9667, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-001088", "passed": false, "similarity": 0.9752, "reasons": ["UNCHANGED", "OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-001133", "passed": false, "similarity": 0.9819, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-001202", "passed": false, "similarity": 0.9733, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-001203", "passed": true, "similarity": 0.9198, "reasons": []}
+{"dataset": "test", "id": "he-001210", "passed": false, "similarity": 0.9656, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-001216", "passed": false, "similarity": 0.9573, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-001225", "passed": false, "similarity": 0.977, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-001312", "passed": true, "similarity": 0.9646, "reasons": []}
+{"dataset": "test", "id": "he-001318", "passed": false, "similarity": 0.934, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-001349", "passed": false, "similarity": 0.9336, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-001352", "passed": false, "similarity": 0.9774, "reasons": ["OFF_LIST_LEMMA", "TOO_LONG_OVERALL"]}
+{"dataset": "test", "id": "he-001398", "passed": false, "similarity": 0.9896, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-001400", "passed": false, "similarity": 0.9726, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-001462", "passed": false, "similarity": 0.9572, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-001471", "passed": false, "similarity": 0.9661, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-001472", "passed": false, "similarity": 0.9016, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-001473", "passed": false, "similarity": 0.9743, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-001546", "passed": false, "similarity": 0.9414, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-001642", "passed": false, "similarity": 0.9299, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-001798", "passed": false, "similarity": 0.9534, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-001903", "passed": false, "similarity": 0.9658, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-001921", "passed": false, "similarity": 0.7828, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-002144", "passed": false, "similarity": 0.9582, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-002647", "passed": false, "similarity": 0.9328, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-002857", "passed": false, "similarity": 0.8619, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-002978", "passed": true, "similarity": 0.9777, "reasons": []}
+{"dataset": "test", "id": "he-003056", "passed": false, "similarity": 0.9661, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-003145", "passed": false, "similarity": 0.9812, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-003329", "passed": false, "similarity": 0.973, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-003330", "passed": false, "similarity": 0.9336, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-003331", "passed": false, "similarity": 0.9819, "reasons": ["UNCHANGED", "OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-003476", "passed": true, "similarity": 0.9505, "reasons": []}
+{"dataset": "test", "id": "he-003477", "passed": false, "similarity": 0.9506, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-003484", "passed": false, "similarity": 0.9287, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-003525", "passed": true, "similarity": 0.9293, "reasons": []}
+{"dataset": "test", "id": "he-003527", "passed": false, "similarity": 0.9438, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-003653", "passed": false, "similarity": 0.9227, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-003654", "passed": false, "similarity": 0.8821, "reasons": ["NAME_MISSING"]}
+{"dataset": "test", "id": "he-003713", "passed": true, "similarity": 0.9124, "reasons": []}
+{"dataset": "test", "id": "he-003782", "passed": false, "similarity": 0.9352, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-003795", "passed": false, "similarity": 0.9482, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-003958", "passed": false, "similarity": 0.9752, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-004009", "passed": false, "similarity": 0.9349, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-004040", "passed": false, "similarity": 0.9597, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-004041", "passed": false, "similarity": 1.0, "reasons": ["UNCHANGED", "OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-004073", "passed": false, "similarity": 0.9853, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-004305", "passed": false, "similarity": 0.9651, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-004319", "passed": false, "similarity": 0.9478, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-004423", "passed": false, "similarity": 0.9793, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-004585", "passed": false, "similarity": 0.948, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-004590", "passed": false, "similarity": 0.9527, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-004617", "passed": false, "similarity": 0.9447, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-004618", "passed": false, "similarity": 0.9974, "reasons": ["OFF_LIST_LEMMA", "SENTENCE_TOO_LONG"]}
+{"dataset": "test", "id": "he-004637", "passed": false, "similarity": 0.9245, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-004638", "passed": false, "similarity": 0.9685, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-004688", "passed": false, "similarity": 0.9816, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-004777", "passed": false, "similarity": 0.9693, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-004778", "passed": true, "similarity": 0.9271, "reasons": []}
+{"dataset": "test", "id": "he-004879", "passed": true, "similarity": 0.9613, "reasons": []}
+{"dataset": "test", "id": "he-004999", "passed": false, "similarity": 0.9543, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-005000", "passed": false, "similarity": 0.9447, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-005014", "passed": false, "similarity": 0.9644, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-005016", "passed": false, "similarity": 0.8596, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-005069", "passed": false, "similarity": 0.9587, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-005070", "passed": true, "similarity": 0.9018, "reasons": []}
+{"dataset": "test", "id": "he-005103", "passed": false, "similarity": 0.9542, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-005104", "passed": false, "similarity": 0.9771, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-005116", "passed": false, "similarity": 0.9034, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-005117", "passed": false, "similarity": 0.9179, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-005334", "passed": false, "similarity": 0.9489, "reasons": ["NUMBER_MISSING"]}
+{"dataset": "test", "id": "he-005370", "passed": false, "similarity": 0.9321, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-005434", "passed": true, "similarity": 0.9722, "reasons": []}
+{"dataset": "test", "id": "he-005437", "passed": true, "similarity": 0.9728, "reasons": []}
+{"dataset": "test", "id": "he-005495", "passed": false, "similarity": 0.8957, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-005514", "passed": false, "similarity": 0.9114, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-005560", "passed": false, "similarity": 0.9534, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-005561", "passed": true, "similarity": 0.9609, "reasons": []}
+{"dataset": "test", "id": "he-005704", "passed": false, "similarity": 0.9845, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-005728", "passed": false, "similarity": 0.8805, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-005730", "passed": false, "similarity": 0.9529, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-005757", "passed": true, "similarity": 0.8905, "reasons": []}
+{"dataset": "test", "id": "he-005773", "passed": false, "similarity": 0.9927, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-005863", "passed": false, "similarity": 0.8664, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-005864", "passed": false, "similarity": 0.9557, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-005969", "passed": false, "similarity": 0.9671, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-005970", "passed": true, "similarity": 0.885, "reasons": []}
+{"dataset": "test", "id": "he-005971", "passed": false, "similarity": 0.9301, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-006059", "passed": false, "similarity": 0.9377, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-006228", "passed": false, "similarity": 0.9506, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-006425", "passed": true, "similarity": 0.9458, "reasons": []}
+{"dataset": "test", "id": "he-006426", "passed": false, "similarity": 0.9758, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-006465", "passed": true, "similarity": 0.9541, "reasons": []}
+{"dataset": "test", "id": "he-006467", "passed": false, "similarity": 0.9639, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-006550", "passed": false, "similarity": 0.987, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-006594", "passed": false, "similarity": 0.9829, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-006643", "passed": false, "similarity": 0.9442, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-006675", "passed": true, "similarity": 0.9925, "reasons": []}
+{"dataset": "test", "id": "he-006676", "passed": false, "similarity": 0.9671, "reasons": ["NAME_MISSING"]}
+{"dataset": "test", "id": "he-006689", "passed": true, "similarity": 0.955, "reasons": []}
+{"dataset": "test", "id": "he-006758", "passed": false, "similarity": 0.9164, "reasons": ["TOO_LONG_OVERALL"]}
+{"dataset": "test", "id": "he-006831", "passed": true, "similarity": 0.9306, "reasons": []}
+{"dataset": "test", "id": "he-006839", "passed": false, "similarity": 0.8477, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-006897", "passed": true, "similarity": 0.9105, "reasons": []}
+{"dataset": "test", "id": "he-006911", "passed": false, "similarity": 0.8751, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-006925", "passed": false, "similarity": 0.883, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-006954", "passed": true, "similarity": 0.9843, "reasons": []}
+{"dataset": "test", "id": "he-007108", "passed": false, "similarity": 0.9175, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-007302", "passed": false, "similarity": 0.9369, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-007346", "passed": false, "similarity": 0.9495, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-007362", "passed": false, "similarity": 0.9694, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-007539", "passed": false, "similarity": 0.9558, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-007540", "passed": false, "similarity": 0.9278, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-007581", "passed": true, "similarity": 0.9255, "reasons": []}
+{"dataset": "test", "id": "he-007584", "passed": false, "similarity": 0.9027, "reasons": ["TOO_LONG_OVERALL"]}
+{"dataset": "test", "id": "he-007629", "passed": false, "similarity": 0.9105, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-007766", "passed": false, "similarity": 0.9663, "reasons": ["UNCHANGED", "OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-007811", "passed": false, "similarity": 0.9803, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-007912", "passed": true, "similarity": 0.9593, "reasons": []}
+{"dataset": "test", "id": "he-007923", "passed": false, "similarity": 0.9561, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-007953", "passed": false, "similarity": 0.986, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-007954", "passed": false, "similarity": 0.9705, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-007976", "passed": false, "similarity": 0.9382, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-008386", "passed": true, "similarity": 0.9514, "reasons": []}
+{"dataset": "test", "id": "he-008420", "passed": false, "similarity": 1.0, "reasons": ["UNCHANGED", "OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-008421", "passed": false, "similarity": 0.9338, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-008440", "passed": false, "similarity": 0.9601, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-008542", "passed": false, "similarity": 0.9807, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-008699", "passed": true, "similarity": 0.9689, "reasons": []}
+{"dataset": "test", "id": "he-008819", "passed": false, "similarity": 0.9183, "reasons": ["OFF_LIST_LEMMA", "TOO_LONG_OVERALL"]}
+{"dataset": "test", "id": "he-008854", "passed": false, "similarity": 1.0, "reasons": ["UNCHANGED", "OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-008866", "passed": false, "similarity": 0.8688, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-008868", "passed": false, "similarity": 0.9091, "reasons": ["OFF_LIST_LEMMA", "NAME_MISSING"]}
+{"dataset": "test", "id": "he-008926", "passed": false, "similarity": 0.9508, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-008984", "passed": true, "similarity": 0.9827, "reasons": []}
+{"dataset": "test", "id": "he-009088", "passed": false, "similarity": 0.9675, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-009198", "passed": false, "similarity": 0.9007, "reasons": ["OFF_LIST_LEMMA", "TOO_LONG_OVERALL", "NAME_MISSING"]}
+{"dataset": "test", "id": "he-009200", "passed": false, "similarity": 0.967, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-009436", "passed": false, "similarity": 0.8115, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-009497", "passed": true, "similarity": 0.9783, "reasons": []}
+{"dataset": "test", "id": "he-009498", "passed": false, "similarity": 0.9651, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-009594", "passed": true, "similarity": 0.9548, "reasons": []}
+{"dataset": "test", "id": "he-009595", "passed": true, "similarity": 0.9679, "reasons": []}
+{"dataset": "test", "id": "he-009826", "passed": true, "similarity": 0.9815, "reasons": []}
+{"dataset": "test", "id": "he-009827", "passed": false, "similarity": 0.9923, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-009958", "passed": false, "similarity": 0.9506, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-009968", "passed": false, "similarity": 0.8766, "reasons": ["OFF_LIST_LEMMA", "NAME_MISSING"]}
+{"dataset": "test", "id": "he-009969", "passed": false, "similarity": 0.7048, "reasons": ["MEANING_DRIFT"]}
+{"dataset": "test", "id": "he-010062", "passed": false, "similarity": 0.959, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-010218", "passed": false, "similarity": 0.9607, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-010220", "passed": false, "similarity": 0.9101, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-010229", "passed": false, "similarity": 0.9056, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-010314", "passed": true, "similarity": 0.9174, "reasons": []}
+{"dataset": "test", "id": "he-010315", "passed": false, "similarity": 0.9412, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-010352", "passed": false, "similarity": 0.9627, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-010386", "passed": false, "similarity": 0.8829, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-010387", "passed": false, "similarity": 0.9644, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-010402", "passed": false, "similarity": 0.9676, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-010439", "passed": false, "similarity": 0.8682, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-010529", "passed": false, "similarity": 0.906, "reasons": ["NAME_MISSING"]}
+{"dataset": "test", "id": "he-010631", "passed": false, "similarity": 0.9766, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-010671", "passed": true, "similarity": 0.9231, "reasons": []}
+{"dataset": "test", "id": "he-010722", "passed": false, "similarity": 0.9663, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-010798", "passed": false, "similarity": 0.9249, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-010800", "passed": true, "similarity": 0.9877, "reasons": []}
+{"dataset": "test", "id": "he-010896", "passed": false, "similarity": 1.0, "reasons": ["UNCHANGED", "OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-010958", "passed": false, "similarity": 0.9749, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-010966", "passed": true, "similarity": 0.9723, "reasons": []}
+{"dataset": "test", "id": "he-011002", "passed": true, "similarity": 0.9693, "reasons": []}
+{"dataset": "test", "id": "he-011073", "passed": false, "similarity": 0.901, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-011180", "passed": false, "similarity": 0.9165, "reasons": ["NUMBER_MISSING"]}
+{"dataset": "test", "id": "he-011181", "passed": false, "similarity": 0.9491, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-011187", "passed": false, "similarity": 0.9759, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-011189", "passed": false, "similarity": 0.9322, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-011296", "passed": true, "similarity": 0.8718, "reasons": []}
+{"dataset": "test", "id": "he-011335", "passed": true, "similarity": 0.9867, "reasons": []}
+{"dataset": "test", "id": "he-011428", "passed": true, "similarity": 0.9461, "reasons": []}
+{"dataset": "test", "id": "he-011440", "passed": true, "similarity": 0.9082, "reasons": []}
+{"dataset": "test", "id": "he-011446", "passed": false, "similarity": 0.9438, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-011500", "passed": false, "similarity": 0.9744, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-011505", "passed": true, "similarity": 0.7797, "reasons": []}
+{"dataset": "test", "id": "he-011506", "passed": false, "similarity": 0.9103, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-011555", "passed": false, "similarity": 0.9677, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-011569", "passed": false, "similarity": 0.9819, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-011621", "passed": false, "similarity": 0.9707, "reasons": ["OFF_LIST_LEMMA", "NAME_MISSING"]}
+{"dataset": "test", "id": "he-011676", "passed": true, "similarity": 0.9385, "reasons": []}
+{"dataset": "test", "id": "he-011726", "passed": true, "similarity": 0.9689, "reasons": []}
+{"dataset": "test", "id": "he-011751", "passed": false, "similarity": 0.947, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-011893", "passed": false, "similarity": 0.9914, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-011985", "passed": false, "similarity": 0.9909, "reasons": ["NAME_MISSING"]}
+{"dataset": "test", "id": "he-012049", "passed": false, "similarity": 0.9188, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-012165", "passed": false, "similarity": 0.8779, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-012298", "passed": false, "similarity": 0.9486, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-012299", "passed": true, "similarity": 0.9465, "reasons": []}
+{"dataset": "test", "id": "he-012359", "passed": false, "similarity": 0.9914, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-012361", "passed": false, "similarity": 0.9844, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-012372", "passed": false, "similarity": 0.9599, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-012551", "passed": true, "similarity": 0.9686, "reasons": []}
+{"dataset": "test", "id": "he-012656", "passed": false, "similarity": 0.8604, "reasons": ["OFF_LIST_LEMMA", "TOO_MANY_SENTENCES"]}
+{"dataset": "test", "id": "he-012693", "passed": false, "similarity": 0.9728, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-012926", "passed": false, "similarity": 0.9931, "reasons": ["UNCHANGED", "OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-012949", "passed": false, "similarity": 1.0, "reasons": ["UNCHANGED", "OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-012956", "passed": true, "similarity": 0.9684, "reasons": []}
+{"dataset": "test", "id": "he-013026", "passed": false, "similarity": 0.9758, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-013158", "passed": true, "similarity": 0.9715, "reasons": []}
+{"dataset": "test", "id": "he-013240", "passed": true, "similarity": 0.9377, "reasons": []}
+{"dataset": "test", "id": "he-013332", "passed": true, "similarity": 0.9594, "reasons": []}
+{"dataset": "test", "id": "he-013454", "passed": true, "similarity": 0.9037, "reasons": []}
+{"dataset": "test", "id": "he-013779", "passed": false, "similarity": 0.9842, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-013780", "passed": false, "similarity": 0.9772, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-013802", "passed": false, "similarity": 0.9369, "reasons": ["NAME_MISSING"]}
+{"dataset": "test", "id": "he-013803", "passed": true, "similarity": 0.9765, "reasons": []}
+{"dataset": "test", "id": "he-013832", "passed": true, "similarity": 0.9583, "reasons": []}
+{"dataset": "test", "id": "he-013932", "passed": true, "similarity": 0.9663, "reasons": []}
+{"dataset": "test", "id": "he-013966", "passed": false, "similarity": 0.9033, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-013967", "passed": false, "similarity": 1.0, "reasons": ["UNCHANGED", "OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-014056", "passed": false, "similarity": 0.9597, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-014080", "passed": false, "similarity": 0.9256, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-014173", "passed": false, "similarity": 0.9498, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-014178", "passed": false, "similarity": 0.9878, "reasons": ["OUTPUT_NOT_HEBREW"]}
+{"dataset": "test", "id": "he-014179", "passed": false, "similarity": 0.8631, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-014183", "passed": true, "similarity": 0.9201, "reasons": []}
+{"dataset": "test", "id": "he-014184", "passed": false, "similarity": 0.9719, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-014220", "passed": true, "similarity": 0.833, "reasons": []}
+{"dataset": "test", "id": "he-014369", "passed": true, "similarity": 0.8136, "reasons": []}
+{"dataset": "test", "id": "he-014430", "passed": false, "similarity": 0.9274, "reasons": ["OFF_LIST_LEMMA", "TOO_LONG_OVERALL"]}
+{"dataset": "test", "id": "he-014431", "passed": false, "similarity": 0.8783, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-014524", "passed": false, "similarity": 0.9683, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-014566", "passed": false, "similarity": 0.9441, "reasons": ["OFF_LIST_LEMMA", "NAME_MISSING"]}
+{"dataset": "test", "id": "he-014614", "passed": false, "similarity": 0.9234, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-014688", "passed": false, "similarity": 0.9873, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-014804", "passed": true, "similarity": 0.9581, "reasons": []}
+{"dataset": "test", "id": "he-014851", "passed": false, "similarity": 0.8532, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-014853", "passed": true, "similarity": 0.9581, "reasons": []}
+{"dataset": "test", "id": "he-014878", "passed": false, "similarity": 0.823, "reasons": ["OFF_LIST_LEMMA", "TOO_LONG_OVERALL"]}
+{"dataset": "test", "id": "he-014881", "passed": true, "similarity": 0.9753, "reasons": []}
+{"dataset": "test", "id": "he-014897", "passed": true, "similarity": 0.9549, "reasons": []}
+{"dataset": "test", "id": "he-014898", "passed": false, "similarity": 0.9209, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-014911", "passed": false, "similarity": 0.8869, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-014912", "passed": false, "similarity": 0.9687, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-014965", "passed": false, "similarity": 0.9187, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-015159", "passed": false, "similarity": 0.9648, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-015225", "passed": true, "similarity": 0.9811, "reasons": []}
+{"dataset": "test", "id": "he-015235", "passed": true, "similarity": 0.969, "reasons": []}
+{"dataset": "test", "id": "he-015364", "passed": false, "similarity": 0.9114, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-015416", "passed": false, "similarity": 0.9108, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-015445", "passed": true, "similarity": 0.9588, "reasons": []}
+{"dataset": "test", "id": "he-015484", "passed": false, "similarity": 0.8011, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-015529", "passed": false, "similarity": 0.9078, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-015530", "passed": false, "similarity": 0.9083, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-015611", "passed": false, "similarity": 0.9025, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-015612", "passed": false, "similarity": 0.9859, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-015613", "passed": false, "similarity": 0.9525, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-015699", "passed": true, "similarity": 0.8859, "reasons": []}
+{"dataset": "test", "id": "he-015701", "passed": true, "similarity": 0.7996, "reasons": []}
+{"dataset": "test", "id": "he-015825", "passed": false, "similarity": 0.9837, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-015862", "passed": false, "similarity": 0.9907, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-015886", "passed": true, "similarity": 0.9381, "reasons": []}
+{"dataset": "test", "id": "he-015914", "passed": false, "similarity": 0.9968, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-015923", "passed": false, "similarity": 0.9989, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-015925", "passed": false, "similarity": 0.9187, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-015938", "passed": true, "similarity": 0.9931, "reasons": []}
+{"dataset": "test", "id": "he-016000", "passed": false, "similarity": 0.9437, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-016103", "passed": false, "similarity": 0.9043, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-016268", "passed": false, "similarity": 0.8788, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-016269", "passed": false, "similarity": 0.9133, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-016335", "passed": false, "similarity": 0.9626, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-016563", "passed": false, "similarity": 0.9252, "reasons": ["OFF_LIST_LEMMA", "NUMBER_MISSING"]}
+{"dataset": "test", "id": "he-016630", "passed": true, "similarity": 0.9914, "reasons": []}
+{"dataset": "test", "id": "he-016715", "passed": false, "similarity": 0.9569, "reasons": ["OFF_LIST_LEMMA", "NAME_MISSING"]}
+{"dataset": "test", "id": "he-016716", "passed": false, "similarity": 0.9828, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-016788", "passed": true, "similarity": 0.9528, "reasons": []}
+{"dataset": "test", "id": "he-016933", "passed": false, "similarity": 0.9534, "reasons": ["OFF_LIST_LEMMA", "TOO_MANY_SENTENCES"]}
+{"dataset": "test", "id": "he-017068", "passed": false, "similarity": 0.7976, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-017069", "passed": false, "similarity": 0.9576, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-017171", "passed": false, "similarity": 0.9857, "reasons": ["OFF_LIST_LEMMA", "NAME_MISSING"]}
+{"dataset": "test", "id": "he-017211", "passed": true, "similarity": 0.9735, "reasons": []}
+{"dataset": "test", "id": "he-017228", "passed": false, "similarity": 0.9722, "reasons": ["UNCHANGED", "OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-017297", "passed": false, "similarity": 0.9823, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-017350", "passed": false, "similarity": 0.967, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-017370", "passed": false, "similarity": 0.9375, "reasons": ["OFF_LIST_LEMMA", "TOO_LONG_OVERALL"]}
+{"dataset": "test", "id": "he-017380", "passed": false, "similarity": 0.9188, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-017404", "passed": true, "similarity": 0.8925, "reasons": []}
+{"dataset": "test", "id": "he-017419", "passed": false, "similarity": 0.8402, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-017594", "passed": true, "similarity": 0.965, "reasons": []}
+{"dataset": "test", "id": "he-017799", "passed": true, "similarity": 0.9913, "reasons": []}
+{"dataset": "test", "id": "he-017855", "passed": false, "similarity": 0.9789, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-017856", "passed": false, "similarity": 0.9085, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-017874", "passed": false, "similarity": 0.8951, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-018087", "passed": false, "similarity": 0.7699, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-018121", "passed": false, "similarity": 0.9481, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-018138", "passed": false, "similarity": 0.9743, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-018139", "passed": true, "similarity": 0.7769, "reasons": []}
+{"dataset": "test", "id": "he-018280", "passed": true, "similarity": 0.9567, "reasons": []}
+{"dataset": "test", "id": "he-018389", "passed": false, "similarity": 0.906, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-018431", "passed": false, "similarity": 0.9681, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-018594", "passed": false, "similarity": 0.9853, "reasons": ["NAME_MISSING"]}
+{"dataset": "test", "id": "he-018653", "passed": false, "similarity": 0.9653, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-018662", "passed": true, "similarity": 0.894, "reasons": []}
+{"dataset": "test", "id": "he-018676", "passed": false, "similarity": 0.9789, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-018689", "passed": true, "similarity": 0.8921, "reasons": []}
+{"dataset": "test", "id": "he-018707", "passed": false, "similarity": 0.8936, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-018743", "passed": false, "similarity": 0.7994, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-018748", "passed": false, "similarity": 0.9624, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-018900", "passed": false, "similarity": 0.9616, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-018901", "passed": false, "similarity": 0.8683, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-018994", "passed": false, "similarity": 0.9837, "reasons": ["OFF_LIST_LEMMA", "NAME_MISSING"]}
+{"dataset": "test", "id": "he-019056", "passed": false, "similarity": 0.9798, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-019211", "passed": true, "similarity": 0.9551, "reasons": []}
+{"dataset": "test", "id": "he-019383", "passed": false, "similarity": 0.9657, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-019386", "passed": false, "similarity": 0.896, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-019388", "passed": true, "similarity": 0.9786, "reasons": []}
+{"dataset": "test", "id": "he-019478", "passed": false, "similarity": 0.8971, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-019590", "passed": false, "similarity": 0.9472, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-019592", "passed": false, "similarity": 0.9781, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-019707", "passed": true, "similarity": 0.846, "reasons": []}
+{"dataset": "test", "id": "he-019791", "passed": false, "similarity": 0.9146, "reasons": ["NAME_MISSING"]}
+{"dataset": "test", "id": "he-019871", "passed": false, "similarity": 0.9848, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-019934", "passed": false, "similarity": 0.8642, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-019936", "passed": false, "similarity": 0.843, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-020044", "passed": false, "similarity": 0.9497, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-020151", "passed": true, "similarity": 0.9876, "reasons": []}
+{"dataset": "test", "id": "he-020181", "passed": false, "similarity": 0.949, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-020216", "passed": false, "similarity": 0.9711, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-020217", "passed": true, "similarity": 0.9643, "reasons": []}
+{"dataset": "test", "id": "he-020242", "passed": false, "similarity": 0.9757, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-020243", "passed": false, "similarity": 0.9883, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-020268", "passed": false, "similarity": 0.9268, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-020279", "passed": false, "similarity": 0.9314, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-020575", "passed": true, "similarity": 0.9615, "reasons": []}
+{"dataset": "test", "id": "he-020855", "passed": true, "similarity": 0.9651, "reasons": []}
+{"dataset": "test", "id": "he-020892", "passed": false, "similarity": 0.9802, "reasons": ["OFF_LIST_LEMMA", "NAME_MISSING"]}
+{"dataset": "test", "id": "he-020923", "passed": false, "similarity": 0.8923, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-020971", "passed": false, "similarity": 0.9447, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-020988", "passed": false, "similarity": 0.8465, "reasons": ["OFF_LIST_LEMMA", "TOO_LONG_OVERALL"]}
+{"dataset": "test", "id": "he-021001", "passed": false, "similarity": 0.9206, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-021351", "passed": false, "similarity": 0.9182, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-021440", "passed": false, "similarity": 0.9445, "reasons": ["OFF_LIST_LEMMA", "NAME_MISSING"]}
+{"dataset": "test", "id": "he-021478", "passed": false, "similarity": 0.97, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-021500", "passed": false, "similarity": 0.9994, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-021502", "passed": true, "similarity": 0.9458, "reasons": []}
+{"dataset": "test", "id": "he-021515", "passed": false, "similarity": 0.8673, "reasons": ["OFF_LIST_LEMMA", "NAME_MISSING"]}
+{"dataset": "test", "id": "he-021541", "passed": false, "similarity": 0.9604, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-021705", "passed": false, "similarity": 0.8141, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-021727", "passed": false, "similarity": 0.9475, "reasons": ["NAME_MISSING"]}
+{"dataset": "test", "id": "he-021953", "passed": false, "similarity": 0.956, "reasons": ["OFF_LIST_LEMMA", "NAME_MISSING"]}
+{"dataset": "test", "id": "he-021954", "passed": true, "similarity": 0.9596, "reasons": []}
+{"dataset": "test", "id": "he-022072", "passed": false, "similarity": 0.9381, "reasons": ["OFF_LIST_LEMMA", "TOO_LONG_OVERALL"]}
+{"dataset": "test", "id": "he-022086", "passed": false, "similarity": 0.8983, "reasons": ["OFF_LIST_LEMMA", "NAME_MISSING"]}
+{"dataset": "test", "id": "he-022111", "passed": true, "similarity": 0.99, "reasons": []}
+{"dataset": "test", "id": "he-022329", "passed": false, "similarity": 0.958, "reasons": ["OFF_LIST_LEMMA", "SENTENCE_TOO_LONG"]}
+{"dataset": "test", "id": "he-022452", "passed": false, "similarity": 0.9407, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-022453", "passed": false, "similarity": 0.9372, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-022552", "passed": false, "similarity": 0.967, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-022586", "passed": false, "similarity": 0.9289, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-022653", "passed": false, "similarity": 0.9962, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-022683", "passed": true, "similarity": 0.9298, "reasons": []}
+{"dataset": "test", "id": "he-022718", "passed": false, "similarity": 0.9526, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-022724", "passed": false, "similarity": 0.9451, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-022772", "passed": false, "similarity": 0.982, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-022822", "passed": false, "similarity": 0.9873, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-022937", "passed": false, "similarity": 0.9595, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-022964", "passed": false, "similarity": 0.9232, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-023006", "passed": false, "similarity": 0.9112, "reasons": ["OFF_LIST_LEMMA", "TOO_MANY_SENTENCES"]}
+{"dataset": "test", "id": "he-023008", "passed": true, "similarity": 0.9977, "reasons": []}
+{"dataset": "test", "id": "he-023127", "passed": false, "similarity": 0.9426, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-023189", "passed": false, "similarity": 0.9224, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-023206", "passed": false, "similarity": 0.9632, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-023366", "passed": false, "similarity": 0.9277, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-023382", "passed": false, "similarity": 0.9864, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-023392", "passed": false, "similarity": 0.923, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-023459", "passed": false, "similarity": 0.9791, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-023463", "passed": false, "similarity": 0.9721, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-023714", "passed": false, "similarity": 0.9789, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-023740", "passed": true, "similarity": 0.9832, "reasons": []}
+{"dataset": "test", "id": "he-023745", "passed": false, "similarity": 0.9719, "reasons": ["SENTENCE_TOO_LONG"]}
+{"dataset": "test", "id": "he-023761", "passed": false, "similarity": 0.99, "reasons": ["NAME_MISSING"]}
+{"dataset": "test", "id": "he-023798", "passed": false, "similarity": 0.9706, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-023873", "passed": false, "similarity": 0.9519, "reasons": ["TOO_MANY_SENTENCES"]}
+{"dataset": "test", "id": "he-023931", "passed": false, "similarity": 0.9177, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-023946", "passed": true, "similarity": 0.9765, "reasons": []}
+{"dataset": "test", "id": "he-023948", "passed": false, "similarity": 0.9091, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-023964", "passed": true, "similarity": 0.8884, "reasons": []}
+{"dataset": "test", "id": "he-023997", "passed": false, "similarity": 0.9452, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-024030", "passed": true, "similarity": 0.918, "reasons": []}
+{"dataset": "test", "id": "he-024065", "passed": true, "similarity": 0.9516, "reasons": []}
+{"dataset": "test", "id": "he-024111", "passed": false, "similarity": 0.903, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-024140", "passed": false, "similarity": 0.959, "reasons": ["OFF_LIST_LEMMA", "TOO_MANY_SENTENCES"]}
+{"dataset": "test", "id": "he-024306", "passed": false, "similarity": 0.9024, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-024412", "passed": false, "similarity": 1.0, "reasons": ["UNCHANGED", "OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-024416", "passed": false, "similarity": 0.9527, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-024479", "passed": false, "similarity": 0.9701, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-024486", "passed": false, "similarity": 0.9232, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-024580", "passed": false, "similarity": 0.892, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-024699", "passed": false, "similarity": 0.9521, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-024778", "passed": false, "similarity": 0.954, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-024933", "passed": true, "similarity": 0.9865, "reasons": []}
+{"dataset": "test", "id": "he-025034", "passed": true, "similarity": 0.9739, "reasons": []}
+{"dataset": "test", "id": "he-025045", "passed": false, "similarity": 0.9892, "reasons": ["NAME_MISSING"]}
+{"dataset": "test", "id": "he-025046", "passed": true, "similarity": 0.9501, "reasons": []}
+{"dataset": "test", "id": "he-025055", "passed": true, "similarity": 0.9539, "reasons": []}
+{"dataset": "test", "id": "he-025094", "passed": false, "similarity": 0.9414, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-025107", "passed": false, "similarity": 0.9623, "reasons": ["SENTENCE_TOO_LONG"]}
+{"dataset": "test", "id": "he-025331", "passed": false, "similarity": 0.9741, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-025332", "passed": false, "similarity": 0.9317, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-025333", "passed": true, "similarity": 0.9507, "reasons": []}
+{"dataset": "test", "id": "he-025424", "passed": false, "similarity": 0.9513, "reasons": ["TOO_MANY_SENTENCES"]}
+{"dataset": "test", "id": "he-025443", "passed": false, "similarity": 0.8201, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-025520", "passed": false, "similarity": 0.9458, "reasons": ["TOO_LONG_OVERALL"]}
+{"dataset": "test", "id": "he-025591", "passed": false, "similarity": 0.8768, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-025596", "passed": false, "similarity": 0.8612, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-025638", "passed": false, "similarity": 0.9275, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-025828", "passed": true, "similarity": 0.9616, "reasons": []}
+{"dataset": "test", "id": "he-025844", "passed": false, "similarity": 0.9569, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-025895", "passed": false, "similarity": 0.9471, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-026005", "passed": false, "similarity": 0.9905, "reasons": ["OUTPUT_NOT_HEBREW"]}
+{"dataset": "test", "id": "he-026010", "passed": true, "similarity": 0.939, "reasons": []}
+{"dataset": "test", "id": "he-026061", "passed": false, "similarity": 0.9818, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-026115", "passed": false, "similarity": 0.9906, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-026127", "passed": true, "similarity": 0.9597, "reasons": []}
+{"dataset": "test", "id": "he-026128", "passed": false, "similarity": 0.9267, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-026186", "passed": false, "similarity": 0.9405, "reasons": ["OFF_LIST_LEMMA", "TOO_MANY_SENTENCES"]}
+{"dataset": "test", "id": "he-026263", "passed": false, "similarity": 0.9461, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-026280", "passed": false, "similarity": 0.9038, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-026427", "passed": false, "similarity": 0.8923, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-026539", "passed": true, "similarity": 0.8726, "reasons": []}
+{"dataset": "test", "id": "he-026540", "passed": false, "similarity": 0.9442, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-026541", "passed": false, "similarity": 0.8636, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-026709", "passed": false, "similarity": 0.9769, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-026721", "passed": false, "similarity": 0.9445, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-026758", "passed": false, "similarity": 0.9682, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-026830", "passed": true, "similarity": 0.9925, "reasons": []}
+{"dataset": "test", "id": "he-026831", "passed": false, "similarity": 0.9277, "reasons": ["NUMBER_MISSING"]}
+{"dataset": "test", "id": "he-027092", "passed": false, "similarity": 0.9336, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-027233", "passed": false, "similarity": 0.9542, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-027240", "passed": false, "similarity": 0.959, "reasons": ["OFF_LIST_LEMMA", "NAME_MISSING"]}
+{"dataset": "test", "id": "he-027327", "passed": true, "similarity": 0.9502, "reasons": []}
+{"dataset": "test", "id": "he-027410", "passed": false, "similarity": 0.9906, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-027435", "passed": false, "similarity": 0.9247, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-027478", "passed": false, "similarity": 0.9484, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-027502", "passed": true, "similarity": 0.9664, "reasons": []}
+{"dataset": "test", "id": "he-027512", "passed": false, "similarity": 0.9503, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-027642", "passed": false, "similarity": 0.9302, "reasons": ["NAME_MISSING"]}
+{"dataset": "test", "id": "he-027709", "passed": false, "similarity": 0.9815, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-027870", "passed": true, "similarity": 0.9623, "reasons": []}
+{"dataset": "test", "id": "he-027878", "passed": true, "similarity": 0.9463, "reasons": []}
+{"dataset": "test", "id": "he-027890", "passed": false, "similarity": 0.8691, "reasons": ["OFF_LIST_LEMMA", "NAME_MISSING"]}
+{"dataset": "test", "id": "he-027946", "passed": false, "similarity": 0.9769, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-027976", "passed": true, "similarity": 0.9848, "reasons": []}
+{"dataset": "test", "id": "he-028001", "passed": false, "similarity": 0.9353, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-028009", "passed": false, "similarity": 0.9839, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-028011", "passed": false, "similarity": 0.8829, "reasons": ["OFF_LIST_LEMMA", "NAME_MISSING"]}
+{"dataset": "test", "id": "he-028017", "passed": true, "similarity": 0.8774, "reasons": []}
+{"dataset": "test", "id": "he-028044", "passed": true, "similarity": 0.9723, "reasons": []}
+{"dataset": "test", "id": "he-028045", "passed": false, "similarity": 0.955, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-028075", "passed": true, "similarity": 0.9582, "reasons": []}
+{"dataset": "test", "id": "he-028083", "passed": false, "similarity": 0.9769, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-028179", "passed": false, "similarity": 0.9432, "reasons": ["OFF_LIST_LEMMA", "TOO_MANY_SENTENCES"]}
+{"dataset": "test", "id": "he-028268", "passed": false, "similarity": 0.9581, "reasons": ["OFF_LIST_LEMMA", "SENTENCE_TOO_LONG"]}
+{"dataset": "test", "id": "he-028353", "passed": false, "similarity": 0.9648, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-028361", "passed": false, "similarity": 0.9773, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-028399", "passed": true, "similarity": 0.9694, "reasons": []}
+{"dataset": "test", "id": "he-028490", "passed": true, "similarity": 0.9653, "reasons": []}
+{"dataset": "test", "id": "he-028503", "passed": false, "similarity": 0.956, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-028518", "passed": false, "similarity": 0.8917, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-028555", "passed": false, "similarity": 0.9431, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-028562", "passed": true, "similarity": 0.9486, "reasons": []}
+{"dataset": "test", "id": "he-028771", "passed": true, "similarity": 0.9536, "reasons": []}
+{"dataset": "test", "id": "he-028827", "passed": false, "similarity": 0.9783, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-028973", "passed": true, "similarity": 0.9537, "reasons": []}
+{"dataset": "test", "id": "he-029040", "passed": false, "similarity": 0.9702, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-029075", "passed": false, "similarity": 0.949, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-029201", "passed": false, "similarity": 0.928, "reasons": ["OFF_LIST_LEMMA", "TOO_MANY_SENTENCES"]}
+{"dataset": "test", "id": "he-029303", "passed": false, "similarity": 0.9123, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-029468", "passed": false, "similarity": 0.9688, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-029517", "passed": true, "similarity": 0.9355, "reasons": []}
+{"dataset": "test", "id": "he-029683", "passed": false, "similarity": 0.9122, "reasons": ["OFF_LIST_LEMMA", "NUMBER_MISSING"]}
+{"dataset": "test", "id": "he-029698", "passed": false, "similarity": 0.9769, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-029765", "passed": true, "similarity": 0.9449, "reasons": []}
+{"dataset": "test", "id": "he-029820", "passed": false, "similarity": 0.9068, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-029880", "passed": false, "similarity": 0.9456, "reasons": ["NAME_MISSING"]}
+{"dataset": "test", "id": "he-029888", "passed": false, "similarity": 0.9621, "reasons": ["NAME_MISSING"]}
+{"dataset": "test", "id": "he-029898", "passed": false, "similarity": 0.924, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-029920", "passed": false, "similarity": 0.9657, "reasons": ["OFF_LIST_LEMMA"]}
+{"dataset": "test", "id": "he-029949", "passed": true, "similarity": 0.9443, "reasons": []}
+{"dataset": "test", "id": "he-029999", "passed": true, "similarity": 0.9717, "reasons": []}
