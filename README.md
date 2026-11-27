@@ -11,14 +11,29 @@ An offline, 100% open-weight Hebrew text and news simplifier for learners. It re
   - **Pass 1 Student:** Distilled `DictaLM-3.0-1.7B-Instruct` (`Q4_K_M` GGUF, `models/news_student/hebsimp-news-q4_k_m.gguf`) fine-tuned on `A1–B2` pairs distilled from `Gemma-3-27B-it`.
   - **Circumlocution & Unpacking (`7B`):** `DictaLM-2.0-Instruct` (`Q4_K_M` GGUF, `models/circumlocution/dictalm2.0-instruct.Q4_K_M.gguf`) for Pass 2+ sentence unpacking and 1-word learner definitions (`התחייבנו` -> `לקחנו על עצמנו`).
 
-## Setup
+## Setup & Model Download
+
+Pre-trained models are hosted on Hugging Face at **[epshteinmatthew/hebrew-simplify](https://huggingface.co/epshteinmatthew/hebrew-simplify)**.
 
 ```bash
+# 1. Install dependencies
 uv sync                               # CPU build (default for local serving/testing)
-uv sync --no-group cpu --group gpu    # CUDA build (needed on GPU hosts)
+uv sync --no-group cpu --group gpu    # or CUDA build (for GPU hosts)
+uv pip install llama-cpp-python       # needed for local GGUF inference
+
+# 2. Download models from Hugging Face into models/ and warm the validator cache
+uv run python scripts/download_models.py
 ```
 
-For local GGUF serving (`--generator gguf`), install `llama-cpp-python` if not already installed in `.venv` (`uv pip install llama-cpp-python`).
+**Download options:**
+- `uv run python scripts/download_models.py` — Downloads the Pass 1 student (`1.1 GB`), Tier 1 NLI factuality verifier (`1.4 GB`), 7B circumlocution model (`4.1 GB` from `dicta-il/dictalm2.0-instruct-GGUF`), and caches `dictabert-joint`, `dictabert`, and `LaBSE`.
+- `uv run python scripts/download_models.py --minimal` — Downloads only the `1.1 GB` Pass 1 student GGUF and validator cache (skips the 7B circumlocution and NLI verifier models).
+- `uv run python scripts/download_models.py --include-seq2seq` — Also downloads `models/best/` (`2.2 GB` fine-tuned `mT5-base` checkpoint for `--generator seq2seq`).
+- Or download directly via the Hugging Face CLI:
+  ```bash
+  uv run hf download epshteinmatthew/hebrew-simplify --local-dir models
+  uv run hf download dicta-il/dictalm2.0-instruct-GGUF dictalm2.0-instruct.Q4_K_M.gguf --local-dir models/circumlocution
+  ```
 
 ## Quickstart
 
@@ -63,3 +78,11 @@ uv run ruff format --check && uv run ruff check
 
 - **[How the code works (`docs/ARCHITECTURE.md`)](docs/ARCHITECTURE.md)** — Serving flow, validation rules, `A1–C1` proficiency rungs, circumlocution guards, browser extension architecture, open-weight distillation & training scripts, production deployment, and module index.
 - **[Glossary (`docs/GLOSSARY.md`)](docs/GLOSSARY.md)** — Linguistics and Hebrew NLP concepts (prefixes, lemmas, construct chains, niqqud, LaBSE, SARI) referenced in module docstrings.
+
+## Licenses & Attribution
+
+This repository is licensed under the **[Apache License 2.0](LICENSE)**. Full attribution and modification notices for all base models are in **[`NOTICE`](NOTICE)**:
+
+- **`DictaLM-3.0-1.7B-Instruct` & `DictaLM-2.0-Instruct` ([DICTA](https://dicta.org.il), Apache License 2.0):** `models/news_student/hebsimp-news-q4_k_m.gguf` is a modified derivative of [`dicta-il/DictaLM-3.0-1.7B-Instruct`](https://huggingface.co/dicta-il/DictaLM-3.0-1.7B-Instruct) (LoRA fine-tuned on multi-level `A1–B2` Hebrew simplification pairs and quantized to `Q4_K_M` GGUF). `models/circumlocution/dictalm2.0-instruct.Q4_K_M.gguf` is downloaded unmodified from [`dicta-il/dictalm2.0-instruct-GGUF`](https://huggingface.co/dicta-il/dictalm2.0-instruct-GGUF).
+- **`NeoDictaBERT`, `DictaBERT` & `HebNLI-NeoDictaBERT` ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)):** `models/factuality_nli/` is a modified derivative of [`ronke21/hebnli-neodictabert`](https://huggingface.co/ronke21/hebnli-neodictabert) (built on [`dicta-il/neodictabert`](https://huggingface.co/dicta-il/neodictabert) by DICTA), further fine-tuned on 7,080 Hebrew simplification factuality NLI pairs and distributed under CC BY 4.0. Runtime morphological analysis and masked-LM fallback use unmodified [`dicta-il/dictabert-joint`](https://huggingface.co/dicta-il/dictabert-joint) and [`dicta-il/dictabert`](https://huggingface.co/dicta-il/dictabert) (CC BY 4.0).
+- **Gemma Distillation Notice:** Training pairs for `models/news_student/` were distilled from `google/gemma-3-27b-it`. Gemma is provided under and subject to the [Gemma Terms of Use](https://ai.google.dev/gemma/terms) and the [Gemma Prohibited Use Policy](https://ai.google.dev/gemma/prohibited_use_policy).

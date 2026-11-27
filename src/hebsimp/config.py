@@ -496,9 +496,12 @@ NEWS_STUDENT_MODEL = "dicta-il/DictaLM-3.0-1.7B-Instruct"
 NEWS_STUDENT_OUTPUT_DIR = MODELS_DIR / "news_student"
 NEWS_STUDENT_META_PATH = NEWS_STUDENT_OUTPUT_DIR / "model_meta.json"
 NEWS_GGUF_DEFAULT_PATH = MODELS_DIR / "news_student" / "hebsimp-news-q4_k_m.gguf"
+CIRCUMLOCUTION_GGUF_REPO = "dicta-il/dictalm2.0-instruct-GGUF"
+CIRCUMLOCUTION_GGUF_FILENAME = "dictalm2.0-instruct.Q4_K_M.gguf"
 CIRCUMLOCUTION_GGUF_DEFAULT_PATH = (
-    MODELS_DIR / "circumlocution" / "dictalm2.0-instruct.Q4_K_M.gguf"
+    MODELS_DIR / "circumlocution" / CIRCUMLOCUTION_GGUF_FILENAME
 )
 CIRCUMLOCUTION_MAX_NEW_TOKENS = 160
 FACTUALITY_NLI_DIR = MODELS_DIR / "factuality_nli"
 SERVE_CACHE_PATH = DATA_DIR / "serve_cache.sqlite"
+HF_MODELS_REPO = "epshteinmatthew/hebrew-simplify"

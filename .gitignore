@@ -1,8 +1,11 @@
 # Secrets: the Anthropic API key lives here. Never commit it.
 .env
 
-# Generated data and caches (large, reproducible from the scripts).
-data/
+# Generated data and caches (large, reproducible from the scripts), except
+# the small lemma frequency tables needed at runtime by the validator.
+data/*
+!data/whitelist.txt
+!data/lemma_counts.tsv
 
 # Python and tooling
 __pycache__/

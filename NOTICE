@@ -1,0 +1,66 @@
+hebrew-simplify
+Copyright 2026 Matthew Epshtein
+
+This project and its accompanying fine-tuned model weights derive from and use
+open-weight models and datasets developed by DICTA (The Israel Center for Text
+Analysis) and other contributors. Below are the required license, attribution,
+and modification notices for each component.
+
+================================================================================
+1. DictaLM-3.0-1.7B-Instruct (`models/news_student/hebsimp-news-q4_k_m.gguf`)
+================================================================================
+- Base Model: dicta-il/DictaLM-3.0-1.7B-Instruct (initialized from Qwen/Qwen3-1.7B-Base)
+- Original Author: DICTA (Shaltiel Shmidman, Avi Shmidman, Amir DN Cohen, Moshe Koppel)
+- License: Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0)
+- Notice of Modification (Apache 2.0 Section 4(b)):
+  The original `dicta-il/DictaLM-3.0-1.7B-Instruct` weights were modified by
+  LoRA fine-tuning on multi-level (A1-B2) Hebrew news and Wikipedia
+  simplification pairs, merging the adapter weights, and quantizing the merged
+  model to 4-bit GGUF (`Q4_K_M`).
+- Teacher Distillation Notice (Gemma Terms of Use):
+  The Pass 1 student model in `news_student/` was fine-tuned on synthetic Hebrew
+  simplification pairs distilled from `google/gemma-3-27b-it`. Gemma is provided
+  under and subject to the Gemma Terms of Use found at
+  https://ai.google.dev/gemma/terms and the Gemma Prohibited Use Policy at
+  https://ai.google.dev/gemma/prohibited_use_policy.
+
+================================================================================
+2. DictaLM-2.0-Instruct (`models/circumlocution/dictalm2.0-instruct.Q4_K_M.gguf`)
+================================================================================
+- Base Model: dicta-il/dictalm2.0-instruct-GGUF (unmodified, downloaded directly
+  from DICTA's Hugging Face repository)
+- Original Author: DICTA (Shaltiel Shmidman, Avi Shmidman, Amir DN Cohen, Moshe Koppel)
+- License: Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0)
+
+================================================================================
+3. NeoDictaBERT & HebNLI-NeoDictaBERT (`models/factuality_nli/`)
+================================================================================
+- Base Models:
+  - `dicta-il/neodictabert` by Shaltiel Shmidman, Avi Shmidman, and Moshe Koppel (DICTA)
+  - `ronke21/hebnli-neodictabert` by Ron Keinan, Amir David Nissan Cohen, and Reut Tsarfaty
+- License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+  (https://creativecommons.org/licenses/by/4.0/)
+- Notice of Modification (CC BY 4.0 Section 3(a)):
+  The `ronke21/hebnli-neodictabert` checkpoint (itself fine-tuned from
+  `dicta-il/neodictabert` on HebNLI) was further fine-tuned on 7,080 Hebrew
+  text-simplification factuality NLI pairs for bidirectional entailment/contradiction
+  verification (`models/factuality_nli/`). The fine-tuned weights in `factuality_nli/`
+  are distributed under the same CC BY 4.0 license.
+
+================================================================================
+4. DictaBERT (`dicta-il/dictabert-joint`, `dicta-il/dictabert`)
+================================================================================
+- Base Models: `dicta-il/dictabert-joint` and `dicta-il/dictabert` (unmodified,
+  downloaded at runtime from DICTA's Hugging Face repositories)
+- Original Author: DICTA (Shaltiel Shmidman, Avi Shmidman, Moshe Koppel)
+- License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+  (https://creativecommons.org/licenses/by/4.0/)
+
+================================================================================
+5. mT5-base (`models/best/`)
+================================================================================
+- Base Model: `google/mt5-base`
+- Original Author: Google Research (Linting Xue et al.)
+- License: Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0)
+- Notice of Modification (Apache 2.0 Section 4(b)):
+  Fine-tuned on Hebrew Wikipedia sentence simplification pairs.
