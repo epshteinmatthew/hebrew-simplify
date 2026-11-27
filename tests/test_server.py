@@ -525,3 +525,23 @@ def test_distilled_a2_allows_noun_paraphrase_bypassing_n1_noun_retention() -> No
     res = svc.simplify_texts([src], level="a2", pass_num=1)
     assert res[0]["text"] == out
     assert res[0]["changed"] is True
+
+
+def test_word_circumlocution_strips_pirusho_unmatched_quotes_and_root_echo() -> None:
+    rep, gloss = parse_word_circumlocution(
+        (
+            "החלפה: הבטחנו\n"
+            'הסבר: הבטחנו" פירושו "אנחנו מתחייבים" או "אנחנו מבטיחים לעשות משהו'
+        ),
+        "התחייבנו",
+    )
+    assert rep == "הבטחנו"
+    assert gloss == "הבטחנו"
+    assert '"' not in gloss
+
+    rep2, gloss2 = parse_word_circumlocution(
+        '"התחייבנו" פירושו "הבטחנו לעשות משהו" או "הבטחנו"',
+        "התחייבנו",
+    )
+    assert rep2 == "הבטחנו לעשות משהו"
+    assert gloss2 == "הבטחנו לעשות משהו"
