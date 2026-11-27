@@ -51,7 +51,7 @@ Vocabulary and length targets are organized into graded levels defined in `src/h
 
 ### How `validator.py` Checks Every Candidate (`check_pair`)
 
-1. **Morphological Analysis (`src/hebsimp/analyzer.py`):** Runs `dicta-il/dictabert-joint` to segment prefixes (`ב/ה/ו/ל/מ/ש`) and extract lemmas, POS tags, and inflectional features (`Gender`, `Number`, `Tense`, `Person`).
+1. **Morphology, UD Syntax & NER (`src/hebsimp/analyzer.py`):** Runs `dicta-il/dictabert-joint` to segment prefixes (`ב/ה/ו/ל/מ/ש`) and extract lemmas, POS tags, inflectional features (`Gender`, `Number`, `Tense`, `Person`), Universal Dependencies syntax (`dep_func`, `dep_head_idx`), and NER entities (`ner_entities`) in one pass.
 2. **Vocabulary & Length:** Rejects sentences exceeding the level's `max_words_per_sentence`, `max_sentences`, or `max_length_ratio`, or containing off-whitelist `NOUN`/`VERB`/`ADJ`/`ADV` lemmas (proper nouns exempt).
 3. **Anti-Omission & Anti-Corruption Guards:**
    - **Names (`NAME_MISSING`):** Proper nouns (`PROPN`) must stay present (with month-name exemptions loaded from `tests/fixtures/hebrew_month_names.txt`, and known legal/institutional descriptors like court titles handled in `check_names_kept`).
@@ -60,6 +60,8 @@ Vocabulary and length targets are organized into graded levels defined in `src/h
    - **Tense & Noun Retention (`TENSE_CHANGED`, `NOUN_DROPPED`):** Ensures verb tenses match and content nouns aren't silently discarded (with optional `min_noun_retention` loosening when circumlocuting).
    - **Corrupted Verbs (`CORRUPTED_VERB`):** `contains_unknown_verb()` catches hallucinated/malformed verbal stems (`lemma == "[BLANK]"` / `None`).
 4. **Meaning Preservation (`MEANING_DRIFT`):** Computes cosine similarity with `sentence-transformers/LaBSE` (typically `>= 0.75–0.80` depending on profile).
+5. **Tier 0 Structural Factuality (`src/hebsimp/factuality.py`):** Zero-cost structural checks over UD arcs + morphology for dropped/flipped attributions (`ATTRIBUTION_ERROR`), negation/privative mismatches (`NEGATION_MISMATCH`), dropped conditionals & causal shifts (`CAUSAL_OR_CONDITIONAL_ERROR`), modal escalation (`MODALITY_CHANGED`), quantifier scope shifts (`QUANTIFIER_CHANGED`), temporal/comparative reversals (`TEMPORAL_OR_COMPARATIVE_ERROR`), and `nsubj`/`obj` swaps (`ROLE_SWAPPED`).
+6. **Tier 1 NLI (`src/hebsimp/nli.py`):** Asymmetric cross-encoder (`ronke21/hebnli-neodictabert` or `mDeBERTa-v3`) scoring decomposed output sentences (`NLI_CONTRADICTION` / `UNSUPPORTED_CLAIM`) when triggered (`run_nli="on_alert"` or `"always"`), with optional `prev_context`. Evaluation runs via `scripts/eval_factuality.py`, and Stage 3 GPU domain adaptation runs via `scripts/train_factuality_verifier.py`.
 
 ---
 

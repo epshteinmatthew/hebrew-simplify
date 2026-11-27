@@ -95,6 +95,7 @@ def clean_lemma(raw_lemma: str | None) -> str | None:
 def token_from_raw(raw_token: dict[str, Any]) -> Token:
     """Build a Token from one entry of the raw output's "tokens" list."""
     morph = raw_token["morph"]
+    syntax = raw_token.get("syntax") or {}
     return Token(
         surface=raw_token["token"],
         lemma=clean_lemma(raw_token.get("lex")),
@@ -102,6 +103,11 @@ def token_from_raw(raw_token: dict[str, Any]) -> Token:
         is_proper_noun=morph["pos"] == PROPER_NOUN_TAG,
         features=dict(morph["feats"]),
         prefixes=tuple(morph.get("prefixes") or ()),
+        dep_func=str(syntax.get("dep_func") or ""),
+        dep_head_idx=int(
+            syntax["dep_head_idx"] if syntax.get("dep_head_idx") is not None else -1
+        ),
+        has_suffix=bool(morph.get("suffix", False)),
     )
 
 
@@ -110,15 +116,16 @@ def sentence_from_raw(raw_sentence: dict[str, Any]) -> AnalyzedSentence:
     tokens = []
     for raw_token in raw_sentence["tokens"]:
         tokens.append(token_from_raw(raw_token))
-    return AnalyzedSentence(text=raw_sentence["text"], tokens=tokens)
+    ner = list(raw_sentence.get("ner_entities") or ())
+    return AnalyzedSentence(text=raw_sentence["text"], tokens=tokens, ner_entities=ner)
 
 
 # --- Disk cache ---------------------------------------------------------------
 
 
 def cache_key(text: str) -> str:
-    """Return the cache key: a hash of the analyzer revision and the text."""
-    return hashlib.sha256(f"{ANALYZER_REVISION}\n{text}".encode()).hexdigest()
+    """Return the cache key: a hash of analyzer revision, schema, and text."""
+    return hashlib.sha256(f"{ANALYZER_REVISION}\nv2\n{text}".encode()).hexdigest()
 
 
 @functools.cache
