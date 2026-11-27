@@ -51,7 +51,7 @@ letters to mark vowels. Everyday Hebrew is written without them, so the
 pipeline removes them before comparing texts and asks the model not to
 produce them.
 
-**Whitelist.** A list of frequent content-word lemmas (`data/whitelist.txt`, 3,000 default Track 1 lemmas, or 1,000–12,000 ranked lemmas across the `A1`–`N1` learner profiles). A simple sentence uses only content words on it (names excepted).
+**Whitelist.** A list of frequent content-word lemmas (`data/whitelist.txt`, 3,000 default Track 1 lemmas, or 1,000–12,000 ranked lemmas across the `A1`–`C1` learner profiles). A simple sentence uses only content words on it (names excepted).
 
 **Hard word.** A content word in a sentence whose lemma is not on the
 whitelist, and which is not a name. The fallback tries to replace these;

@@ -47,7 +47,7 @@ def main() -> None:
     parser.add_argument(
         "--news",
         action="store_true",
-        help="pack Track 2 A1-N1 news retraining files into news_gpu_bundle.tar.gz",
+        help="pack Track 2 A1-C1 news retraining files into news_gpu_bundle.tar.gz",
     )
     args = parser.parse_args()
     print_mode()

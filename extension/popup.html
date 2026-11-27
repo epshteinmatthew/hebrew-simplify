@@ -73,7 +73,7 @@
   <div class="row">
     <label for="levelSelect">Level</label>
     <select id="levelSelect">
-      <option value="n1">N1 (Near-native)</option>
+      <option value="c1">C1 (Near-native)</option>
       <option value="b2">B2 (Light)</option>
       <option value="b1" selected>B1 (Intermediate)</option>
       <option value="a2">A2 (1-yr Uni)</option>
@@ -87,6 +87,15 @@
       <option value="parenthesis">Parentheses</option>
     </select>
   </div>
+  <details style="margin-bottom:8px; font-size:11px;">
+    <summary style="cursor:pointer; color:#555555;">Server settings</summary>
+    <div style="margin-top:6px;">
+      <input id="serverUrlInput" type="url" placeholder="http://127.0.0.1:8000"
+             style="width:100%; padding:4px 6px; font-size:11px; border:1px solid #111111; margin-bottom:4px;" />
+      <input id="apiKeyInput" type="password" placeholder="Optional API key"
+             style="width:100%; padding:4px 6px; font-size:11px; border:1px solid #111111;" />
+    </div>
+  </details>
   <button id="simplifyPageBtn" type="button">Simplify page content</button>
   <div id="progressTrack"><div id="progressFill"></div></div>
   <p id="status"></p>
