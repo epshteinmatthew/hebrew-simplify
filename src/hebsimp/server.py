@@ -773,6 +773,24 @@ class SimplifierService:
             and not (pass_num == 1 and student_handles_level)
         )
         active_rungs = self.rungs or profiles_for_level(eff_level)
+        if self.rungs is None and student_handles_level and eff_level in ("a1", "a2"):
+            circ_p = circumlocution_profile()
+            distilled_relax = ValidationProfile(
+                name=eff_level,
+                whitelist=circ_p.whitelist,
+                max_words=28,
+                max_sentences=5,
+                min_length_ratio=0.70,
+                max_length_ratio=2.20,
+                min_similarity=0.77,
+                allow_kept_source_lemmas=True,
+                check_offlist=False,
+                require_simplification_progress=False,
+                forbid_new_pronouns=True,
+                min_noun_retention=0.0,
+                forbid_tense_shift=True,
+            )
+            active_rungs = active_rungs + (distilled_relax,)
 
         results_by_idx: dict[int, dict[str, Any]] = {}
         pending_indices: list[int] = []
