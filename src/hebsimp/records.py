@@ -14,6 +14,7 @@ steps that first need them.
 
 from dataclasses import dataclass, field
 from enum import StrEnum
+from typing import Any
 
 
 @dataclass(frozen=True)
@@ -30,6 +31,10 @@ class Token:
     # Parts of speech of the letters attached to the front of the word, e.g.
     # ("CCONJ", "DET") for "and the". See docs/GLOSSARY.md (prefix).
     prefixes: tuple[str, ...] = ()
+    # Universal Dependencies arc label and head index from dictabert-joint syntax.
+    dep_func: str = ""
+    dep_head_idx: int = -1
+    has_suffix: bool = False
 
 
 @dataclass(frozen=True)
@@ -38,6 +43,7 @@ class AnalyzedSentence:
 
     text: str
     tokens: list[Token]
+    ner_entities: list[dict[str, Any]] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -65,6 +71,9 @@ def token_from_dict(data: dict) -> Token:
         is_proper_noun=data["is_proper_noun"],
         features=dict(data["features"]),
         prefixes=tuple(data.get("prefixes", ())),
+        dep_func=str(data.get("dep_func", "")),
+        dep_head_idx=int(data.get("dep_head_idx", -1)),
+        has_suffix=bool(data.get("has_suffix", False)),
     )
 
 
@@ -73,7 +82,11 @@ def analyzed_sentence_from_dict(data: dict) -> AnalyzedSentence:
     tokens = []
     for token_data in data["tokens"]:
         tokens.append(token_from_dict(token_data))
-    return AnalyzedSentence(text=data["text"], tokens=tokens)
+    return AnalyzedSentence(
+        text=data["text"],
+        tokens=tokens,
+        ner_entities=list(data.get("ner_entities", ())),
+    )
 
 
 class FailureReason(StrEnum):
@@ -93,6 +106,17 @@ class FailureReason(StrEnum):
     NOUN_DROPPED = "NOUN_DROPPED"
     NO_SIMPLIFICATION = "NO_SIMPLIFICATION"
     TENSE_CHANGED = "TENSE_CHANGED"
+    CORRUPTED_VERB = "CORRUPTED_VERB"
+    NEGATION_MISMATCH = "NEGATION_MISMATCH"
+    ATTRIBUTION_ERROR = "ATTRIBUTION_ERROR"
+    MODALITY_CHANGED = "MODALITY_CHANGED"
+    QUANTIFIER_CHANGED = "QUANTIFIER_CHANGED"
+    CAUSAL_OR_CONDITIONAL_ERROR = "CAUSAL_OR_CONDITIONAL_ERROR"
+    TEMPORAL_OR_COMPARATIVE_ERROR = "TEMPORAL_OR_COMPARATIVE_ERROR"
+    ROLE_SWAPPED = "ROLE_SWAPPED"
+    NLI_CONTRADICTION = "NLI_CONTRADICTION"
+    UNSUPPORTED_CLAIM = "UNSUPPORTED_CLAIM"
+    OMISSION_CRITICAL = "OMISSION_CRITICAL"
 
 
 @dataclass(frozen=True)

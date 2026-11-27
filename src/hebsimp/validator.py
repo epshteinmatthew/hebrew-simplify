@@ -53,6 +53,7 @@ from hebsimp.config import (
     SIMPLE_MAX_WORDS_PER_SENTENCE,
 )
 from hebsimp.device import detect_device
+from hebsimp.factuality import inspect_structure
 from hebsimp.hebrew_text import (
     ONE_LETTER_PREFIXES,
     TERMINAL_PUNCTUATION,
@@ -62,6 +63,7 @@ from hebsimp.hebrew_text import (
     normalize_for_dedup,
     split_sentences,
 )
+from hebsimp.nli import NLIFunction, NLIThresholds, check_nli_forward
 from hebsimp.records import (
     AnalyzedSentence,
     Failure,
@@ -100,6 +102,8 @@ class ValidationProfile:
     forbid_new_pronouns: bool = False
     min_noun_retention: float = 0.0
     forbid_tense_shift: bool = False
+    enforce_factuality: bool = True
+    nli_thresholds: NLIThresholds = NLIThresholds()
 
 
 def default_profile(whitelist: frozenset[str] | None = None) -> ValidationProfile:
@@ -695,16 +699,27 @@ def check_meaning_kept(
     return None
 
 
-def contains_unknown_verb(source: AnalyzedSentence, output: AnalyzedSentence) -> bool:
-    """Return True if output introduces a non-PROPN verb with lemma=None."""
+def check_unknown_verb(
+    source: AnalyzedSentence, output: AnalyzedSentence
+) -> Failure | None:
+    """Reject outputs introducing a non-PROPN verb with lemma=None."""
     src_words = {bare_word(t) for t in source.tokens}
-    return any(
-        t.pos in ("VERB", "AUX")
+    bad = [
+        bare_word(t)
+        for t in output.tokens
+        if t.pos in ("VERB", "AUX")
         and not t.is_proper_noun
         and t.lemma is None
         and bare_word(t) not in src_words
-        for t in output.tokens
-    )
+    ]
+    if bad:
+        return Failure(FailureReason.CORRUPTED_VERB, ", ".join(bad))
+    return None
+
+
+def contains_unknown_verb(source: AnalyzedSentence, output: AnalyzedSentence) -> bool:
+    """Return True if output introduces a non-PROPN verb with lemma=None."""
+    return check_unknown_verb(source, output) is not None
 
 
 def check_pair(
@@ -713,8 +728,12 @@ def check_pair(
     similarity: float,
     whitelist: frozenset[str] | None = None,
     profile: ValidationProfile | None = None,
+    *,
+    prev_context: str = "",
+    nli_function: NLIFunction | None = None,
+    run_nli: str = "on_alert",
 ) -> ValidationResult:
-    """Run every check on an analyzed pair and collect all failures."""
+    """Run checks on an analyzed pair, including Tier 0 structure and Tier 1 NLI."""
     active = profile if profile is not None else default_profile(whitelist)
     outcomes = [
         check_output_is_hebrew(output.text),
@@ -747,10 +766,32 @@ def check_pair(
         check_tense_kept(source, output, active.forbid_tense_shift),
         check_meaning_kept(similarity, active.min_similarity),
     ]
-    failures = []
-    for outcome in outcomes:
-        if outcome is not None:
-            failures.append(outcome)
+    failures: list[Failure] = [o for o in outcomes if o is not None]
+
+    alerts = inspect_structure(source, output) if active.enforce_factuality else []
+    for alert in alerts:
+        if alert.hard_reject:
+            failures.append(Failure(alert.reason, alert.detail))
+
+    needs_nli = nli_function is not None and (
+        run_nli == "always"
+        or (run_nli == "on_alert" and any(not a.hard_reject for a in alerts))
+    )
+    if needs_nli and not failures and nli_function is not None:
+        premise = (
+            f"{prev_context.strip()} {source.text}".strip()
+            if prev_context.strip()
+            else source.text
+        )
+        nli_failure = check_nli_forward(
+            premise,
+            output.text,
+            nli_function,
+            thresholds=active.nli_thresholds,
+        )
+        if nli_failure is not None:
+            failures.append(nli_failure)
+
     return ValidationResult(
         passed=not failures, failures=failures, similarity=similarity
     )
@@ -790,6 +831,10 @@ def validate_many(
     similarity_function: SimilarityFunction = labse_similarities,
     whitelist: frozenset[str] | None = None,
     profile: ValidationProfile | None = None,
+    *,
+    prev_contexts: list[str] | None = None,
+    nli_function: NLIFunction | None = None,
+    run_nli: str = "on_alert",
 ) -> list[ValidationResult]:
     """Validate (source, output) pairs, batching the model calls."""
     active = profile if profile is not None else default_profile(whitelist)
@@ -806,11 +851,15 @@ def validate_many(
 
     results = []
     for index in range(len(pairs)):
+        ctx = prev_contexts[index] if prev_contexts is not None else ""
         result = check_pair(
             analyzed_sources[index],
             analyzed_outputs[index],
             similarities[index],
             profile=active,
+            prev_context=ctx,
+            nli_function=nli_function,
+            run_nli=run_nli,
         )
         results.append(result)
     return results

@@ -18,6 +18,7 @@ from hebsimp.config import ANALYSIS_CHUNK_SIZE, DATA_DIR, NEWS_RAW_PAIRS_PATH, R
 from hebsimp.hebrew_text import normalize_for_dedup
 from hebsimp.jsonl_io import read_jsonl, write_jsonl_atomic
 from hebsimp.news_pipeline import training_filter_profiles
+from hebsimp.nli import DEFAULT_NLI_MODEL, NLIFunction, get_nli_verifier
 from hebsimp.splits import split_pairs
 from hebsimp.validator import (
     ValidationProfile,
@@ -31,6 +32,8 @@ def filter_news_pairs(
     profiles: dict[str, ValidationProfile],
     chunk_size: int = ANALYSIS_CHUNK_SIZE,
     check_unknown_verbs: bool = True,
+    nli_function: NLIFunction | None = None,
+    run_nli: str = "on_alert",
 ) -> tuple[list[dict], list[dict]]:
     non_empty = [r for r in raw if r.get("output", "").strip()]
     empty_rej = [
@@ -51,7 +54,14 @@ def filter_news_pairs(
         for start in range(0, len(rows), chunk_size):
             chunk = rows[start : start + chunk_size]
             pairs = [(r["source"], r["output"]) for r in chunk]
-            verdicts = validate_many(pairs, profile=profile)
+            prev_contexts = [str(r.get("prev_context", "")) for r in chunk]
+            verdicts = validate_many(
+                pairs,
+                profile=profile,
+                prev_contexts=prev_contexts,
+                nli_function=nli_function,
+                run_nli=run_nli,
+            )
             passed_rows: list[tuple[dict, float]] = []
             for row, verdict in zip(chunk, verdicts, strict=True):
                 if verdict.passed:
@@ -89,6 +99,16 @@ def main() -> None:
     parser = make_parser(__doc__)
     parser.add_argument("--input", type=Path, default=NEWS_RAW_PAIRS_PATH)
     parser.add_argument("--out-dir", type=Path, default=DATA_DIR)
+    parser.add_argument(
+        "--nli", action="store_true", help="enable Tier 1 NLI filtering"
+    )
+    parser.add_argument("--nli-model", default=DEFAULT_NLI_MODEL)
+    parser.add_argument(
+        "--run-nli",
+        choices=("on_alert", "always"),
+        default="always",
+        help="run NLI on alerts only or on all candidate pairs when --nli is passed",
+    )
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args()
     print_mode()
@@ -96,8 +116,14 @@ def main() -> None:
     raw = read_jsonl(args.input)
     profiles = training_filter_profiles()
     chunk_size = 20 if REHEARSAL else ANALYSIS_CHUNK_SIZE
+    nli_fn = get_nli_verifier(args.nli_model).score_pairs if args.nli else None
     valid, rejected = filter_news_pairs(
-        raw, profiles, chunk_size=chunk_size, check_unknown_verbs=not REHEARSAL
+        raw,
+        profiles,
+        chunk_size=chunk_size,
+        check_unknown_verbs=not REHEARSAL,
+        nli_function=nli_fn,
+        run_nli=args.run_nli if args.nli else "never",
     )
     splits = split_pairs(valid)
 
