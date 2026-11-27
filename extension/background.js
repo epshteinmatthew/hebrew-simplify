@@ -197,7 +197,7 @@ api.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       try {
         const stats = await streamPageSimplify(msg.tabId, {
           texts: prep.texts,
-          level: msg.level || prep.level || "intermediate",
+          level: msg.level || prep.level || "b1",
           pass: prep.pass || 1,
         });
         await api.tabs.sendMessage(msg.tabId, {

@@ -31,10 +31,15 @@ function renderProgress(st) {
   }
 }
 
+const LEGACY_LEVELS = { light: "b2", intermediate: "b1", beginner: "a2" };
+function normalizeLevel(raw) {
+  return LEGACY_LEVELS[raw] || raw || "b1";
+}
+
 api.storage.local.get(
-  { level: "intermediate", wordStyle: "inline" },
+  { level: "b1", wordStyle: "inline" },
   (items) => {
-    if (items?.level) levelEl.value = items.level;
+    levelEl.value = normalizeLevel(items?.level);
     if (items?.wordStyle) wordStyleEl.value = items.wordStyle;
   }
 );

@@ -12,19 +12,25 @@ Usage:
 from collections import Counter
 from pathlib import Path
 
+from hebsimp.analyzer import analyze
 from hebsimp.cli import make_parser, print_mode, write_report
 from hebsimp.config import ANALYSIS_CHUNK_SIZE, DATA_DIR, NEWS_RAW_PAIRS_PATH, REHEARSAL
 from hebsimp.hebrew_text import normalize_for_dedup
 from hebsimp.jsonl_io import read_jsonl, write_jsonl_atomic
-from hebsimp.news_pipeline import news_training_filter_profile
+from hebsimp.news_pipeline import training_filter_profiles
 from hebsimp.splits import split_pairs
-from hebsimp.validator import ValidationProfile, profile_by_name, validate_many
+from hebsimp.validator import (
+    ValidationProfile,
+    contains_unknown_verb,
+    validate_many,
+)
 
 
 def filter_news_pairs(
     raw: list[dict],
     profiles: dict[str, ValidationProfile],
     chunk_size: int = ANALYSIS_CHUNK_SIZE,
+    check_unknown_verbs: bool = True,
 ) -> tuple[list[dict], list[dict]]:
     non_empty = [r for r in raw if r.get("output", "").strip()]
     empty_rej = [
@@ -39,19 +45,33 @@ def filter_news_pairs(
     for row in non_empty:
         by_level.setdefault(row.get("level", "intermediate"), []).append(row)
 
+    fallback_profile = profiles.get("b1") or next(iter(profiles.values()))
     for level, rows in by_level.items():
-        profile = profiles.get(level, profiles["intermediate"])
+        profile = profiles.get(level, fallback_profile)
         for start in range(0, len(rows), chunk_size):
             chunk = rows[start : start + chunk_size]
             pairs = [(r["source"], r["output"]) for r in chunk]
-            for row, verdict in zip(
-                chunk, validate_many(pairs, profile=profile), strict=True
-            ):
+            verdicts = validate_many(pairs, profile=profile)
+            passed_rows: list[tuple[dict, float]] = []
+            for row, verdict in zip(chunk, verdicts, strict=True):
                 if verdict.passed:
-                    valid.append({**row, "similarity": round(verdict.similarity, 4)})
+                    passed_rows.append((row, verdict.similarity))
                 else:
                     reasons = [f.reason.value for f in verdict.failures]
                     rejected.append({**row, "reasons": reasons})
+            if check_unknown_verbs and passed_rows:
+                srcs = [r["source"] for r, _sim in passed_rows]
+                outs = [r["output"] for r, _sim in passed_rows]
+                analyzed = analyze(srcs + outs)
+                half = len(passed_rows)
+                for pos, (row, sim) in enumerate(passed_rows):
+                    if contains_unknown_verb(analyzed[pos], analyzed[half + pos]):
+                        rejected.append({**row, "reasons": ["CORRUPTED_VERB"]})
+                    else:
+                        valid.append({**row, "similarity": round(sim, 4)})
+            else:
+                for row, sim in passed_rows:
+                    valid.append({**row, "similarity": round(sim, 4)})
 
     seen: set[tuple[str, str]] = set()
     unique: list[dict] = []
@@ -74,12 +94,11 @@ def main() -> None:
     print_mode()
 
     raw = read_jsonl(args.input)
-    profiles = {
-        "intermediate": news_training_filter_profile(),
-        "beginner": profile_by_name("beginner"),
-    }
+    profiles = training_filter_profiles()
     chunk_size = 20 if REHEARSAL else ANALYSIS_CHUNK_SIZE
-    valid, rejected = filter_news_pairs(raw, profiles, chunk_size=chunk_size)
+    valid, rejected = filter_news_pairs(
+        raw, profiles, chunk_size=chunk_size, check_unknown_verbs=not REHEARSAL
+    )
     splits = split_pairs(valid)
 
     for name, rows in splits.items():
@@ -89,12 +108,14 @@ def main() -> None:
     hist: Counter[str] = Counter()
     for row in rejected:
         hist.update(row["reasons"])
+    level_counts = Counter(row.get("level", "intermediate") for row in valid)
 
     lines = [
         "# News pair filter",
         "",
         f"- Raw pairs: {len(raw):,}",
         f"- Valid pairs: {len(valid):,} ({len(valid) / max(len(raw), 1):.1%})",
+        f"- Valid by level: {dict(sorted(level_counts.items()))}",
         f"- Rejected: {len(rejected):,}",
         "- Splits: " + ", ".join(f"{n} {len(p):,}" for n, p in splits.items()),
         "",

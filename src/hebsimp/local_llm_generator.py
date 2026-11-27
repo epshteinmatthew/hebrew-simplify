@@ -13,8 +13,10 @@ This module was never run against the real model during the build (it
 needs a GPU); it first meets it in runbook step G7.
 """
 
+import json
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 import torch
@@ -116,6 +118,7 @@ class LlamaCppGenerator:
     system_prompt: str
     n_ctx: int = 2048
     name: str = "gguf"
+    supported_levels: frozenset[str] = frozenset({"intermediate"})
 
     @classmethod
     def load(
@@ -127,7 +130,6 @@ class LlamaCppGenerator:
         n_threads: int | None = None,
     ) -> "LlamaCppGenerator":
         import os
-        from pathlib import Path
 
         from llama_cpp import Llama
 
@@ -136,6 +138,13 @@ class LlamaCppGenerator:
             raise FileNotFoundError(
                 f"GGUF model not found at {path}. Pass --gguf <path/to/model.gguf>."
             )
+        meta_path = path.with_name("model_meta.json")
+        supported_levels = frozenset({"intermediate"})
+        if meta_path.exists():
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+            levels = meta.get("levels")
+            if isinstance(levels, list) and levels:
+                supported_levels = frozenset(str(lv).lower() for lv in levels)
         threads = n_threads or max(1, (os.cpu_count() or 4) // 2)
         llm = Llama(
             model_path=str(path),
@@ -149,7 +158,23 @@ class LlamaCppGenerator:
             hard_words_function=hard_words_function,
             system_prompt=system_prompt or STUDENT_SYSTEM_PROMPT,
             n_ctx=n_ctx,
+            supported_levels=supported_levels,
         )
+
+    def resolve_prompt_level(self, requested: str | None) -> str:
+        """Pick requested level if the GGUF learned it, else fall back safely."""
+        req = (requested or "intermediate").strip().lower()
+        if req in self.supported_levels:
+            return req
+        if "b1" in self.supported_levels and req in ("intermediate", "b1"):
+            return "b1"
+        if "b2" in self.supported_levels and req in ("light", "b2", "n1"):
+            return "b2"
+        if "a2" in self.supported_levels and req in ("beginner", "a2"):
+            return "a2"
+        if "intermediate" in self.supported_levels:
+            return "intermediate"
+        return sorted(self.supported_levels)[0]
 
     def complete(
         self,
@@ -167,10 +192,14 @@ class LlamaCppGenerator:
         return clean_output(raw)
 
     def generate_candidates(
-        self, sentence: str, allow_sampling: bool = True
+        self,
+        sentence: str,
+        allow_sampling: bool = True,
+        level: str | None = None,
     ) -> list[str]:
         normalized_input = sentence.replace("\u05be", "-")
-        prompt = format_student_user_message(normalized_input, level="intermediate")
+        prompt_level = self.resolve_prompt_level(level)
+        prompt = format_student_user_message(normalized_input, level=prompt_level)
         cap = min(LOCAL_LLM_MAX_NEW_TOKENS, max(72, len(normalized_input.split()) * 5))
         first = self.complete(prompt, temperature=0.0, max_tokens=cap)
         candidates = [first] if first else []

@@ -19,13 +19,14 @@ from hebsimp.config import (
     LOCAL_LLM_REVISION,
     NEWS_RAW_PAIRS_PATH,
     NEWS_SOURCES_PATH,
+    NEWS_TRAINING_LEVELS,
     REHEARSAL,
 )
 from hebsimp.jsonl_io import append_jsonl_many, read_jsonl
 from hebsimp.news_pipeline import build_teacher_user_message, load_news_system_prompt
 from hebsimp.pair_filter import clean_output
 
-TEACHER_MAX_NEW_TOKENS = 128
+TEACHER_MAX_NEW_TOKENS = 192
 
 
 def extract_teacher_reply(raw: str) -> str:
@@ -124,7 +125,8 @@ def main() -> None:
     parser.add_argument("--teacher-revision", default=LOCAL_LLM_REVISION)
     parser.add_argument("--4bit", dest="load_4bit", action="store_true")
     parser.add_argument("--batch-size", type=int, default=8 if REHEARSAL else 16)
-    parser.add_argument("--levels", nargs="+", default=["intermediate", "beginner"])
+    parser.add_argument("--levels", nargs="+", default=list(NEWS_TRAINING_LEVELS))
+    parser.add_argument("--domains", nargs="+", default=["news", "wiki"])
     parser.add_argument("--limit", type=int, help="max source rows to process")
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--force", action="store_true")
@@ -139,7 +141,14 @@ def main() -> None:
     if args.force and args.output.exists() and not args.resume:
         args.output.unlink()
 
-    sources = read_jsonl(args.sources)
+    allowed_domains = set(args.domains)
+    sources = [
+        row
+        for row in read_jsonl(args.sources)
+        if row.get("domain", "news") in allowed_domains
+    ]
+    # Prioritize political/news sentences before Wikipedia if capped by --limit.
+    sources.sort(key=lambda r: 0 if r.get("domain", "news") == "news" else 1)
     if args.limit:
         sources = sources[: args.limit]
     already_done = done_keys(args.output) if args.resume else set()

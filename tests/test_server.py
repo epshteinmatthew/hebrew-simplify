@@ -437,3 +437,36 @@ def test_gguf_generator_normalizes_maqaf_before_prompting() -> None:
     assert out == ["אל-בטוף"]
     assert "אל-בטוף" in seen_msgs[0]
     assert "\u05be" not in seen_msgs[0]
+
+
+def test_a1_n1_escalation_and_distilled_student_fast_path() -> None:
+    from hebsimp.server import _effective_level
+
+    assert _effective_level("b1", 1) == "b1"
+    assert _effective_level("b1", 2) == "a2"
+    assert _effective_level("b1", 3) == "a1"
+    assert _effective_level("light", 2) == "intermediate"
+
+    class MultiLevelGen:
+        name = "multi"
+        supported_levels = frozenset({"a1", "a2", "b1", "b2"})
+
+        def generate_candidates(
+            self, sentence: str, allow_sampling: bool = True, level: str | None = None
+        ) -> list[str]:
+            return (
+                ["הצורה הפשוטה והטובה."]
+                if level == "a2" and sentence == "הקונסטלציה של הצורה."
+                else []
+            )
+
+    svc, fake_circ = _make_service()
+    assert fake_circ is not None
+    svc.generator = MultiLevelGen()
+    res = svc.simplify_texts(["הקונסטלציה של הצורה."], level="a2", pass_num=1)
+    assert res[0]["text"] == "הצורה הפשוטה והטובה."
+    assert fake_circ.calls == 0
+
+    popup_html = (ROOT_DIR / "extension" / "popup.html").read_text(encoding="utf-8")
+    for level in ("n1", "b2", "b1", "a2", "a1"):
+        assert f'value="{level}"' in popup_html

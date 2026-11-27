@@ -26,6 +26,15 @@ from dataclasses import dataclass
 
 from hebsimp.analyzer import analyze
 from hebsimp.config import (
+    A1_MAX_WORDS,
+    A1_N1_RUNG_NAMES,
+    A1_WHITELIST_SIZE,
+    A2_MAX_WORDS,
+    A2_WHITELIST_SIZE,
+    B1_MAX_WORDS,
+    B1_WHITELIST_SIZE,
+    B2_MAX_WORDS,
+    B2_WHITELIST_SIZE,
     BEGINNER_MAX_WORDS,
     BEGINNER_WHITELIST_SIZE,
     CASCADE_RUNG_NAMES,
@@ -35,6 +44,8 @@ from hebsimp.config import (
     MIN_HEBREW_LETTER_RATIO,
     MIN_SIMILARITY,
     MONTH_NAMES_PATH,
+    N1_MAX_WORDS,
+    N1_WHITELIST_SIZE,
     NEWS_WHITELIST_SIZE,
     SIMILARITY_MODEL,
     SIMILARITY_REVISION,
@@ -100,10 +111,11 @@ def default_profile(whitelist: frozenset[str] | None = None) -> ValidationProfil
 
 
 def profile_by_name(name: str) -> ValidationProfile:
-    """Return one of the built-in validation profiles by name."""
-    if name == "strict":
+    """Return one of the built-in validation profiles by name (legacy or A1-N1)."""
+    key = name.strip().lower()
+    if key == "strict":
         return default_profile()
-    if name == "beginner":
+    if key == "beginner":
         return ValidationProfile(
             name="beginner",
             whitelist=load_top_whitelist(BEGINNER_WHITELIST_SIZE),
@@ -116,7 +128,7 @@ def profile_by_name(name: str) -> ValidationProfile:
             min_noun_retention=0.75,
             forbid_tense_shift=True,
         )
-    if name == "intermediate":
+    if key == "intermediate":
         return ValidationProfile(
             name="intermediate",
             whitelist=load_top_whitelist(NEWS_WHITELIST_SIZE),
@@ -129,7 +141,7 @@ def profile_by_name(name: str) -> ValidationProfile:
             min_noun_retention=0.70,
             forbid_tense_shift=True,
         )
-    if name == "light":
+    if key == "light":
         return ValidationProfile(
             name="light",
             whitelist=load_top_whitelist(NEWS_WHITELIST_SIZE),
@@ -142,9 +154,80 @@ def profile_by_name(name: str) -> ValidationProfile:
             min_noun_retention=0.70,
             forbid_tense_shift=True,
         )
+    if key == "a1":
+        return ValidationProfile(
+            name="a1",
+            whitelist=load_top_whitelist(A1_WHITELIST_SIZE),
+            max_words=A1_MAX_WORDS,
+            max_sentences=5,
+            min_length_ratio=0.70,
+            max_length_ratio=2.20,
+            min_similarity=0.75,
+            max_kept_source_nouns=0,
+            require_simplification_progress=False,
+            forbid_new_pronouns=True,
+            min_noun_retention=0.0,
+            forbid_tense_shift=True,
+        )
+    if key == "a2":
+        return ValidationProfile(
+            name="a2",
+            whitelist=load_top_whitelist(A2_WHITELIST_SIZE),
+            max_words=A2_MAX_WORDS,
+            max_sentences=4,
+            min_length_ratio=0.70,
+            max_length_ratio=1.90,
+            min_similarity=0.77,
+            max_kept_source_nouns=1,
+            require_simplification_progress=False,
+            forbid_new_pronouns=True,
+            min_noun_retention=0.0,
+            forbid_tense_shift=True,
+        )
+    if key == "b1":
+        return ValidationProfile(
+            name="b1",
+            whitelist=load_top_whitelist(B1_WHITELIST_SIZE),
+            max_words=B1_MAX_WORDS,
+            min_length_ratio=0.70,
+            max_length_ratio=1.40,
+            min_similarity=0.78,
+            max_kept_source_nouns=1,
+            require_simplification_progress=True,
+            forbid_new_pronouns=True,
+            min_noun_retention=0.65,
+            forbid_tense_shift=True,
+        )
+    if key == "b2":
+        return ValidationProfile(
+            name="b2",
+            whitelist=load_top_whitelist(B2_WHITELIST_SIZE),
+            max_words=B2_MAX_WORDS,
+            min_length_ratio=0.75,
+            min_similarity=0.80,
+            allow_kept_source_lemmas=True,
+            require_simplification_progress=False,
+            forbid_new_pronouns=True,
+            min_noun_retention=0.70,
+            forbid_tense_shift=True,
+        )
+    if key == "n1":
+        return ValidationProfile(
+            name="n1",
+            whitelist=load_top_whitelist(N1_WHITELIST_SIZE),
+            max_words=N1_MAX_WORDS,
+            min_length_ratio=0.80,
+            min_similarity=0.85,
+            allow_kept_source_lemmas=True,
+            check_offlist=False,
+            require_simplification_progress=False,
+            forbid_new_pronouns=True,
+            min_noun_retention=0.75,
+            forbid_tense_shift=True,
+        )
     raise ValueError(
-        f"Unknown validation profile {name!r}; "
-        "expected strict, beginner, intermediate, or light."
+        f"Unknown validation profile {name!r}; expected strict, "
+        "beginner/intermediate/light, or a1/a2/b1/b2/n1."
     )
 
 
@@ -155,14 +238,19 @@ def cascade_profiles() -> tuple[ValidationProfile, ...]:
 
 def profiles_for_level(level: str) -> tuple[ValidationProfile, ...]:
     """Return the cascade of profiles starting at the user's chosen level."""
+    key = level.strip().lower()
+    if key in A1_N1_RUNG_NAMES:
+        start = A1_N1_RUNG_NAMES.index(key)
+        return tuple(profile_by_name(name) for name in A1_N1_RUNG_NAMES[start:])
     order = tuple(CASCADE_RUNG_NAMES)
-    if level in order:
-        start = order.index(level)
+    if key in order:
+        start = order.index(key)
         return tuple(profile_by_name(name) for name in order[start:])
-    if level == "strict":
+    if key == "strict":
         return (default_profile(),)
     raise ValueError(
-        f"Unknown starting level {level!r}; expected beginner, intermediate, or light."
+        f"Unknown starting level {level!r}; "
+        "expected a1/a2/b1/b2/n1 or beginner/intermediate/light."
     )
 
 
@@ -601,6 +689,18 @@ def check_meaning_kept(
     if similarity < min_similarity:
         return Failure(FailureReason.MEANING_DRIFT, f"similarity {similarity:.3f}")
     return None
+
+
+def contains_unknown_verb(source: AnalyzedSentence, output: AnalyzedSentence) -> bool:
+    """Return True if output introduces a non-PROPN verb with lemma=None."""
+    src_words = {bare_word(t) for t in source.tokens}
+    return any(
+        t.pos in ("VERB", "AUX")
+        and not t.is_proper_noun
+        and t.lemma is None
+        and bare_word(t) not in src_words
+        for t in output.tokens
+    )
 
 
 def check_pair(
