@@ -3,6 +3,17 @@ const MENU_ID = "hebsimp-simplify";
 const BASES = ["http://127.0.0.1:8000", "http://localhost:8000"];
 const tabJobs = new Map();
 
+async function getServerConfig() {
+  try {
+    const items = await api.storage.local.get({ serverUrl: "", apiKey: "" });
+    const custom = (items?.serverUrl || "").trim().replace(/\/+$/, "");
+    const bases = custom ? [custom] : BASES;
+    return { bases, apiKey: (items?.apiKey || "").trim() };
+  } catch {
+    return { bases: BASES, apiKey: "" };
+  }
+}
+
 function ensureMenu() {
   api.contextMenus.removeAll(() => {
     api.contextMenus.create({
@@ -28,12 +39,15 @@ async function notifyPopupProgress(tabId, status) {
 }
 
 async function fetchWithFallback(path, payload) {
+  const { bases, apiKey } = await getServerConfig();
+  const headers = { "Content-Type": "application/json" };
+  if (apiKey) headers["Authorization"] = `Bearer ${apiKey}`;
   let lastError = null;
-  for (const base of BASES) {
+  for (const base of bases) {
     try {
       const res = await fetch(`${base}${path}`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify(payload),
       });
       if (!res.ok) {
@@ -46,7 +60,7 @@ async function fetchWithFallback(path, payload) {
     }
   }
   throw new Error(
-    lastError?.message || "Cannot reach local simplifier at http://127.0.0.1:8000"
+    lastError?.message || `Cannot reach simplifier at ${bases[0]}`
   );
 }
 

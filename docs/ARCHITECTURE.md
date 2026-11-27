@@ -19,7 +19,7 @@ Input text / web page
   |
   +-- Sentence simplification (Pass 1 vs Pass 2+)
         |
-        +-- Pass 1 (level A1/A2/B1/B2/N1):
+        +-- Pass 1 (level A1/A2/B1/B2/C1):
         |     If model_meta.json lists the level (a1–b2 for distilled 1.7B GGUF):
         |       -> Fast grammar ladder via DictaLM-3.0-1.7B GGUF
         |          (target rung -> relaxed distilled profile on A1/A2 -> DictaBERT fallback)
@@ -43,9 +43,9 @@ Vocabulary and length targets are organized into graded levels defined in `src/h
 | `a2` | 2,000 | 16 | 4 | 1.90 | 0.77 |
 | `b1` | 4,000 | 20 | 3 | 1.40 | 0.78 |
 | `b2` | 7,500 | 30 | 3 | 1.30 | 0.80 |
-| `n1` | 12,000 | 40 | 3 | 1.30 | 0.85 |
+| `c1` | 12,000 | 40 | 3 | 1.30 | 0.85 |
 
-- `a1` and `a2` set `min_noun_retention = 0.0` so noun-to-verb/clause circumlocution passes cleanly; `b1`, `b2`, and `n1` require `0.60`, `0.70`, and `0.75` noun retention respectively.
+- `a1` and `a2` set `min_noun_retention = 0.0` so noun-to-verb/clause circumlocution passes cleanly; `b1`, `b2`, and `c1` require `0.60`, `0.70`, and `0.75` noun retention respectively. (Legacy `"n1"` values remain aliased to `"c1"` internally.)
 - When Pass 1 serves `a1` or `a2` with a student model declaring those levels in `model_meta.json`, `SimplifierService` appends a `distilled_relax` profile (`max_words=28`, `max_sentences=5`, `max_length_ratio=2.20`, `min_similarity=0.77`, `min_noun_retention=0.0`, `forbid_new_pronouns=True`, `forbid_tense_shift=True`).
 - Legacy cascade rungs (`strict`, `beginner` 2,500 / 15w, `intermediate` 5,000 / 20w, `light` 5,000 / 35w) are also kept in `validator.py` for CLI cascade compatibility (`--rungs`).
 
@@ -79,28 +79,29 @@ Vocabulary and length targets are organized into graded levels defined in `src/h
 
 ### Pass 1 Generator (`src/hebsimp/local_llm_generator.py`)
 
-`LlamaCppGenerator` wraps `llama-cpp-python` (with greedy decoding by default) and auto-inspects `models/news_student/model_meta.json`:
+`LlamaCppGenerator` wraps `llama-cpp-python` (with greedy decoding by default, `n_ctx=1024`, and auto-detected `n_gpu_layers` via `resolve_gpu_layers()`) and inspects `models/news_student/model_meta.json`:
 - If the active GGUF advertises `levels` (such as `["a1", "a2", "b1", "b2"]`), requests for those levels are automatically formatted with the student SFT prompt (`<level>...</level>\n<sentence>...</sentence>`) so `A1`/`A2`/`B1`/`B2` route directly through the fast distilled `DictaLM-3.0-1.7B` GGUF (`~1.1 GB`).
-- Unrecognized/generic levels fall back via `resolve_prompt_level()` cleanly, and Hebrew maqaf dashes (`־`) are normalized so multi-word compounds aren't collapsed unpredictably.
+- Higher/generic levels (`c1`, `light`, etc.) fall back via `resolve_prompt_level()` cleanly, and Hebrew maqaf dashes (`־`) are normalized so multi-word compounds aren't collapsed unpredictably.
+- For scaled GPU serving, `RemoteLLMGenerator` speaks the same protocol against an OpenAI-compatible `--llm-url` server (`vLLM` or `llama-server`).
 
 ### Circumlocution Engine (`src/hebsimp/circumlocution.py`)
 
-`CircumlocutionModel` loads `DictaLM-2.0-Instruct` (`Q4_K_M` GGUF) lazily on demand for two jobs:
-- **1-Word Lookup (`circumlocute_word`):** Given a clicked word plus its surrounding sentence (`WORD_EXPLAIN_PROMPT`), generates a short plain-Hebrew explanation. `parse_word_circumlocution()` and `_echoes_target()` strip dictionary preamble/quotes (`פירושו`, unmatched quotes), reject geographic confusion or 3-letter consonantal root echoes (`התחייבנו` -> rejected if it echoes ח-י-ב forms -> retried with root avoidance -> produces `לקחנו על עצמנו`), and normalize output for inline or parenthetical display.
+`CircumlocutionModel` loads `DictaLM-2.0-Instruct` (`Q4_K_M` GGUF, with auto `n_gpu_layers` offload) lazily on demand—or connects to a remote endpoint via `RemoteCircumlocutionModel` (`--circ-url`)—for two jobs:
+- **1-Word Lookup (`circumlocute_word`):** Given a clicked word plus its surrounding sentence (`WORD_EXPLAIN_PROMPT`, capped at 48 tokens), generates a short plain-Hebrew explanation. `parse_word_circumlocution()` and `_echoes_target()` strip dictionary preamble/quotes (`פירושו`, unmatched quotes), reject geographic confusion or 3-letter consonantal root echoes (`התחייבנו` -> rejected if it echoes ח-י-ב forms -> retried with root avoidance -> produces `לקחנו על עצמנו`), and normalize output for inline or parenthetical display.
 - **Sentence Unpacking (`circumlocute_sentence`):** Uses `SENTENCE_UNPACK_PROMPT` (`temperature=0.0`) to break compressed legal/news syntax and abstract nominalizations into clear clauses while keeping `min_noun_retention=0.0` so noun-to-verb paraphrases are accepted when LaBSE similarity and facts hold.
 
 ---
 
-## 4. Offline HTTP/SSE Server & Web Demo (`scripts/serve.py`, `src/hebsimp/server.py`)
+## 4. HTTP/SSE Server, GPU Offload & Web Demo (`scripts/serve.py`, `src/hebsimp/server.py`)
 
-`scripts/serve.py` starts `ThreadingHTTPServer` on `127.0.0.1:8000` (with `HF_HUB_OFFLINE=1` unless `--online` is passed):
+`scripts/serve.py` starts `ThreadingHTTPServer` (`daemon_threads = True`, `request_queue_size = 64`), warms `dictabert-joint` + `LaBSE` in a background thread at boot (so `/health` flips `ready: true`), and sets `HF_HUB_OFFLINE=1` unless `--online` is passed:
 
 - **Endpoints:**
-  - `GET /` — Serves `DEMO_HTML` (plain black-on-white RTL demo with level selector `A1–N1`, **Show changes** inline word diff view `.diff-del` / `.diff-add`, **Simplify again** button for Pass 2+, and **Why** breakdown panel).
-  - `GET /health` — Reports `"status": "ok"` and whether the 7B circumlocution GGUF is present (`"circumlocution_available"`).
-  - `POST /simplify` and `POST /simplify/stream` — Accepts `{text | texts, level, pass, always_simplify}` for sentence simplification or `{mode: "word", word, context, level, style}` for 1-word circumlocution. `/simplify/stream` streams Server-Sent Events (`text/event-stream`) per sentence so long articles render progressively.
+  - `GET /` — Serves `DEMO_HTML` (plain black-on-white RTL demo with level selector `A1–C1`, **Show changes** inline word diff view `.diff-del` / `.diff-add`, **Simplify again** button for Pass 2+, and **Why** breakdown panel).
+  - `GET /health` — Reports `status`, `ready`, `generator`, `device` (`cuda`/`cpu`/`mps`), `gpu_offload`, `circumlocution_available`, and `auth_required`.
+  - `POST /simplify` and `POST /simplify/stream` — Accepts `{text | texts, level, pass, always_simplify}` for sentence simplification or `{mode: "word", word, context, level, style}` for 1-word circumlocution (optionally guarded by `HEBSIMP_API_KEY` / `--api-key`). `/simplify/stream` streams Server-Sent Events (`text/event-stream`) per sentence so long articles render progressively.
 - **Server-side Caching & Pass Handling (`SimplifierService`):**
-  - `SentenceCache` persists results by `(sentence, level, pass_num, model_signature)` in `data/serve_cache.sqlite`.
+  - `SentenceCache` persists results in `data/serve_cache.sqlite`.
   - Pass 1 runs `_run_grammar_fast` (trying the strict target profile, then `distilled_relax`, then safe word substitution).
   - Pass 2+ runs `_unpack_and_smooth` (`7B` circumlocution unpacking followed by lightweight grammar smoothing).
 
@@ -109,8 +110,8 @@ Vocabulary and length targets are organized into graded levels defined in `src/h
 ## 5. Browser Extension (`extension/`)
 
 A single Manifest V3 codebase compatible with Chrome/Edge (`service_worker`) and Firefox (`scripts` background page):
-- `extension/manifest.json` — Requests `activeTab`, `storage`, `contextMenus`, and localhost `127.0.0.1` / `localhost` permissions.
-- `extension/popup.html` & `extension/popup.js` — Level picker (`a1`..`n1`), word explanation display mode (`inline` vs `parenthesis`), health check against `127.0.0.1:8000/health`, and trigger for page simplification or Pass 2+.
+- `extension/manifest.json` — Requests `activeTab`, `storage`, `contextMenus`, `scripting`, `127.0.0.1:8000` / `localhost:8000`, and `optional_host_permissions` (`http://*/*`, `https://*/*`) so users can point it at a production HTTPS deployment.
+- `extension/popup.html` & `extension/popup.js` — Level picker (`a1`..`c1`), word explanation display mode (`inline` vs `parenthesis`), optional custom **Server URL** and **API key**, and trigger for page simplification or Pass 2+.
 - `extension/background.js` — Coordinates page chunk requests over `/simplify/stream` and right-click / lookup requests (`mode: "word"`).
 - `extension/content.js` — Extracts Hebrew text nodes from the active DOM, streams simplified replacements back cleanly into place with a live progress bar, and supports reversible word annotations/tooltips.
 
@@ -135,6 +136,18 @@ Preserved for evaluation comparisons (`reports/`):
 - `scripts/00_measure_speed.py` – `scripts/05_filter_pairs.py`: Build `data/whitelist.txt` from Hebrew Wikipedia, collect length-bucketed Wikipedia sentences, run Claude pilot/batch generation (`src/hebsimp/claude_client.py`, `batch_runner.py`, `budget.py`), filter pairs, and generate `data/DATASET.md`.
 - `scripts/pack_for_gpu.py`, `scripts/gpu_1_check.py` – `scripts/gpu_5_evaluate.py`, `scripts/pack_results.py`, `scripts/summarize_results.py`: Fine-tune `google/mt5-base` (`src/hebsimp/seq2seq_generator.py`, `training.py`), pick checkpoints by validator pass rate (`models/best/CHOSEN.md`), evaluate systems (`src/hebsimp/systems.py`, `evaluation.py`), and render `reports/SUMMARY.md`.
 - `scripts/rehearse.py`: Runs `--rehearsal` end-to-end with deterministic fakes (`src/hebsimp/fakes.py`) in `rehearsal/` without network, API credits, or GPU.
+
+---
+
+## 7. Production Deployment
+
+The full stack (`DictaLM-3.0-1.7B` Q4 `1.1 GB` + `DictaLM-2.0-7B` Q4 `4.1 GB` + `dictabert-joint` + `LaBSE`) fits comfortably in **12–16 GB VRAM** (e.g., NVIDIA L4 `24 GB`, T4 `16 GB`, or RTX 4090 `24 GB`):
+
+1. **Single-node GPU container (`Dockerfile`):**
+   - `docker build --build-arg USE_GPU=1 -t hebsimp-prod .`
+   - Mount `models/` and a persistent `data/` volume for `serve_cache.sqlite`, set `HEBSIMP_API_KEY`, and run behind Caddy/Nginx with HTTPS and SSE proxy buffering disabled (`proxy_buffering off;` / `X-Accel-Buffering: no`) so `/simplify/stream` streams live.
+2. **Split API + Continuous-Batching GPU Sidecars (higher concurrency):**
+   - Run `llama-server` or `vLLM` on GPU for the `1.7B` student (`--port 8081`) and `7B` circumlocution (`--port 8082`), then point `scripts/serve.py` at them with `--llm-url http://127.0.0.1:8081/v1 --circ-url http://127.0.0.1:8082/v1 --host 0.0.0.0 --port 8000 --api-key "$HEBSIMP_API_KEY"`.
 
 ---
 

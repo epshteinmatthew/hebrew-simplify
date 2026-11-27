@@ -168,7 +168,8 @@ def test_http_server_routes_word_stream_and_validation() -> None:
 
         with urllib.request.urlopen(f"{base}/health") as resp:
             health = json.loads(resp.read().decode("utf-8"))
-            assert health == {"status": "ok", "circumlocution_available": True}
+            assert health["status"] == "ok"
+            assert health["circumlocution_available"] is True
 
         # Word mode endpoint
         word_req = urllib.request.Request(
@@ -471,11 +472,11 @@ def test_a1_n1_escalation_and_distilled_student_fast_path() -> None:
     assert fake_circ.calls == 0
 
     popup_html = (ROOT_DIR / "extension" / "popup.html").read_text(encoding="utf-8")
-    for level in ("n1", "b2", "b1", "a2", "a1"):
+    for level in ("c1", "b2", "b1", "a2", "a1"):
         assert f'value="{level}"' in popup_html
 
 
-def test_distilled_a2_allows_noun_paraphrase_bypassing_n1_noun_retention() -> None:
+def test_distilled_a2_allows_noun_paraphrase_bypassing_c1_noun_retention() -> None:
     src = "נאשמים דרשו תשלומים תוך ניצול מצוקת החברה."
     out = "אנשים דרשו כסף כי החברה הייתה במצב קשה."
 
@@ -545,3 +546,55 @@ def test_word_circumlocution_strips_pirusho_unmatched_quotes_and_root_echo() -> 
     )
     assert rep2 == "הבטחנו לעשות משהו"
     assert gloss2 == "הבטחנו לעשות משהו"
+
+
+def test_server_warmup_health_and_api_key_auth(tmp_path: Path) -> None:
+    svc, _ = _make_service(tmp_path=tmp_path)
+    svc.api_key = "secret-prod-key"
+    assert svc.ready is False
+    svc.warmup()
+    assert svc.ready is True
+
+    httpd = create_server(svc, host="127.0.0.1", port=0)
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    try:
+        port = httpd.server_address[1]
+        base = f"http://127.0.0.1:{port}"
+        with urllib.request.urlopen(f"{base}/health", timeout=5) as resp:
+            health = json.loads(resp.read().decode("utf-8"))
+        assert health["status"] == "ok"
+        assert health["ready"] is True
+        assert health["auth_required"] is True
+
+        req_no_auth = urllib.request.Request(
+            f"{base}/simplify",
+            data=json.dumps({"text": "הקונסטלציה של הצורה.", "level": "c1"}).encode(
+                "utf-8"
+            ),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            urllib.request.urlopen(req_no_auth, timeout=5)
+            raise AssertionError("Expected HTTP 401")
+        except urllib.error.HTTPError as err:
+            assert err.code == 401
+
+        req_ok = urllib.request.Request(
+            f"{base}/simplify",
+            data=json.dumps({"text": "הקונסטלציה של הצורה.", "level": "c1"}).encode(
+                "utf-8"
+            ),
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": "Bearer secret-prod-key",
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(req_ok, timeout=5) as resp:
+            body = json.loads(resp.read().decode("utf-8"))
+        assert body["text"] == "הצורה הפשוטה והטובה."
+    finally:
+        httpd.shutdown()
+        httpd.server_close()

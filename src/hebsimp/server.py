@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hmac
 import json
 import sqlite3
 import threading
@@ -13,14 +14,23 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
-from hebsimp.circumlocution import CircumlocutionModel
+from hebsimp.circumlocution import (
+    CircumlocutionModel,
+    RemoteCircumlocutionModel,
+)
 from hebsimp.config import (
-    A1_N1_RUNG_NAMES,
+    A1_C1_RUNG_NAMES,
     CIRCUMLOCUTION_GGUF_DEFAULT_PATH,
     NEWS_GGUF_DEFAULT_PATH,
     SERVE_CACHE_PATH,
 )
+from hebsimp.device import detect_device
 from hebsimp.hebrew_text import count_words, normalize_for_dedup, split_sentences
+from hebsimp.local_llm_generator import (
+    RemoteLLMGenerator,
+    gpu_offload_supported,
+    read_supported_levels,
+)
 from hebsimp.news_pipeline import starts_with_pronoun
 from hebsimp.records import AnalyzedSentence, ValidationResult
 from hebsimp.simplifier import (
@@ -161,7 +171,7 @@ DEMO_HTML = """<!DOCTYPE html>
       <span class="field">
         <span>Level</span>
         <select id="levelSelect" aria-label="Starting level">
-          <option value="n1">N1 (Near-native)</option>
+          <option value="c1">C1 (Near-native)</option>
           <option value="b2">B2 (Light)</option>
           <option value="b1" selected>B1 (Intermediate)</option>
           <option value="a2">A2 (1-yr Uni / Politics)</option>
@@ -518,11 +528,13 @@ def _verb_lemmas(analyzed: AnalyzedSentence) -> set[str]:
 
 
 def _effective_level(level: str, pass_num: int) -> str:
-    """Escalate one rung simpler per repeated pass (supports A1-N1 and legacy)."""
+    """Escalate one rung simpler per repeated pass (supports A1-C1 and legacy)."""
     key = level.strip().lower()
-    if key in A1_N1_RUNG_NAMES:
-        idx = max(0, A1_N1_RUNG_NAMES.index(key) - max(0, pass_num - 1))
-        return A1_N1_RUNG_NAMES[idx]
+    if key == "n1":
+        key = "c1"
+    if key in A1_C1_RUNG_NAMES:
+        idx = max(0, A1_C1_RUNG_NAMES.index(key) - max(0, pass_num - 1))
+        return A1_C1_RUNG_NAMES[idx]
     ladder = ("light", "intermediate", "beginner")
     if key not in ladder:
         key = "intermediate"
@@ -537,10 +549,12 @@ class SimplifierService:
     generator: Generator
     tools: LadderTools | None = None
     rungs: tuple[ValidationProfile, ...] | None = None
-    circumlocution: CircumlocutionModel | None = None
-    circumlocution_loader: Callable[[], CircumlocutionModel] | None = None
+    circumlocution: Any | None = None
+    circumlocution_loader: Callable[[], Any] | None = None
     cache_path: Path | None = None
     allow_partial: bool = False
+    api_key: str = ""
+    ready: bool = False
     _lock: threading.Lock = field(default_factory=threading.Lock, init=False)
     _cache: SentenceCache = field(init=False)
 
@@ -550,6 +564,28 @@ class SimplifierService:
     @property
     def circumlocution_available(self) -> bool:
         return self.circumlocution is not None or self.circumlocution_loader is not None
+
+    def warmup(self, load_circumlocution: bool = False) -> None:
+        """Pre-load heavy PyTorch validators (and optional 7B) off the request path."""
+        with self._lock:
+            if self.tools is not None:
+                self.tools.analyze_function(["שלום."])
+                if self.tools.similarity_function is not None:
+                    self.tools.similarity_function(["שלום."], ["שלום."])
+            if load_circumlocution:
+                self._get_circumlocution()
+            self.ready = True
+
+    def health_payload(self) -> dict[str, Any]:
+        return {
+            "status": "ok",
+            "ready": self.ready,
+            "generator": getattr(self.generator, "name", "unknown"),
+            "device": detect_device(),
+            "gpu_offload": gpu_offload_supported(),
+            "circumlocution_available": self.circumlocution_available,
+            "auth_required": bool(self.api_key),
+        }
 
     def _get_circumlocution(self) -> CircumlocutionModel | None:
         if self.circumlocution is not None:
@@ -945,8 +981,17 @@ def load_default_service(
     generator_name: str = "gguf",
     disable_fallback: bool = True,
     cache_path: Path | None = SERVE_CACHE_PATH,
+    n_gpu_layers: int | None = None,
+    n_ctx: int = 1024,
+    llm_url: str = "",
+    llm_model: str = "hebsimp-student",
+    llm_api_key: str = "",
+    llm_levels: tuple[str, ...] | None = None,
+    circ_url: str = "",
+    circ_model: str = "dictalm2.0-instruct",
+    api_key: str = "",
 ) -> SimplifierService:
-    """Load 1.7B grammar + validators once, and wire lazy 7B circumlocution."""
+    """Load 1.7B grammar + validators once; wire lazy or remote circumlocution."""
     default_rungs = profiles_for_level("light")
     tools = real_ladder_tools(whitelist=default_rungs[-1].whitelist)
 
@@ -980,21 +1025,54 @@ def load_default_service(
         analyzed = cached_analyze([sentence])[0]
         return offlist_lemmas(analyzed, tools.whitelist)
 
-    if generator_name == "gguf":
+    active_gguf = gguf_path or NEWS_GGUF_DEFAULT_PATH
+    if llm_url:
+        supported = (
+            frozenset(lv.lower() for lv in llm_levels)
+            if llm_levels
+            else read_supported_levels(active_gguf.with_name("model_meta.json"))
+        )
+        if supported == frozenset({"intermediate"}):
+            supported = frozenset({"a1", "a2", "b1", "b2"})
+        generator: Generator = RemoteLLMGenerator(
+            base_url=llm_url,
+            model=llm_model,
+            hard_words_function=fast_hard_words,
+            api_key=llm_api_key,
+            supported_levels=supported,
+        )
+    elif generator_name == "gguf":
         from hebsimp.local_llm_generator import LlamaCppGenerator
 
-        generator: Generator = LlamaCppGenerator.load(
-            gguf_path or NEWS_GGUF_DEFAULT_PATH, fast_hard_words
+        generator = LlamaCppGenerator.load(
+            active_gguf,
+            fast_hard_words,
+            n_ctx=n_ctx,
+            n_gpu_layers=n_gpu_layers,
         )
     else:
-        generator = build_generator(
-            generator_name, gguf_path=gguf_path or NEWS_GGUF_DEFAULT_PATH
+        generator = build_generator(generator_name, gguf_path=active_gguf)
+
+    if circ_url:
+        remote_circ = RemoteCircumlocutionModel(
+            base_url=circ_url, model=circ_model, api_key=llm_api_key
         )
 
-    circ_path = circumlocution_gguf_path or CIRCUMLOCUTION_GGUF_DEFAULT_PATH
-    circ_loader = (
-        (lambda: CircumlocutionModel.load(circ_path)) if circ_path.exists() else None
-    )
+        def _load_remote_circ() -> Any:
+            return remote_circ
+
+        circ_loader: Callable[[], Any] | None = _load_remote_circ
+    else:
+        circ_path = circumlocution_gguf_path or CIRCUMLOCUTION_GGUF_DEFAULT_PATH
+        circ_loader = (
+            (
+                lambda: CircumlocutionModel.load(
+                    circ_path, n_ctx=n_ctx, n_gpu_layers=n_gpu_layers
+                )
+            )
+            if circ_path.exists()
+            else None
+        )
     return SimplifierService(
         generator=generator,
         tools=wrapped_tools,
@@ -1002,6 +1080,7 @@ def load_default_service(
         circumlocution_loader=circ_loader,
         cache_path=cache_path,
         allow_partial=False,
+        api_key=api_key,
     )
 
 
@@ -1015,7 +1094,20 @@ class SimplifierRequestHandler(BaseHTTPRequestHandler):
     def _send_cors_headers(self) -> None:
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header(
+            "Access-Control-Allow-Headers", "Content-Type, Authorization, X-API-Key"
+        )
+
+    def _is_authorized(self) -> bool:
+        expected = self.service.api_key
+        if not expected:
+            return True
+        auth = self.headers.get("Authorization", "").strip()
+        if auth.lower().startswith("bearer "):
+            token = auth[7:].strip()
+            return hmac.compare_digest(token, expected)
+        x_key = self.headers.get("X-API-Key", "").strip()
+        return bool(x_key) and hmac.compare_digest(x_key, expected)
 
     def _write_bytes(self, data: bytes) -> bool:
         try:
@@ -1069,19 +1161,16 @@ class SimplifierRequestHandler(BaseHTTPRequestHandler):
         if self.path in ("/", "/index.html"):
             self._send_html(HTTPStatus.OK, DEMO_HTML)
         elif self.path == "/health":
-            self._send_json(
-                HTTPStatus.OK,
-                {
-                    "status": "ok",
-                    "circumlocution_available": self.service.circumlocution_available,
-                },
-            )
+            self._send_json(HTTPStatus.OK, self.service.health_payload())
         else:
             self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
 
     def do_POST(self) -> None:
         if self.path not in ("/simplify", "/simplify/stream"):
             self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
+            return
+        if not self._is_authorized():
+            self._send_json(HTTPStatus.UNAUTHORIZED, {"error": "Unauthorized"})
             return
 
         payload = self._read_json()
@@ -1175,6 +1264,12 @@ class SimplifierRequestHandler(BaseHTTPRequestHandler):
         return
 
 
+class _ProdHTTPServer(ThreadingHTTPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+    request_queue_size = 64
+
+
 def create_server(
     service: SimplifierService,
     host: str = DEFAULT_SERVER_HOST,
@@ -1182,7 +1277,7 @@ def create_server(
 ) -> ThreadingHTTPServer:
     """Create a bound HTTP server without starting the accept loop yet."""
     handler = partial(SimplifierRequestHandler, service=service)
-    return ThreadingHTTPServer((host, port), handler)
+    return _ProdHTTPServer((host, port), handler)
 
 
 __all__ = [

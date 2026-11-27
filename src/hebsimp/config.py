@@ -472,18 +472,18 @@ LIGHT_MAX_WORDS = 35
 RUNG_NAMES = ("strict", "beginner", "intermediate", "light")
 CASCADE_RUNG_NAMES = ("beginner", "intermediate", "light")
 
-# Graded A1-N1 proficiency ladder (A2 targets ~1-yr uni Hebrew on politics/news).
+# Graded A1-C1 proficiency ladder (A2 targets ~1-yr uni Hebrew on politics/news).
 A1_WHITELIST_SIZE = 1_000
 A2_WHITELIST_SIZE = 2_000
 B1_WHITELIST_SIZE = 4_000
 B2_WHITELIST_SIZE = 7_500
-N1_WHITELIST_SIZE = 12_000
+C1_WHITELIST_SIZE = 12_000
 A1_MAX_WORDS = 12
 A2_MAX_WORDS = 16
 B1_MAX_WORDS = 20
 B2_MAX_WORDS = 30
-N1_MAX_WORDS = 40
-A1_N1_RUNG_NAMES = ("a1", "a2", "b1", "b2", "n1")
+C1_MAX_WORDS = 40
+A1_C1_RUNG_NAMES = ("a1", "a2", "b1", "b2", "c1")
 NEWS_TRAINING_LEVELS = ("a1", "a2", "b1", "b2")
 
 # --- Track 2: open-weight Hebrew news simplification pipeline ----------------

@@ -14,6 +14,8 @@ needs a GPU); it first meets it in runbook step G7.
 """
 
 import json
+import os
+import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -109,72 +111,71 @@ class LocalLLMGenerator:
         return candidates
 
 
-@dataclass(frozen=True)
-class LlamaCppGenerator:
-    """Offline GGUF causal LM via llama-cpp-python (runs on CPU / Vulkan)."""
+def read_supported_levels(meta_path: Path | None) -> frozenset[str]:
+    """Read supported proficiency rungs from model_meta.json when present."""
+    if meta_path is not None and meta_path.exists():
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        levels = meta.get("levels")
+        if isinstance(levels, list) and levels:
+            return frozenset(str(lv).lower() for lv in levels)
+    return frozenset({"intermediate"})
 
-    llm: Any
+
+def gpu_offload_supported() -> bool:
+    """Return True if installed llama_cpp wheel supports CUDA/Vulkan/Metal offload."""
+    try:
+        import llama_cpp
+
+        return bool(llama_cpp.llama_supports_gpu_offload())
+    except Exception:
+        return False
+
+
+def resolve_gpu_layers(n_gpu_layers: int | None = None) -> int:
+    """Pick llama.cpp n_gpu_layers from explicit arg, env, or GPU auto-detect."""
+    if n_gpu_layers is not None:
+        return int(n_gpu_layers)
+    env_val = os.environ.get("HEBSIMP_GPU_LAYERS", "").strip()
+    if env_val:
+        return int(env_val)
+    return -1 if gpu_offload_supported() else 0
+
+
+def post_chat_completion(
+    base_url: str,
+    model: str,
+    messages: list[dict[str, str]],
+    *,
+    temperature: float = 0.0,
+    max_tokens: int = LOCAL_LLM_MAX_NEW_TOKENS,
+    api_key: str = "",
+    timeout_s: float = 60.0,
+) -> str:
+    """Call an OpenAI-compatible /chat/completions endpoint (vLLM / llama-server)."""
+    url = f"{base_url.rstrip('/')}/chat/completions"
+    headers = {"Content-Type": "application/json"}
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
+    payload = json.dumps(
+        {
+            "model": model,
+            "messages": messages,
+            "temperature": temperature,
+            "max_tokens": max_tokens,
+        }
+    ).encode("utf-8")
+    req = urllib.request.Request(url, data=payload, headers=headers, method="POST")
+    with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    return (data["choices"][0]["message"]["content"] or "").strip()
+
+
+class _StudentChatMixin:
+    """Shared level routing and greedy-first candidate generation for 1.7B students."""
+
     hard_words_function: HardWordsFunction
     system_prompt: str
-    n_ctx: int = 2048
-    name: str = "gguf"
-    supported_levels: frozenset[str] = frozenset({"intermediate"})
-
-    @classmethod
-    def load(
-        cls,
-        gguf_path: Any,
-        hard_words_function: HardWordsFunction,
-        system_prompt: str | None = None,
-        n_ctx: int = 2048,
-        n_threads: int | None = None,
-    ) -> "LlamaCppGenerator":
-        import os
-
-        from llama_cpp import Llama
-
-        path = Path(gguf_path)
-        if not path.exists():
-            raise FileNotFoundError(
-                f"GGUF model not found at {path}. Pass --gguf <path/to/model.gguf>."
-            )
-        meta_path = path.with_name("model_meta.json")
-        supported_levels = frozenset({"intermediate"})
-        if meta_path.exists():
-            meta = json.loads(meta_path.read_text(encoding="utf-8"))
-            levels = meta.get("levels")
-            if isinstance(levels, list) and levels:
-                supported_levels = frozenset(str(lv).lower() for lv in levels)
-        threads = n_threads or max(1, (os.cpu_count() or 4) // 2)
-        llm = Llama(
-            model_path=str(path),
-            n_ctx=n_ctx,
-            n_threads=threads,
-            seed=RANDOM_SEED,
-            verbose=False,
-        )
-        return cls(
-            llm=llm,
-            hard_words_function=hard_words_function,
-            system_prompt=system_prompt or STUDENT_SYSTEM_PROMPT,
-            n_ctx=n_ctx,
-            supported_levels=supported_levels,
-        )
-
-    def resolve_prompt_level(self, requested: str | None) -> str:
-        """Pick requested level if the GGUF learned it, else fall back safely."""
-        req = (requested or "intermediate").strip().lower()
-        if req in self.supported_levels:
-            return req
-        if "b1" in self.supported_levels and req in ("intermediate", "b1"):
-            return "b1"
-        if "b2" in self.supported_levels and req in ("light", "b2", "n1"):
-            return "b2"
-        if "a2" in self.supported_levels and req in ("beginner", "a2"):
-            return "a2"
-        if "intermediate" in self.supported_levels:
-            return "intermediate"
-        return sorted(self.supported_levels)[0]
+    supported_levels: frozenset[str]
 
     def complete(
         self,
@@ -182,14 +183,24 @@ class LlamaCppGenerator:
         temperature: float = 0.0,
         max_tokens: int = LOCAL_LLM_MAX_NEW_TOKENS,
     ) -> str:
-        messages = chat_messages(self.system_prompt, user_message)
-        response = self.llm.create_chat_completion(
-            messages=messages,
-            temperature=temperature,
-            max_tokens=max_tokens,
-        )
-        raw = response["choices"][0]["message"]["content"] or ""
-        return clean_output(raw)
+        raise NotImplementedError
+
+    def resolve_prompt_level(self, requested: str | None) -> str:
+        """Pick requested level if the model learned it, else fall back safely."""
+        req = (requested or "intermediate").strip().lower()
+        if req == "n1":
+            req = "c1"
+        if req in self.supported_levels:
+            return req
+        if "b1" in self.supported_levels and req in ("intermediate", "b1"):
+            return "b1"
+        if "b2" in self.supported_levels and req in ("light", "b2", "c1"):
+            return "b2"
+        if "a2" in self.supported_levels and req in ("beginner", "a2"):
+            return "a2"
+        if "intermediate" in self.supported_levels:
+            return "intermediate"
+        return sorted(self.supported_levels)[0]
 
     def generate_candidates(
         self,
@@ -211,3 +222,97 @@ class LlamaCppGenerator:
             if second and second not in candidates:
                 candidates.append(second)
         return candidates
+
+
+@dataclass(frozen=True)
+class LlamaCppGenerator(_StudentChatMixin):
+    """Offline GGUF causal LM via llama-cpp-python (CPU, CUDA, or Vulkan)."""
+
+    llm: Any
+    hard_words_function: HardWordsFunction
+    system_prompt: str
+    n_ctx: int = 1024
+    name: str = "gguf"
+    supported_levels: frozenset[str] = frozenset({"intermediate"})
+
+    @classmethod
+    def load(
+        cls,
+        gguf_path: Any,
+        hard_words_function: HardWordsFunction,
+        system_prompt: str | None = None,
+        n_ctx: int = 1024,
+        n_threads: int | None = None,
+        n_gpu_layers: int | None = None,
+    ) -> "LlamaCppGenerator":
+        from llama_cpp import Llama
+
+        path = Path(gguf_path)
+        if not path.exists():
+            raise FileNotFoundError(
+                f"GGUF model not found at {path}. Pass --gguf <path/to/model.gguf>."
+            )
+        supported_levels = read_supported_levels(path.with_name("model_meta.json"))
+        threads = n_threads or max(1, (os.cpu_count() or 4) // 2)
+        gpu_layers = resolve_gpu_layers(n_gpu_layers)
+        llm = Llama(
+            model_path=str(path),
+            n_ctx=n_ctx,
+            n_threads=threads,
+            n_gpu_layers=gpu_layers,
+            seed=RANDOM_SEED,
+            verbose=False,
+        )
+        return cls(
+            llm=llm,
+            hard_words_function=hard_words_function,
+            system_prompt=system_prompt or STUDENT_SYSTEM_PROMPT,
+            n_ctx=n_ctx,
+            supported_levels=supported_levels,
+        )
+
+    def complete(
+        self,
+        user_message: str,
+        temperature: float = 0.0,
+        max_tokens: int = LOCAL_LLM_MAX_NEW_TOKENS,
+    ) -> str:
+        messages = chat_messages(self.system_prompt, user_message)
+        response = self.llm.create_chat_completion(
+            messages=messages,
+            temperature=temperature,
+            max_tokens=max_tokens,
+        )
+        raw = response["choices"][0]["message"]["content"] or ""
+        return clean_output(raw)
+
+
+@dataclass(frozen=True)
+class RemoteLLMGenerator(_StudentChatMixin):
+    """Remote OpenAI-compatible 1.7B student backend (vLLM or GPU llama-server)."""
+
+    base_url: str
+    model: str
+    hard_words_function: HardWordsFunction
+    system_prompt: str = STUDENT_SYSTEM_PROMPT
+    api_key: str = ""
+    timeout_s: float = 60.0
+    name: str = "remote"
+    supported_levels: frozenset[str] = frozenset({"a1", "a2", "b1", "b2"})
+
+    def complete(
+        self,
+        user_message: str,
+        temperature: float = 0.0,
+        max_tokens: int = LOCAL_LLM_MAX_NEW_TOKENS,
+    ) -> str:
+        raw = post_chat_completion(
+            self.base_url,
+            self.model,
+            chat_messages(self.system_prompt, user_message),
+            temperature=temperature,
+            max_tokens=max_tokens,
+            api_key=self.api_key,
+            timeout_s=self.timeout_s,
+        )
+        return clean_output(raw)

@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+import pytest
+
 from hebsimp.local_llm_generator import LlamaCppGenerator
 from hebsimp.news_pipeline import (
     NewsArticle,
@@ -66,14 +68,18 @@ def test_teacher_prompt_and_sft_messages() -> None:
     assert sft[2]["content"] == "פשוט"
 
 
-def test_a1_n1_profiles_and_model_meta_routing(tmp_path: Path) -> None:
+def test_a1_c1_profiles_and_model_meta_routing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     import json
 
+    from hebsimp.local_llm_generator import RemoteLLMGenerator, resolve_gpu_layers
     from hebsimp.news_pipeline import training_filter_profiles
     from hebsimp.validator import profile_by_name, profiles_for_level
 
     cascade = [p.name for p in profiles_for_level("a2")]
-    assert cascade == ["a2", "b1", "b2", "n1"]
+    assert cascade == ["a2", "b1", "b2", "c1"]
+    assert profile_by_name("n1").name == "c1"
     assert profile_by_name("a1").max_words < profile_by_name("a2").max_words
     assert training_filter_profiles()["a2"].min_noun_retention == 0.0
 
@@ -93,7 +99,19 @@ def test_a1_n1_profiles_and_model_meta_routing(tmp_path: Path) -> None:
         supported_levels=frozenset({"a1", "a2", "b1", "b2"}),
     )
     assert gen_multi.resolve_prompt_level("a2") == "a2"
+    assert gen_multi.resolve_prompt_level("c1") == "b2"
     assert gen_multi.resolve_prompt_level("n1") == "b2"
+
+    remote = RemoteLLMGenerator(
+        base_url="http://127.0.0.1:8081/v1",
+        model="hebsimp-student",
+        hard_words_function=lambda _s: [],
+    )
+    assert remote.resolve_prompt_level("c1") == "b2"
+    monkeypatch.setenv("HEBSIMP_GPU_LAYERS", "16")
+    assert resolve_gpu_layers(None) == 16
+    assert resolve_gpu_layers(0) == 0
+
     meta_file = tmp_path / "model_meta.json"
     meta_file.write_text(
         json.dumps({"levels": ["a1", "a2", "b1", "b2"]}), encoding="utf-8"

@@ -26,8 +26,8 @@ from dataclasses import dataclass
 
 from hebsimp.analyzer import analyze
 from hebsimp.config import (
+    A1_C1_RUNG_NAMES,
     A1_MAX_WORDS,
-    A1_N1_RUNG_NAMES,
     A1_WHITELIST_SIZE,
     A2_MAX_WORDS,
     A2_WHITELIST_SIZE,
@@ -37,6 +37,8 @@ from hebsimp.config import (
     B2_WHITELIST_SIZE,
     BEGINNER_MAX_WORDS,
     BEGINNER_WHITELIST_SIZE,
+    C1_MAX_WORDS,
+    C1_WHITELIST_SIZE,
     CASCADE_RUNG_NAMES,
     INTERMEDIATE_MAX_WORDS,
     LIGHT_MAX_WORDS,
@@ -44,8 +46,6 @@ from hebsimp.config import (
     MIN_HEBREW_LETTER_RATIO,
     MIN_SIMILARITY,
     MONTH_NAMES_PATH,
-    N1_MAX_WORDS,
-    N1_WHITELIST_SIZE,
     NEWS_WHITELIST_SIZE,
     SIMILARITY_MODEL,
     SIMILARITY_REVISION,
@@ -111,8 +111,10 @@ def default_profile(whitelist: frozenset[str] | None = None) -> ValidationProfil
 
 
 def profile_by_name(name: str) -> ValidationProfile:
-    """Return one of the built-in validation profiles by name (legacy or A1-N1)."""
+    """Return one of the built-in validation profiles by name (legacy or A1-C1)."""
     key = name.strip().lower()
+    if key == "n1":
+        key = "c1"
     if key == "strict":
         return default_profile()
     if key == "beginner":
@@ -211,11 +213,11 @@ def profile_by_name(name: str) -> ValidationProfile:
             min_noun_retention=0.70,
             forbid_tense_shift=True,
         )
-    if key == "n1":
+    if key == "c1":
         return ValidationProfile(
-            name="n1",
-            whitelist=load_top_whitelist(N1_WHITELIST_SIZE),
-            max_words=N1_MAX_WORDS,
+            name="c1",
+            whitelist=load_top_whitelist(C1_WHITELIST_SIZE),
+            max_words=C1_MAX_WORDS,
             min_length_ratio=0.80,
             min_similarity=0.85,
             allow_kept_source_lemmas=True,
@@ -227,7 +229,7 @@ def profile_by_name(name: str) -> ValidationProfile:
         )
     raise ValueError(
         f"Unknown validation profile {name!r}; expected strict, "
-        "beginner/intermediate/light, or a1/a2/b1/b2/n1."
+        "beginner/intermediate/light, or a1/a2/b1/b2/c1."
     )
 
 
@@ -239,9 +241,11 @@ def cascade_profiles() -> tuple[ValidationProfile, ...]:
 def profiles_for_level(level: str) -> tuple[ValidationProfile, ...]:
     """Return the cascade of profiles starting at the user's chosen level."""
     key = level.strip().lower()
-    if key in A1_N1_RUNG_NAMES:
-        start = A1_N1_RUNG_NAMES.index(key)
-        return tuple(profile_by_name(name) for name in A1_N1_RUNG_NAMES[start:])
+    if key == "n1":
+        key = "c1"
+    if key in A1_C1_RUNG_NAMES:
+        start = A1_C1_RUNG_NAMES.index(key)
+        return tuple(profile_by_name(name) for name in A1_C1_RUNG_NAMES[start:])
     order = tuple(CASCADE_RUNG_NAMES)
     if key in order:
         start = order.index(key)
@@ -250,7 +254,7 @@ def profiles_for_level(level: str) -> tuple[ValidationProfile, ...]:
         return (default_profile(),)
     raise ValueError(
         f"Unknown starting level {level!r}; "
-        "expected a1/a2/b1/b2/n1 or beginner/intermediate/light."
+        "expected a1/a2/b1/b2/c1 or beginner/intermediate/light."
     )
 
 

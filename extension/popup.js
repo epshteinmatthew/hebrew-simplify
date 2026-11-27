@@ -2,6 +2,8 @@ const api = globalThis.browser ?? globalThis.chrome;
 const btn = document.getElementById("simplifyPageBtn");
 const levelEl = document.getElementById("levelSelect");
 const wordStyleEl = document.getElementById("wordStyleSelect");
+const serverUrlEl = document.getElementById("serverUrlInput");
+const apiKeyEl = document.getElementById("apiKeyInput");
 const progressTrack = document.getElementById("progressTrack");
 const progressFill = document.getElementById("progressFill");
 const statusEl = document.getElementById("status");
@@ -31,16 +33,18 @@ function renderProgress(st) {
   }
 }
 
-const LEGACY_LEVELS = { light: "b2", intermediate: "b1", beginner: "a2" };
+const LEGACY_LEVELS = { light: "b2", intermediate: "b1", beginner: "a2", n1: "c1" };
 function normalizeLevel(raw) {
   return LEGACY_LEVELS[raw] || raw || "b1";
 }
 
 api.storage.local.get(
-  { level: "b1", wordStyle: "inline" },
+  { level: "b1", wordStyle: "inline", serverUrl: "", apiKey: "" },
   (items) => {
     levelEl.value = normalizeLevel(items?.level);
     if (items?.wordStyle) wordStyleEl.value = items.wordStyle;
+    if (serverUrlEl && items?.serverUrl) serverUrlEl.value = items.serverUrl;
+    if (apiKeyEl && items?.apiKey) apiKeyEl.value = items.apiKey;
   }
 );
 
@@ -70,6 +74,28 @@ levelEl.addEventListener("change", () => {
 wordStyleEl.addEventListener("change", () => {
   api.storage.local.set({ wordStyle: wordStyleEl.value });
 });
+
+if (serverUrlEl) {
+  serverUrlEl.addEventListener("change", async () => {
+    const cleaned = serverUrlEl.value.trim().replace(/\/+$/, "");
+    serverUrlEl.value = cleaned;
+    if (cleaned) {
+      try {
+        const origin = new URL(cleaned).origin + "/*";
+        await api.permissions?.request?.({ origins: [origin] });
+      } catch {
+        // Ignore invalid URL or unsupported optional permission API.
+      }
+    }
+    api.storage.local.set({ serverUrl: cleaned });
+  });
+}
+
+if (apiKeyEl) {
+  apiKeyEl.addEventListener("change", () => {
+    api.storage.local.set({ apiKey: apiKeyEl.value.trim() });
+  });
+}
 
 btn.addEventListener("click", () => {
   btn.disabled = true;

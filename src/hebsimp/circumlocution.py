@@ -19,6 +19,7 @@ from hebsimp.config import (
     CIRCUMLOCUTION_MAX_NEW_TOKENS,
     RANDOM_SEED,
 )
+from hebsimp.local_llm_generator import post_chat_completion, resolve_gpu_layers
 from hebsimp.pair_filter import clean_output
 
 WORD_EXPLAIN_PROMPT = """אתה מורה לעברית למתחילים (רמה א').
@@ -193,46 +194,11 @@ def _strip_repeated_neighbor(replacement: str, word: str, context: str) -> str:
     return replacement
 
 
-@dataclass(frozen=True)
-class CircumlocutionModel:
-    """Offline GGUF wrapper for DictaLM-2.0-Instruct circumlocution."""
-
-    llm: Any
-    n_ctx: int = 2048
-
-    @classmethod
-    def load(
-        cls,
-        gguf_path: Path = CIRCUMLOCUTION_GGUF_DEFAULT_PATH,
-        n_ctx: int = 2048,
-        n_threads: int | None = None,
-    ) -> CircumlocutionModel:
-        from llama_cpp import Llama
-
-        path = Path(gguf_path)
-        if not path.exists():
-            raise FileNotFoundError(
-                f"Circumlocution GGUF not found at {path}. "
-                "Download dicta-il/dictalm2.0-instruct-GGUF (Q4_K_M) first."
-            )
-        threads = n_threads or max(1, (os.cpu_count() or 4) // 2)
-        llm = Llama(
-            model_path=str(path),
-            n_ctx=n_ctx,
-            n_threads=threads,
-            seed=RANDOM_SEED,
-            verbose=False,
-        )
-        return cls(llm=llm, n_ctx=n_ctx)
+class _BaseCircumlocution:
+    """Shared circumlocution prompt/parse/retry logic across local & remote backends."""
 
     def _ask(self, prompt: str, max_tokens: int, temperature: float = 0.2) -> str:
-        # DictaLM-2.0 uses Mistral [INST] user-only turns (no system role).
-        response = self.llm.create_chat_completion(
-            messages=[{"role": "user", "content": prompt}],
-            temperature=temperature,
-            max_tokens=max_tokens,
-        )
-        return response["choices"][0]["message"]["content"] or ""
+        raise NotImplementedError
 
     def circumlocute_word(
         self,
@@ -244,7 +210,7 @@ class CircumlocutionModel:
         clean_word = word.strip()
         ctx = context.strip() or clean_word
         prompt = WORD_EXPLAIN_PROMPT.format(context=ctx, target=clean_word)
-        raw = self._ask(prompt, max_tokens=80, temperature=0.0)
+        raw = self._ask(prompt, max_tokens=48, temperature=0.0)
         replacement, gloss = parse_word_circumlocution(raw, clean_word)
         bare_target = _strip_one_prefix(clean_word)
         ctx_words = {
@@ -319,3 +285,69 @@ class CircumlocutionModel:
         first_block = raw.split("\n\n", 1)[0]
         first_block = re.split(r"\n\s*(?:משפט|מילים קשות)\s*:", first_block)[0]
         return clean_output(first_block) or sentence
+
+
+@dataclass(frozen=True)
+class CircumlocutionModel(_BaseCircumlocution):
+    """Offline GGUF wrapper for DictaLM-2.0-Instruct circumlocution."""
+
+    llm: Any
+    n_ctx: int = 1024
+
+    @classmethod
+    def load(
+        cls,
+        gguf_path: Path = CIRCUMLOCUTION_GGUF_DEFAULT_PATH,
+        n_ctx: int = 1024,
+        n_threads: int | None = None,
+        n_gpu_layers: int | None = None,
+    ) -> CircumlocutionModel:
+        from llama_cpp import Llama
+
+        path = Path(gguf_path)
+        if not path.exists():
+            raise FileNotFoundError(
+                f"Circumlocution GGUF not found at {path}. "
+                "Download dicta-il/dictalm2.0-instruct-GGUF (Q4_K_M) first."
+            )
+        threads = n_threads or max(1, (os.cpu_count() or 4) // 2)
+        gpu_layers = resolve_gpu_layers(n_gpu_layers)
+        llm = Llama(
+            model_path=str(path),
+            n_ctx=n_ctx,
+            n_threads=threads,
+            n_gpu_layers=gpu_layers,
+            seed=RANDOM_SEED,
+            verbose=False,
+        )
+        return cls(llm=llm, n_ctx=n_ctx)
+
+    def _ask(self, prompt: str, max_tokens: int, temperature: float = 0.2) -> str:
+        # DictaLM-2.0 uses Mistral [INST] user-only turns (no system role).
+        response = self.llm.create_chat_completion(
+            messages=[{"role": "user", "content": prompt}],
+            temperature=temperature,
+            max_tokens=max_tokens,
+        )
+        return response["choices"][0]["message"]["content"] or ""
+
+
+@dataclass(frozen=True)
+class RemoteCircumlocutionModel(_BaseCircumlocution):
+    """OpenAI-compatible remote GPU circumlocution client (vLLM / llama-server)."""
+
+    base_url: str
+    model: str = "dictalm2.0-instruct"
+    api_key: str = ""
+    timeout_s: float = 60.0
+
+    def _ask(self, prompt: str, max_tokens: int, temperature: float = 0.2) -> str:
+        return post_chat_completion(
+            self.base_url,
+            self.model,
+            [{"role": "user", "content": prompt}],
+            temperature=temperature,
+            max_tokens=max_tokens,
+            api_key=self.api_key,
+            timeout_s=self.timeout_s,
+        )
