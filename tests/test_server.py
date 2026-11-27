@@ -1,0 +1,317 @@
+"""Fast unit tests for two-model server, caching, SSE, circumlocution, and extension."""
+
+import json
+import threading
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+from hebsimp.circumlocution import CircumlocutionModel, parse_word_circumlocution
+from hebsimp.generators import FakeGenerator
+from hebsimp.records import AnalyzedSentence, Token, ValidationResult
+from hebsimp.server import SimplifierService, create_server
+from hebsimp.simplifier import LadderTools
+from hebsimp.substitutor import SubstitutionResult
+
+ROOT_DIR = Path(__file__).resolve().parents[1]
+
+
+class FakeCircLlama:
+    """Deterministic fake llama_cpp for testing CircumlocutionModel offline."""
+
+    def __init__(self, replies: dict[str, str]) -> None:
+        self.replies = replies
+        self.calls = 0
+
+    def create_chat_completion(self, messages, temperature, max_tokens):
+        self.calls += 1
+        prompt = messages[0]["content"]
+        for needle, reply in self.replies.items():
+            if needle in prompt:
+                return {"choices": [{"message": {"content": reply}}]}
+        return {"choices": [{"message": {"content": "הסבר פשוט"}}]}
+
+
+def _make_service(
+    tmp_path: Path | None = None, with_circ: bool = True
+) -> tuple[SimplifierService, FakeCircLlama | None]:
+    s1 = "הקונסטלציה של הצורה."
+    s2 = "הצורה הפשוטה והטובה."
+    s_unpacked = "הצורה שהוסברה במילים פשוטות."
+    s_smoothed = "הצורה פשוטה. היא ברורה."
+    wl = frozenset({"צורה", "פשוט", "טוב", "ברור", "הוסבר", "מילה", "של", "היא"})
+    analyses = {
+        s1: AnalyzedSentence(
+            s1,
+            [
+                Token("הקונסטלציה", "קונסטלציה", "ADJ", False, {}),
+                Token("הצורה", "צורה", "NOUN", False, {}),
+            ],
+        ),
+        s2: AnalyzedSentence(
+            s2,
+            [
+                Token("הצורה", "צורה", "NOUN", False, {}),
+                Token("הפשוטה", "פשוט", "ADJ", False, {}),
+                Token("והטובה", "טוב", "ADJ", False, {}),
+            ],
+        ),
+        s_unpacked: AnalyzedSentence(
+            s_unpacked,
+            [
+                Token("הצורה", "צורה", "NOUN", False, {}),
+                Token("פשוטות", "פשוט", "ADJ", False, {}),
+            ],
+        ),
+        s_smoothed: AnalyzedSentence(
+            s_smoothed,
+            [
+                Token("הצורה", "צורה", "NOUN", False, {}),
+                Token("פשוטה", "פשוט", "ADJ", False, {}),
+            ],
+        ),
+    }
+    tools = LadderTools(
+        analyze_function=lambda texts: [
+            analyses.get(t, AnalyzedSentence(t, [])) for t in texts
+        ],
+        validate_function=lambda pairs: [
+            ValidationResult(True, [], 0.95) for _src, _out in pairs
+        ],
+        fallback_function=lambda sentence: SubstitutionResult(sentence.text, [], []),
+        whitelist=wl,
+        similarity_function=lambda srcs, outs: [0.95 for _ in srcs],
+    )
+    gen = FakeGenerator({s1: [s2], s_unpacked: [s_smoothed]})
+    fake_circ_llm = None
+    circ_model = None
+    if with_circ:
+        fake_circ_llm = FakeCircLlama(
+            {
+                "מטרה: התפרצויות": "החלפה: פריצות\nהסבר: כניסה בכוח למקום",
+                s1: s_unpacked,
+                s2: s_unpacked,
+            }
+        )
+        circ_model = CircumlocutionModel(llm=fake_circ_llm)
+    db_path = (tmp_path / "cache.sqlite") if tmp_path is not None else None
+    svc = SimplifierService(
+        generator=gen,
+        tools=tools,
+        circumlocution=circ_model,
+        cache_path=db_path,
+    )
+    return svc, fake_circ_llm
+
+
+def test_parse_word_circumlocution_handles_both_formats() -> None:
+    rep, gloss = parse_word_circumlocution(
+        "החלפה: כסף בכוח\nהסבר: תשלום באיומים", "פרוטקשן"
+    )
+    assert rep == "כסף בכוח"
+    assert gloss == "תשלום באיומים"
+
+    rep2, gloss2 = parse_word_circumlocution("הסבר קצר.", "מילה")
+    assert rep2 == "הסבר קצר"
+    assert gloss2 == "הסבר קצר"
+
+
+def test_two_stage_circumlocution_word_mode_and_cache(tmp_path: Path) -> None:
+    svc, fake_circ = _make_service(tmp_path=tmp_path)
+    assert fake_circ is not None
+
+    # Pass 1 at intermediate uses 1.7B grammar only (0 calls to 7B circumlocution).
+    p1 = svc.simplify_texts(["הקונסטלציה של הצורה."], level="intermediate", pass_num=1)
+    assert p1[0]["text"] == "הצורה הפשוטה והטובה."
+    assert fake_circ.calls == 0
+
+    # Cache hit on identical Pass 1 works with SQLite persistence.
+    svc2, _ = _make_service(tmp_path=tmp_path, with_circ=False)
+    cached = svc2.simplify_texts(
+        ["הקונסטלציה של הצורה."], level="intermediate", pass_num=1
+    )
+    assert cached[0]["text"] == "הצורה הפשוטה והטובה."
+
+    # Pass 2 triggers Stage 1 (7B) -> Stage 2 (1.7B smoothing).
+    p2 = svc.simplify_texts([p1[0]["text"]], level="intermediate", pass_num=2)
+    assert p2[0]["text"] == "הצורה פשוטה. היא ברורה."
+    assert fake_circ.calls == 1
+
+    # Single-word inline (default) vs parenthesis mode.
+    w_inline = svc.simplify_word(
+        "התפרצויות", context="אירעו התפרצויות באתר.", style="inline"
+    )
+    assert w_inline["text"] == "פריצות"
+
+    w_paren = svc.simplify_word(
+        "התפרצויות", context="אירעו התפרצויות באתר.", style="parenthesis"
+    )
+    assert w_paren["text"] == "התפרצויות (כניסה בכוח למקום)"
+
+
+def test_http_server_routes_word_stream_and_validation() -> None:
+    svc, _ = _make_service()
+    httpd = create_server(svc, host="127.0.0.1", port=0)
+    port = httpd.server_address[1]
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    try:
+        base = f"http://127.0.0.1:{port}"
+        with urllib.request.urlopen(f"{base}/") as resp:
+            assert resp.status == 200
+            html = resp.read().decode("utf-8")
+            assert "levelSelect" in html
+            assert "styleSelect" in html
+
+        with urllib.request.urlopen(f"{base}/health") as resp:
+            health = json.loads(resp.read().decode("utf-8"))
+            assert health == {"status": "ok", "circumlocution_available": True}
+
+        # Word mode endpoint
+        word_req = urllib.request.Request(
+            f"{base}/simplify",
+            data=json.dumps(
+                {
+                    "mode": "word",
+                    "word": "התפרצויות",
+                    "context": "אירעו התפרצויות",
+                    "style": "parenthesis",
+                }
+            ).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(word_req) as resp:
+            body = json.loads(resp.read().decode("utf-8"))
+            assert body["text"] == "התפרצויות (כניסה בכוח למקום)"
+
+        # SSE streaming endpoint
+        stream_req = urllib.request.Request(
+            f"{base}/simplify/stream",
+            data=json.dumps(
+                {"texts": ["הקונסטלציה המסובכת."], "level": "light", "pass": 1}
+            ).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(stream_req) as resp:
+            raw_sse = resp.read().decode("utf-8")
+            assert '"index": 0' in raw_sse
+            assert '"done": true' in raw_sse
+
+        bad_req = urllib.request.Request(
+            f"{base}/simplify",
+            data=b"{not-json",
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            urllib.request.urlopen(bad_req)
+            raise AssertionError("Expected HTTP 400")
+        except urllib.error.HTTPError as err:
+            assert err.code == 400
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+
+def test_extension_manifest_and_settings_present() -> None:
+    ext_dir = ROOT_DIR / "extension"
+    manifest = json.loads((ext_dir / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["manifest_version"] == 3
+    assert manifest["background"]["service_worker"] == "background.js"
+    assert manifest["background"]["scripts"] == ["background.js"]
+    assert {"contextMenus", "storage", "activeTab", "scripting"}.issubset(
+        set(manifest["permissions"])
+    )
+    assert manifest["browser_specific_settings"]["gecko"]["id"]
+
+    popup_html = (ext_dir / "popup.html").read_text(encoding="utf-8")
+    assert "levelSelect" in popup_html
+    assert "wordStyleSelect" in popup_html
+    assert "progressFill" in popup_html
+    assert "Simplify page content" in popup_html
+    content_js = (ext_dir / "content.js").read_text(encoding="utf-8")
+    assert "SIMPLIFY_SELECTION" in content_js
+    assert "PAGE_CHUNK" in content_js
+    assert "hebsimp-progress" in content_js
+    bg_js = (ext_dir / "background.js").read_text(encoding="utf-8")
+    assert "PAGE_PROGRESS" in bg_js
+    assert "GET_PAGE_STATUS" in bg_js
+
+
+def test_pronoun_context_and_stage2_verb_guard() -> None:
+    s1 = "הרב מרגולין דיבר."
+    s2 = "הוא ביקש להרים יד."
+    s2_unp = "הוא ביקש להרים את היד."
+    s2_corrupt = "הוא ביקש לרמות את היד."
+    wl = frozenset({"ביקש", "הרים", "יד"})
+    analyses = {
+        s1: AnalyzedSentence(
+            s1,
+            [
+                Token("הרב", "רב", "NOUN", False, {}),
+                Token("דיבר", "דיבר", "VERB", False, {}),
+            ],
+        ),
+        s2: AnalyzedSentence(
+            s2,
+            [
+                Token("הוא", "הוא", "PRON", False, {}),
+                Token("ביקש", "ביקש", "VERB", False, {}),
+                Token("להרים", "הרים", "VERB", False, {}),
+                Token("יד", "יד", "NOUN", False, {}),
+            ],
+        ),
+        s2_unp: AnalyzedSentence(
+            s2_unp,
+            [
+                Token("הוא", "הוא", "PRON", False, {}),
+                Token("ביקש", "ביקש", "VERB", False, {}),
+                Token("להרים", "הרים", "VERB", False, {}),
+                Token("היד", "יד", "NOUN", False, {}),
+            ],
+        ),
+        s2_corrupt: AnalyzedSentence(
+            s2_corrupt,
+            [
+                Token("הוא", "הוא", "PRON", False, {}),
+                Token("ביקש", "ביקש", "VERB", False, {}),
+                Token("לרמות", "רימה", "VERB", False, {}),
+                Token("היד", "יד", "NOUN", False, {}),
+            ],
+        ),
+    }
+
+    seen_prompts: list[str] = []
+
+    class TrackingCirc:
+        def create_chat_completion(self, messages, temperature, max_tokens):
+            prompt = messages[0]["content"]
+            seen_prompts.append(prompt)
+            if s2 in prompt:
+                return {"choices": [{"message": {"content": s2_unp}}]}
+            return {"choices": [{"message": {"content": s1}}]}
+
+    tools = LadderTools(
+        analyze_function=lambda texts: [
+            analyses.get(t, AnalyzedSentence(t, [])) for t in texts
+        ],
+        validate_function=lambda pairs: [
+            ValidationResult(True, [], 0.95) for _src, _out in pairs
+        ],
+        fallback_function=lambda sentence: SubstitutionResult(sentence.text, [], []),
+        whitelist=wl,
+        similarity_function=lambda srcs, outs: [0.95 for _ in srcs],
+    )
+    svc = SimplifierService(
+        generator=FakeGenerator({s2_unp: [s2_corrupt]}),
+        tools=tools,
+        circumlocution=CircumlocutionModel(llm=TrackingCirc()),
+    )
+    res = svc.simplify_texts([f"{s1} {s2}"], level="beginner", pass_num=1)
+    # Leading pronoun sentence received prior sentence context, and Stage 2
+    # did not override Stage 1 with the corrupted verb s2_corrupt.
+    assert s1 in seen_prompts[-1]
+    assert s2_unp in res[0]["text"]
+    assert s2_corrupt not in res[0]["text"]

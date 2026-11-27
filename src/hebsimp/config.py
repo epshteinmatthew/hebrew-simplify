@@ -481,3 +481,8 @@ NEWS_DATASETS = ("biunlp/HeSum", "imvladikon/hebrew_news")
 NEWS_STUDENT_MODEL = "dicta-il/DictaLM-3.0-1.7B-Instruct"
 NEWS_STUDENT_OUTPUT_DIR = MODELS_DIR / "news_student"
 NEWS_GGUF_DEFAULT_PATH = MODELS_DIR / "news_student" / "hebsimp-news-q4_k_m.gguf"
+CIRCUMLOCUTION_GGUF_DEFAULT_PATH = (
+    MODELS_DIR / "circumlocution" / "dictalm2.0-instruct.Q4_K_M.gguf"
+)
+CIRCUMLOCUTION_MAX_NEW_TOKENS = 160
+SERVE_CACHE_PATH = DATA_DIR / "serve_cache.sqlite"

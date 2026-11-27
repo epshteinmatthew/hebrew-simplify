@@ -1,0 +1,274 @@
+"""Stage 1 circumlocution engine backed by DictaLM-2.0-Instruct (GGUF).
+
+Handles two tasks without requiring fine-tuning:
+1. Single-word / short-phrase circumlocution in sentence context, returning both
+   a direct grammatical inline replacement and a short parenthetical gloss.
+2. Full-sentence concept unpacking before Stage 2 (1.7B grammar/splitting).
+"""
+
+from __future__ import annotations
+
+import os
+import re
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from hebsimp.config import (
+    CIRCUMLOCUTION_GGUF_DEFAULT_PATH,
+    CIRCUMLOCUTION_MAX_NEW_TOKENS,
+    RANDOM_SEED,
+)
+from hebsimp.pair_filter import clean_output
+
+WORD_EXPLAIN_PROMPT = """אתה מורה לעברית למתחילים (רמה א').
+הסבר את מילת המטרה בכמה מילים קלות ויומיומיות מאוד (2 עד 5 מילים בלבד!).
+אסור לכתוב הקדמות מילון כמו "זה אומר", "זהו ביטוי", "מדובר ב".
+למושג או שם עצם תן הסבר קצר במילים קלות (לא מילה קשה באותה מידה, כמו "עירייה"
+במקום "מועצה"). למילת יחס או קישור תן תחליף יומיומי קצר (כמו "על" / "בקשר ל-").
+
+דוגמה 1:
+משפט: אירעו גניבות והתפרצויות באתר.
+מטרה: התפרצויות
+החלפה: כניסה בכוח למקום
+הסבר: כניסה בכוח למקום
+
+דוגמה 2:
+משפט: הם המשיכו לדרוש תשלומים תוך ניצול מצוקת החברה.
+מטרה: מצוקת
+החלפה: המצב הקשה של
+הסבר: קושי גדול מאוד
+
+דוגמה 3:
+משפט: ראש הממשלה דיבר בעניין ההסכם.
+מטרה: בעניין
+החלפה: על
+הסבר: בקשר ל-
+
+עכשיו ענה רק על הקלט הבא (בדיוק בפורמט "החלפה:" ו"הסבר:", בלי להשתמש במילה
+"{target}"):
+משפט: {context}
+מטרה: {target}"""
+
+SENTENCE_UNPACK_PROMPT = """אתה מורה לעברית פשוטה. פשט את המשפט הבא לרמת "{level}".
+הסבר מילים קשות ומונחים משפטיים/פורמליים במילים יומיומיות (מותר להרחיב כדי להסביר
+ולפצל למשפטים קצרים).
+חובה לשמור על כל השמות, ראשי התיבות (למשל צה"ל -> הצבא (צה"ל)), המספרים
+והזמן הדקדוקי של הפעלים.
+אם המשפט מתחיל בכינוי גוף (הוא/היא/הם/הן), שמור על הכינוי או החלף בשם המדויק
+מההקשר הקודם; אל תמציא מילה כללית כמו "אדם".
+החזר שורה אחת של הטקסט המפושט בעברית, בלי הקדמות ובלי דוגמאות נוספות.
+
+דוגמה 1:
+משפט: עאהד והנאשמים המשיכו לדרוש תשלומים תוך ניצול מצוקת החברה.
+מילים קשות: ניצול, מצוקה
+פישוט: עאהד והנאשמים המשיכו לדרוש כסף מהחברה, כי ידעו שהיא נמצאת במצב קשה מאוד.
+
+דוגמה 2:
+משפט: תושבים רבים מוחים ברחוב המרכזי נגד העלאת המסים, כך עולה מדיווחים מהשטח.
+מילים קשות: מוחה, דיווח
+פישוט: הרבה תושבים מפגינים ברחוב הראשי נגד זה שמעלים את המסים, לפי מה שמדווחים מהמקום.
+
+{context_block}משפט: {sentence}
+מילים קשות: {hard_words}
+פישוט:"""
+
+REPLACE_LINE_RE = re.compile(r"^\s*החלפה\s*:\s*(.+)$", re.MULTILINE)
+GLOSS_LINE_RE = re.compile(r"^\s*הסבר\s*:\s*(.+)$", re.MULTILINE)
+
+
+def _trim_dictionary_chatter(text: str) -> str:
+    """Keep only the first crisp short gloss, stripping dictionary filler."""
+    cleaned = re.split(r"[.!?\n]|,\s*זה\b|\s+-\s+זה\b", text, maxsplit=1)[0].strip()
+    cleaned = re.sub(
+        r"^(?:זה אומר(?: ש)?|מדובר ב|הכוונה היא ל?)\s*", "", cleaned
+    ).strip(" ,:-")
+    return cleaned or text.rstrip(".").strip()
+
+
+def parse_word_circumlocution(raw: str, target: str) -> tuple[str, str]:
+    """Extract (inline_replacement, parenthetical_gloss) from model output."""
+    text = raw.strip()
+    rep_match = REPLACE_LINE_RE.search(text)
+    gloss_match = GLOSS_LINE_RE.search(text)
+
+    replacement = clean_output(rep_match.group(1)) if rep_match else ""
+    gloss = clean_output(gloss_match.group(1)) if gloss_match else ""
+
+    if not replacement and not gloss:
+        first_line = next((ln.strip() for ln in text.splitlines() if ln.strip()), "")
+        cleaned = clean_output(first_line)
+        replacement = cleaned or target
+        gloss = cleaned or target
+    elif not replacement:
+        replacement = gloss
+    elif not gloss:
+        gloss = replacement
+
+    # Strip accidental trailing period and verbose dictionary chatter.
+    replacement = _trim_dictionary_chatter(replacement) or target
+    gloss = _trim_dictionary_chatter(gloss) or replacement
+    return replacement, gloss
+
+
+@dataclass
+class CircumlocutionResult:
+    """Result of explaining a single word/phrase in context."""
+
+    word: str
+    replacement: str
+    gloss: str
+    rendered: str
+    style: str
+
+
+def _strip_one_prefix(word: str) -> str:
+    """Strip at most one leading single-letter Hebrew prefix."""
+    if len(word) > 3 and word[0] in "הבולמשכ":
+        return word[1:]
+    return word
+
+
+def _strip_repeated_neighbor(replacement: str, word: str, context: str) -> str:
+    """Drop an echoed preceding context word so inline insertion stays clean."""
+    match = re.search(rf"(\S+)\s+{re.escape(word)}(?:\s|$|[.,:;!?])", context)
+    if match:
+        prev_bare = _strip_one_prefix(match.group(1))
+        first, *rest = replacement.split(maxsplit=1)
+        if rest and _strip_one_prefix(first) == prev_bare:
+            return rest[0].strip()
+    return replacement
+
+
+@dataclass(frozen=True)
+class CircumlocutionModel:
+    """Offline GGUF wrapper for DictaLM-2.0-Instruct circumlocution."""
+
+    llm: Any
+    n_ctx: int = 2048
+
+    @classmethod
+    def load(
+        cls,
+        gguf_path: Path = CIRCUMLOCUTION_GGUF_DEFAULT_PATH,
+        n_ctx: int = 2048,
+        n_threads: int | None = None,
+    ) -> CircumlocutionModel:
+        from llama_cpp import Llama
+
+        path = Path(gguf_path)
+        if not path.exists():
+            raise FileNotFoundError(
+                f"Circumlocution GGUF not found at {path}. "
+                "Download dicta-il/dictalm2.0-instruct-GGUF (Q4_K_M) first."
+            )
+        threads = n_threads or max(1, (os.cpu_count() or 4) // 2)
+        llm = Llama(
+            model_path=str(path),
+            n_ctx=n_ctx,
+            n_threads=threads,
+            seed=RANDOM_SEED,
+            verbose=False,
+        )
+        return cls(llm=llm, n_ctx=n_ctx)
+
+    def _ask(self, prompt: str, max_tokens: int, temperature: float = 0.2) -> str:
+        # DictaLM-2.0 uses Mistral [INST] user-only turns (no system role).
+        response = self.llm.create_chat_completion(
+            messages=[{"role": "user", "content": prompt}],
+            temperature=temperature,
+            max_tokens=max_tokens,
+        )
+        return response["choices"][0]["message"]["content"] or ""
+
+    def circumlocute_word(
+        self,
+        word: str,
+        context: str = "",
+        style: str = "inline",
+    ) -> CircumlocutionResult:
+        """Return an inline replacement or parenthetical gloss for word."""
+        clean_word = word.strip()
+        ctx = context.strip() or clean_word
+        prompt = WORD_EXPLAIN_PROMPT.format(context=ctx, target=clean_word)
+        raw = self._ask(prompt, max_tokens=80, temperature=0.0)
+        replacement, gloss = parse_word_circumlocution(raw, clean_word)
+        bare_target = _strip_one_prefix(clean_word)
+        ctx_words = {
+            w.strip(".,:;!?\"'")
+            for w in ctx.split()
+            if w.strip(".,:;!?\"'") != clean_word
+        }
+        rep_ctx_overlap = sum(
+            1 for w in replacement.split() if w.strip(".,:;!?\"'") in ctx_words
+        )
+        echoes_target = clean_word in replacement or (
+            len(bare_target) >= 3 and bare_target in replacement
+        )
+        echoes_context = len(ctx_words) >= 3 and rep_ctx_overlap >= 2
+        echoes = echoes_target or echoes_context
+        gloss_echoes = (
+            clean_word in gloss
+            or (len(bare_target) >= 3 and bare_target in gloss)
+            or (
+                len(ctx_words) >= 3
+                and sum(1 for w in gloss.split() if w.strip(".,:;!?\"'") in ctx_words)
+                >= 2
+            )
+        )
+        if (echoes or gloss_echoes) and not gloss_echoes:
+            replacement = gloss
+        elif (echoes or gloss_echoes) and not echoes:
+            gloss = replacement
+        elif echoes and gloss_echoes:
+            retry_prompt = (
+                f"תן פירוש קצר ופשוט מאוד למתחילים (2 עד 5 מילים קלות בלבד) "
+                f'עבור "{clean_word}" בלי להשתמש במילה "{clean_word}" ובלי "זה אומר". '
+                "החזר רק את הפירוש:"
+            )
+            retry_raw = self._ask(retry_prompt, max_tokens=36, temperature=0.0)
+            retry_clean = _trim_dictionary_chatter(clean_output(retry_raw))
+            prefix_pat = (
+                rf'^\s*["\']?(?:{re.escape(clean_word)}|{re.escape(bare_target)})'
+                r'["\']?\s+(?:היא|הוא|הם|הן|זה|זאת)\s+'
+            )
+            retry_clean = re.sub(prefix_pat, "", retry_clean).strip()
+            if retry_clean and clean_word not in retry_clean:
+                replacement = retry_clean
+                gloss = retry_clean
+        replacement = _strip_repeated_neighbor(replacement, clean_word, ctx)
+        rendered = f"{clean_word} ({gloss})" if style == "parenthesis" else replacement
+        return CircumlocutionResult(
+            word=clean_word,
+            replacement=replacement,
+            gloss=gloss,
+            rendered=rendered,
+            style=style,
+        )
+
+    def circumlocute_sentence(
+        self,
+        sentence: str,
+        hard_words: list[str] | None = None,
+        level: str = "intermediate",
+        prev_context: str = "",
+    ) -> str:
+        """Unpack hard concepts in sentence into plainer everyday Hebrew."""
+        hard_str = ", ".join(hard_words) if hard_words else "ללא"
+        context_block = (
+            f"הקשר מהמשפט הקודם (לידיעה בלבד, אל תכתוב אותו מחדש): "
+            f"{prev_context.strip()}\n"
+            if prev_context.strip()
+            else ""
+        )
+        prompt = SENTENCE_UNPACK_PROMPT.format(
+            level=level,
+            context_block=context_block,
+            sentence=sentence.strip(),
+            hard_words=hard_str,
+        )
+        cap = min(CIRCUMLOCUTION_MAX_NEW_TOKENS, max(72, len(sentence.split()) * 6))
+        raw = self._ask(prompt, max_tokens=cap, temperature=0.25)
+        first_block = raw.split("\n\n", 1)[0]
+        first_block = re.split(r"\n\s*(?:משפט|מילים קשות)\s*:", first_block)[0]
+        return clean_output(first_block) or sentence

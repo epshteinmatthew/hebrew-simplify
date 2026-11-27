@@ -151,22 +151,32 @@ class LlamaCppGenerator:
             n_ctx=n_ctx,
         )
 
-    def complete(self, user_message: str, temperature: float = 0.0) -> str:
+    def complete(
+        self,
+        user_message: str,
+        temperature: float = 0.0,
+        max_tokens: int = LOCAL_LLM_MAX_NEW_TOKENS,
+    ) -> str:
         messages = chat_messages(self.system_prompt, user_message)
         response = self.llm.create_chat_completion(
             messages=messages,
             temperature=temperature,
-            max_tokens=LOCAL_LLM_MAX_NEW_TOKENS,
+            max_tokens=max_tokens,
         )
         raw = response["choices"][0]["message"]["content"] or ""
         return clean_output(raw)
 
-    def generate_candidates(self, sentence: str) -> list[str]:
+    def generate_candidates(
+        self, sentence: str, allow_sampling: bool = True
+    ) -> list[str]:
         prompt = format_student_user_message(sentence, level="intermediate")
-        first = self.complete(prompt, temperature=0.0)
+        cap = min(LOCAL_LLM_MAX_NEW_TOKENS, max(72, len(sentence.split()) * 5))
+        first = self.complete(prompt, temperature=0.0, max_tokens=cap)
         candidates = [first] if first else []
-        if self.hard_words_function(sentence) or first.strip() == sentence.strip():
-            second = self.complete(prompt, temperature=0.4)
+        if allow_sampling and (
+            self.hard_words_function(sentence) or first.strip() == sentence.strip()
+        ):
+            second = self.complete(prompt, temperature=0.35, max_tokens=cap)
             if second and second not in candidates:
                 candidates.append(second)
         return candidates

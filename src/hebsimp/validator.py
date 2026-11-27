@@ -84,6 +84,7 @@ class ValidationProfile:
     min_similarity: float = MIN_SIMILARITY
     max_kept_source_nouns: int = 0
     allow_kept_source_lemmas: bool = False
+    check_offlist: bool = True
     require_simplification_progress: bool = False
     forbid_new_pronouns: bool = False
     min_noun_retention: float = 0.0
@@ -150,6 +151,41 @@ def profile_by_name(name: str) -> ValidationProfile:
 def cascade_profiles() -> tuple[ValidationProfile, ...]:
     """Return the ordered learner rungs from strictest to lightest."""
     return tuple(profile_by_name(name) for name in CASCADE_RUNG_NAMES)
+
+
+def profiles_for_level(level: str) -> tuple[ValidationProfile, ...]:
+    """Return the cascade of profiles starting at the user's chosen level."""
+    order = tuple(CASCADE_RUNG_NAMES)
+    if level in order:
+        start = order.index(level)
+        return tuple(profile_by_name(name) for name in order[start:])
+    if level == "strict":
+        return (default_profile(),)
+    raise ValueError(
+        f"Unknown starting level {level!r}; expected beginner, intermediate, or light."
+    )
+
+
+def circumlocution_profile(
+    whitelist: frozenset[str] | None = None,
+) -> ValidationProfile:
+    """Validation profile for Stage 1 circumlocution (keeps names/numbers/tense)."""
+    active = load_whitelist() if whitelist is None else whitelist
+    return ValidationProfile(
+        name="circumlocution",
+        whitelist=active,
+        max_words=45,
+        max_sentences=5,
+        min_length_ratio=0.70,
+        max_length_ratio=2.20,
+        min_similarity=0.72,
+        allow_kept_source_lemmas=True,
+        check_offlist=False,
+        require_simplification_progress=False,
+        forbid_new_pronouns=False,
+        min_noun_retention=0.35,
+        forbid_tense_shift=True,
+    )
 
 
 # --- Shared helpers ----------------------------------------------------------
@@ -498,6 +534,14 @@ def check_numbers_kept(source_text: str, output_text: str) -> Failure | None:
     return None
 
 
+ACRONYM_EXPANSIONS: dict[str, tuple[str, ...]] = {
+    "צהל": ("צבא",),
+    "ארהב": ("ארצות הברית", "אמריקה"),
+    "בגץ": ("בית המשפט",),
+    "אום": ("אומות מאוחדות",),
+}
+
+
 def check_names_kept(
     source: AnalyzedSentence, output: AnalyzedSentence
 ) -> Failure | None:
@@ -514,7 +558,16 @@ def check_names_kept(
         forms = name_forms(token)
         if any(form in month_names for form in forms):
             continue
-        if not any(form in output_lemmas or form in output_text for form in forms):
+        expanded = any(
+            exp in output_text
+            for form in forms
+            for exp in ACRONYM_EXPANSIONS.get(
+                form.replace('"', "").replace("״", ""), ()
+            )
+        )
+        if not expanded and not any(
+            form in output_lemmas or form in output_text for form in forms
+        ):
             missing.append(bare_word(token))
     if missing:
         return Failure(FailureReason.NAME_MISSING, ", ".join(missing))
@@ -547,7 +600,9 @@ def check_pair(
             active.whitelist,
             active.max_kept_source_nouns,
             active.allow_kept_source_lemmas,
-        ),
+        )
+        if active.check_offlist
+        else None,
         check_simplification_progress(
             source,
             output,

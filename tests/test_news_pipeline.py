@@ -93,7 +93,7 @@ def test_llama_cpp_generator_cleans_reply_and_tries_hints() -> None:
     )
     candidates = gen.generate_candidates("משפט קשה.")
     assert candidates == ["תשובה 1.", "תשובה 2."]
-    assert fake.temps == [0.0, 0.4]
+    assert fake.temps == [0.0, 0.35]
     assert "<level>intermediate</level>" in fake.prompts[0]
     assert "<sentence>משפט קשה.</sentence>" in fake.prompts[0]
 

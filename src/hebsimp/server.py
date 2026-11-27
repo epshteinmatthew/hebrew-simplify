@@ -1,0 +1,989 @@
+"""HTTP server, caching, SSE streaming, two-model circumlocution, and web demo."""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+import threading
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from functools import partial
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any
+
+from hebsimp.circumlocution import CircumlocutionModel
+from hebsimp.config import (
+    CIRCUMLOCUTION_GGUF_DEFAULT_PATH,
+    NEWS_GGUF_DEFAULT_PATH,
+    SERVE_CACHE_PATH,
+)
+from hebsimp.hebrew_text import count_words, normalize_for_dedup, split_sentences
+from hebsimp.records import AnalyzedSentence, ValidationResult
+from hebsimp.simplifier import (
+    GENERATOR_NAMES,
+    Generator,
+    LadderTools,
+    SimplifyPath,
+    SimplifyResult,
+    build_generator,
+    real_ladder_tools,
+    simplify_many,
+)
+from hebsimp.substitutor import SubstitutionResult
+from hebsimp.validator import (
+    THIRD_PERSON_SUBJECT_PRONOUNS,
+    ValidationProfile,
+    check_pair,
+    circumlocution_profile,
+    offlist_lemmas,
+    profiles_for_level,
+)
+
+DEFAULT_SERVER_HOST = "127.0.0.1"
+DEFAULT_SERVER_PORT = 8000
+
+DEMO_HTML = """<!DOCTYPE html>
+<html lang="he">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hebrew Simplifier</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 40px 20px;
+      background: #ffffff;
+      color: #111111;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.6;
+    }
+    main { max-width: 760px; margin: 0 auto; }
+    h1 { margin: 0 0 6px; font-size: 22px; font-weight: 600; }
+    p.sub { margin: 0 0 22px; color: #555555; font-size: 14px; }
+    label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; }
+    textarea {
+      width: 100%;
+      min-height: 150px;
+      padding: 12px;
+      border: 1px solid #111111;
+      background: #ffffff;
+      color: #111111;
+      font-family: inherit;
+      font-size: 16px;
+      line-height: 1.6;
+      resize: vertical;
+    }
+    textarea:focus, select:focus { outline: 2px solid #111111; outline-offset: 1px; }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin: 14px 0 22px;
+    }
+    .field {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+    }
+    select {
+      padding: 7px 8px;
+      font-size: 13px;
+      font-family: inherit;
+      border: 1px solid #111111;
+      background: #ffffff;
+      color: #111111;
+    }
+    button {
+      padding: 8px 15px;
+      font-size: 14px;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid #111111;
+      background: #111111;
+      color: #ffffff;
+    }
+    button.secondary { background: #ffffff; color: #111111; }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    #status { font-size: 13px; color: #555555; margin-left: auto; }
+    .output-box {
+      min-height: 120px;
+      padding: 12px;
+      border: 1px solid #cccccc;
+      background: #ffffff;
+      font-size: 16px;
+      line-height: 1.7;
+      white-space: pre-wrap;
+    }
+    #meta { margin-top: 8px; font-size: 12px; color: #555555; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Hebrew Simplifier</h1>
+    <p class="sub">
+      Pick a starting level, then click Simplify. Entering one word uses
+      circumlocution; clicking Simplify again runs a stronger pass.
+    </p>
+
+    <label for="inputText">Input</label>
+    <textarea id="inputText" dir="rtl" placeholder="הדבק כאן טקסט בעברית..."></textarea>
+
+    <div class="controls">
+      <span class="field">
+        <span>Level</span>
+        <select id="levelSelect" aria-label="Starting level">
+          <option value="light">Light</option>
+          <option value="intermediate" selected>Intermediate</option>
+          <option value="beginner">Beginner</option>
+        </select>
+      </span>
+      <span class="field">
+        <span>1-word</span>
+        <select id="styleSelect" aria-label="Single word mode">
+          <option value="inline" selected>Inline</option>
+          <option value="parenthesis">Parentheses</option>
+        </select>
+      </span>
+      <button id="simplifyBtn" type="button">Simplify</button>
+      <button id="againBtn" class="secondary" type="button" disabled>
+        Simplify again
+      </button>
+      <button id="clearBtn" class="secondary" type="button">Clear</button>
+      <span id="status">Ready</span>
+    </div>
+
+    <label for="outputBox">Output</label>
+    <div id="outputBox" class="output-box" dir="rtl"></div>
+    <div id="meta"></div>
+  </main>
+
+  <script>
+    const inputEl = document.getElementById("inputText");
+    const outputEl = document.getElementById("outputBox");
+    const metaEl = document.getElementById("meta");
+    const statusEl = document.getElementById("status");
+    const levelEl = document.getElementById("levelSelect");
+    const styleEl = document.getElementById("styleSelect");
+    const simplifyBtn = document.getElementById("simplifyBtn");
+    const againBtn = document.getElementById("againBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    let passCount = 0;
+
+    function wordCount(str) {
+      const trimmed = str.trim();
+      return trimmed ? trimmed.split(/\\s+/).length : 0;
+    }
+
+    async function runStream(text, level, passNum) {
+      const lines = text.split(/\\n+/).map((s) => s.trim()).filter(Boolean);
+      const res = await fetch("/simplify/stream", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ texts: lines, level, pass: passNum }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || "Request failed");
+      }
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      const results = new Array(lines.length).fill("");
+      let buf = "";
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        const events = buf.split("\\n\\n");
+        buf = events.pop() || "";
+        for (const ev of events) {
+          const line = ev.split("\\n").find((l) => l.startsWith("data: "));
+          if (!line) continue;
+          const payload = JSON.parse(line.slice(6));
+          if (typeof payload.index === "number" && payload.result) {
+            results[payload.index] = payload.result.text || "";
+            outputEl.textContent = results.filter(Boolean).join("\\n");
+          }
+        }
+      }
+      return results.join("\\n");
+    }
+
+    async function runWord(word, level, style) {
+      const res = await fetch("/simplify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: "word", word, level, style }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Request failed");
+      outputEl.textContent = data.text || word;
+      return data.text || word;
+    }
+
+    async function handleRun(sourceText, passNum) {
+      const text = sourceText.trim();
+      if (!text) return;
+      const level = levelEl.value;
+      const style = styleEl.value;
+      simplifyBtn.disabled = true;
+      againBtn.disabled = true;
+      statusEl.textContent = `Simplifying (pass ${passNum})...`;
+      try {
+        let out = "";
+        if (wordCount(text) === 1) {
+          out = await runWord(text, level, style);
+        } else {
+          out = await runStream(text, level, passNum);
+        }
+        passCount = passNum;
+        const srcWords = wordCount(text);
+        const outWords = wordCount(out);
+        metaEl.textContent =
+          `Pass ${passCount} (${level}) · ${srcWords} -> ${outWords} words`;
+        statusEl.textContent = "Done";
+        againBtn.disabled = !(out && out.trim());
+      } catch (err) {
+        statusEl.textContent = err.message || "Error";
+      } finally {
+        simplifyBtn.disabled = false;
+      }
+    }
+
+    simplifyBtn.addEventListener("click", () => {
+      passCount = 0;
+      outputEl.textContent = "";
+      handleRun(inputEl.value, 1);
+    });
+
+    againBtn.addEventListener("click", () => {
+      const current = outputEl.textContent.trim();
+      if (!current) return;
+      inputEl.value = current;
+      handleRun(current, passCount + 1);
+    });
+
+    clearBtn.addEventListener("click", () => {
+      inputEl.value = "";
+      outputEl.textContent = "";
+      metaEl.textContent = "";
+      statusEl.textContent = "Ready";
+      passCount = 0;
+      againBtn.disabled = true;
+    });
+  </script>
+</body>
+</html>
+"""
+
+
+class SentenceCache:
+    """Thread-safe in-memory + optional SQLite cache for simplified outputs."""
+
+    def __init__(self, db_path: Path | None = None) -> None:
+        self._memory: dict[str, dict[str, Any]] = {}
+        self._lock = threading.Lock()
+        self._conn: sqlite3.Connection | None = None
+        if db_path is not None:
+            db_path.parent.mkdir(parents=True, exist_ok=True)
+            self._conn = sqlite3.connect(str(db_path), check_same_thread=False)
+            self._conn.execute(
+                "CREATE TABLE IF NOT EXISTS cache "
+                "(cache_key TEXT PRIMARY KEY, value_json TEXT NOT NULL)"
+            )
+            self._conn.commit()
+
+    def get(self, key: str) -> dict[str, Any] | None:
+        with self._lock:
+            if key in self._memory:
+                return self._memory[key]
+            if self._conn is not None:
+                row = self._conn.execute(
+                    "SELECT value_json FROM cache WHERE cache_key = ?", (key,)
+                ).fetchone()
+                if row is not None:
+                    loaded = json.loads(row[0])
+                    self._memory[key] = loaded
+                    return loaded
+        return None
+
+    def put(self, key: str, value: dict[str, Any]) -> None:
+        encoded = json.dumps(value, ensure_ascii=False)
+        with self._lock:
+            self._memory[key] = value
+            if self._conn is not None:
+                self._conn.execute(
+                    "INSERT OR REPLACE INTO cache (cache_key, value_json) "
+                    "VALUES (?, ?)",
+                    (key, encoded),
+                )
+                self._conn.commit()
+
+
+class _GreedyFirstWrapper:
+    """Avoid sampling decode unless caller disables greedy-only pass."""
+
+    def __init__(self, inner: Generator, allow_sampling: bool) -> None:
+        self._inner = inner
+        self._allow_sampling = allow_sampling
+        self.name = inner.name
+
+    def generate_candidates(self, sentence: str) -> list[str]:
+        if hasattr(self._inner, "generate_candidates"):
+            try:
+                return self._inner.generate_candidates(
+                    sentence, allow_sampling=self._allow_sampling
+                )
+            except TypeError:
+                return self._inner.generate_candidates(sentence)
+        return []
+
+
+def _split_paragraphs(texts: list[str]) -> tuple[list[str], list[int]]:
+    """Split each input block into sentences while tracking sentence counts."""
+    flat: list[str] = []
+    counts: list[int] = []
+    for block in texts:
+        lines = [line.strip() for line in block.splitlines() if line.strip()]
+        pieces: list[str] = []
+        for line in lines:
+            pieces.extend(split_sentences(line) or [line])
+        if not pieces:
+            pieces = [""]
+        flat.extend(pieces)
+        counts.append(len(pieces))
+    return flat, counts
+
+
+def _starts_with_pronoun(sentence: str) -> bool:
+    """Return True if sentence opens with a 3rd-person subject pronoun."""
+    parts = sentence.strip().split(maxsplit=1)
+    if not parts:
+        return False
+    first = parts[0].strip("\"'.,:;!?()-־–—")
+    return first in THIRD_PERSON_SUBJECT_PRONOUNS
+
+
+def _verb_lemmas(analyzed: AnalyzedSentence) -> set[str]:
+    """Return finite/content verb lemmas in an analyzed sentence."""
+    return {
+        t.lemma
+        for t in analyzed.tokens
+        if t.pos in ("VERB", "AUX") and t.lemma is not None
+    }
+
+
+def _effective_level(level: str, pass_num: int) -> str:
+    """Escalate one rung per repeated pass."""
+    ladder = ("light", "intermediate", "beginner")
+    if level not in ladder:
+        level = "intermediate"
+    idx = min(len(ladder) - 1, ladder.index(level) + max(0, pass_num - 1))
+    return ladder[idx]
+
+
+@dataclass
+class SimplifierService:
+    """Thread-safe service coordinating 1.7B grammar, 7B circumlocution, and cache."""
+
+    generator: Generator
+    tools: LadderTools | None = None
+    rungs: tuple[ValidationProfile, ...] | None = None
+    circumlocution: CircumlocutionModel | None = None
+    circumlocution_loader: Callable[[], CircumlocutionModel] | None = None
+    cache_path: Path | None = None
+    allow_partial: bool = False
+    _lock: threading.Lock = field(default_factory=threading.Lock, init=False)
+    _cache: SentenceCache = field(init=False)
+
+    def __post_init__(self) -> None:
+        self._cache = SentenceCache(self.cache_path)
+
+    @property
+    def circumlocution_available(self) -> bool:
+        return self.circumlocution is not None or self.circumlocution_loader is not None
+
+    def _get_circumlocution(self) -> CircumlocutionModel | None:
+        if self.circumlocution is not None:
+            return self.circumlocution
+        if self.circumlocution_loader is not None:
+            self.circumlocution = self.circumlocution_loader()
+            return self.circumlocution
+        return None
+
+    def _run_grammar_fast(
+        self,
+        sentences: list[str],
+        rungs: tuple[ValidationProfile, ...],
+        always_simplify: bool,
+    ) -> list[SimplifyResult]:
+        """Run greedy pass first; only retry sampling on unchanged/failed items."""
+        greedy_gen: Generator = _GreedyFirstWrapper(
+            self.generator, allow_sampling=False
+        )
+        results = simplify_many(
+            sentences,
+            greedy_gen,
+            tools=self.tools,
+            rungs=rungs,
+            always_simplify=always_simplify,
+            allow_partial=self.allow_partial,
+        )
+        retry_indices = [
+            i for i, r in enumerate(results) if r.path == SimplifyPath.UNCHANGED
+        ]
+        if not retry_indices:
+            return results
+        sampled_gen: Generator = _GreedyFirstWrapper(
+            self.generator, allow_sampling=True
+        )
+        retried = simplify_many(
+            [sentences[i] for i in retry_indices],
+            sampled_gen,
+            tools=self.tools,
+            rungs=rungs,
+            always_simplify=always_simplify,
+            allow_partial=self.allow_partial,
+        )
+        merged = list(results)
+        for idx, res in zip(retry_indices, retried, strict=True):
+            if res.path != SimplifyPath.UNCHANGED:
+                merged[idx] = res
+        return merged
+
+    def _unpack_and_smooth(
+        self,
+        sentence: str,
+        hard_words: list[str],
+        target_level: str,
+        rungs: tuple[ValidationProfile, ...],
+        prev_context: str = "",
+    ) -> SimplifyResult:
+        """Stage 1 (7B circumlocution) -> Stage 2 (greedy 1.7B split/trim)."""
+        circ = self._get_circumlocution()
+        if circ is None or self.tools is None or self.tools.similarity_function is None:
+            return self._run_grammar_fast([sentence], rungs, always_simplify=True)[0]
+
+        ctx = prev_context if _starts_with_pronoun(sentence) else ""
+        if ctx:
+            try:
+                unpacked = circ.circumlocute_sentence(
+                    sentence,
+                    hard_words=hard_words,
+                    level=target_level,
+                    prev_context=ctx,
+                )
+            except TypeError:
+                unpacked = circ.circumlocute_sentence(
+                    sentence, hard_words=hard_words, level=target_level
+                )
+        else:
+            unpacked = circ.circumlocute_sentence(
+                sentence, hard_words=hard_words, level=target_level
+            )
+        analyzed = self.tools.analyze_function([sentence, unpacked])
+        src_a, unp_a = analyzed[0], analyzed[1]
+        sim = self.tools.similarity_function([sentence], [unpacked])[0]
+        stage1_verdict = check_pair(
+            src_a,
+            unp_a,
+            sim,
+            profile=circumlocution_profile(),
+        )
+        if not stage1_verdict.passed or unpacked.strip() == sentence.strip():
+            return self._run_grammar_fast([sentence], rungs, always_simplify=True)[0]
+
+        # Stage 2 uses greedy (T=0.0) only, and only overrides Stage 1 when it
+        # genuinely splits or shortens without corrupting Stage 1's verbs.
+        greedy_gen = _GreedyFirstWrapper(self.generator, allow_sampling=False)
+        smoothed_cands = greedy_gen.generate_candidates(unpacked)
+        if smoothed_cands:
+            cand_analyzed = self.tools.analyze_function(smoothed_cands)
+            cand_sims = self.tools.similarity_function(
+                [sentence] * len(smoothed_cands), smoothed_cands
+            )
+            best = _pick_passing_against_original(
+                src_a, smoothed_cands, cand_analyzed, cand_sims, rungs, unp_a
+            )
+            if best is not None:
+                return SimplifyResult(best, SimplifyPath.MODEL, [], rung=target_level)
+        return SimplifyResult(unpacked, SimplifyPath.MODEL, [], rung="circumlocution")
+
+    def simplify_word(
+        self,
+        word: str,
+        context: str = "",
+        level: str = "intermediate",
+        style: str = "inline",
+    ) -> dict[str, Any]:
+        """Explain or replace one selected word/short phrase in context."""
+        clean_word = word.strip()
+        clean_style = "parenthesis" if style == "parenthesis" else "inline"
+        cache_key = json.dumps(
+            ["word", clean_word, normalize_for_dedup(context), level, clean_style],
+            ensure_ascii=False,
+        )
+        cached = self._cache.get(cache_key)
+        if cached is not None:
+            return cached
+
+        with self._lock:
+            circ = self._get_circumlocution()
+            if circ is not None:
+                res = circ.circumlocute_word(
+                    clean_word, context=context, style=clean_style
+                )
+                payload = {
+                    "mode": "word",
+                    "word": res.word,
+                    "replacement": res.replacement,
+                    "gloss": res.gloss,
+                    "text": res.rendered,
+                    "style": res.style,
+                    "changed": res.rendered.strip() != clean_word,
+                }
+            else:
+                # Graceful fallback if 7B circumlocution GGUF is not installed.
+                cands = self.generator.generate_candidates(clean_word)
+                rep = cands[0] if cands else clean_word
+                rendered = (
+                    f"{clean_word} ({rep})" if clean_style == "parenthesis" else rep
+                )
+                payload = {
+                    "mode": "word",
+                    "word": clean_word,
+                    "replacement": rep,
+                    "gloss": rep,
+                    "text": rendered,
+                    "style": clean_style,
+                    "changed": rendered.strip() != clean_word,
+                }
+        self._cache.put(cache_key, payload)
+        return payload
+
+    def simplify_texts(
+        self,
+        texts: list[str],
+        level: str = "intermediate",
+        pass_num: int = 1,
+        always_simplify: bool | None = None,
+        on_chunk: Callable[[int, dict[str, Any]], None] | None = None,
+        should_stop: Callable[[], bool] | None = None,
+    ) -> list[dict[str, Any]]:
+        """Simplify paragraph strings with caching, escalation, and optional SSE."""
+        if not texts:
+            return []
+
+        eff_level = _effective_level(level, pass_num)
+        force_rewrite = (
+            (pass_num >= 2) if always_simplify is None else bool(always_simplify)
+        )
+        use_circumlocution = (pass_num >= 2 or eff_level == "beginner") and (
+            self.circumlocution_available
+        )
+        active_rungs = self.rungs or profiles_for_level(eff_level)
+
+        results_by_idx: dict[int, dict[str, Any]] = {}
+        pending_indices: list[int] = []
+        cache_keys: dict[int, str] = {}
+
+        for idx, raw_text in enumerate(texts):
+            if not raw_text.strip():
+                item = {
+                    "input": raw_text,
+                    "text": raw_text,
+                    "changed": False,
+                    "sentences": [],
+                }
+                results_by_idx[idx] = item
+                if on_chunk is not None:
+                    on_chunk(idx, item)
+                continue
+            key = json.dumps(
+                [
+                    "block",
+                    normalize_for_dedup(raw_text),
+                    eff_level,
+                    int(force_rewrite),
+                    int(use_circumlocution),
+                ],
+                ensure_ascii=False,
+            )
+            cache_keys[idx] = key
+            cached = self._cache.get(key)
+            if cached is not None:
+                results_by_idx[idx] = cached
+                if on_chunk is not None:
+                    on_chunk(idx, cached)
+            else:
+                pending_indices.append(idx)
+
+        last_context = ""
+        for idx in pending_indices:
+            if should_stop is not None and should_stop():
+                break
+            orig = texts[idx]
+            flat_sentences, _counts = _split_paragraphs([orig])
+            with self._lock:
+                if use_circumlocution and self.tools is not None:
+                    analyzed_src = self.tools.analyze_function(flat_sentences)
+                    whitelist = active_rungs[-1].whitelist
+                    chunk = []
+                    for sent_i, (sent, src_a) in enumerate(
+                        zip(flat_sentences, analyzed_src, strict=True)
+                    ):
+                        prev = (
+                            flat_sentences[sent_i - 1] if sent_i > 0 else last_context
+                        )
+                        chunk.append(
+                            self._unpack_and_smooth(
+                                sent,
+                                offlist_lemmas(src_a, whitelist),
+                                eff_level,
+                                active_rungs,
+                                prev_context=prev,
+                            )
+                        )
+                else:
+                    chunk = self._run_grammar_fast(
+                        flat_sentences, active_rungs, always_simplify=force_rewrite
+                    )
+            if flat_sentences:
+                last_context = flat_sentences[-1]
+            joined = " ".join(r.text for r in chunk)
+            item = {
+                "input": orig,
+                "text": joined,
+                "changed": joined.strip() != orig.strip(),
+                "level": eff_level,
+                "pass": pass_num,
+                "sentences": [
+                    {"input": s, "text": r.text, "path": r.path.value, "rung": r.rung}
+                    for s, r in zip(flat_sentences, chunk, strict=True)
+                ],
+            }
+            self._cache.put(cache_keys[idx], item)
+            results_by_idx[idx] = item
+            if on_chunk is not None:
+                on_chunk(idx, item)
+
+        return [
+            results_by_idx.get(
+                i,
+                {
+                    "input": texts[i],
+                    "text": texts[i],
+                    "changed": False,
+                    "sentences": [],
+                },
+            )
+            for i in range(len(texts))
+        ]
+
+
+def _pick_passing_against_original(
+    orig_analyzed: AnalyzedSentence,
+    cand_texts: list[str],
+    cand_analyzed: list[AnalyzedSentence],
+    cand_sims: list[float],
+    rungs: tuple[ValidationProfile, ...],
+    stage1_analyzed: AnalyzedSentence | None = None,
+) -> str | None:
+    """Return the first candidate passing a relaxed-length target profile."""
+    for profile in rungs:
+        circ_prof = ValidationProfile(
+            name=profile.name,
+            whitelist=circumlocution_profile().whitelist,
+            max_words=max(profile.max_words, 30),
+            max_sentences=5,
+            min_length_ratio=0.70,
+            max_length_ratio=2.20,
+            min_similarity=min(profile.min_similarity, 0.72),
+            allow_kept_source_lemmas=True,
+            check_offlist=False,
+            require_simplification_progress=False,
+            forbid_new_pronouns=False,
+            min_noun_retention=0.35,
+            forbid_tense_shift=True,
+        )
+        for text, cand_a, sim in zip(cand_texts, cand_analyzed, cand_sims, strict=True):
+            if stage1_analyzed is not None:
+                s1_text = stage1_analyzed.text
+                split_or_trimmed = (
+                    len(split_sentences(text)) > len(split_sentences(s1_text))
+                    or count_words(text) <= count_words(s1_text) - 2
+                )
+                if not split_or_trimmed:
+                    continue
+                if not _verb_lemmas(stage1_analyzed).issubset(_verb_lemmas(cand_a)):
+                    continue
+            verdict: ValidationResult = check_pair(
+                orig_analyzed, cand_a, sim, profile=circ_prof
+            )
+            if verdict.passed:
+                return text
+    return None
+
+
+def load_default_service(
+    gguf_path: Path | None = None,
+    circumlocution_gguf_path: Path | None = None,
+    generator_name: str = "gguf",
+    disable_fallback: bool = True,
+    cache_path: Path | None = SERVE_CACHE_PATH,
+) -> SimplifierService:
+    """Load 1.7B grammar + validators once, and wire lazy 7B circumlocution."""
+    default_rungs = profiles_for_level("light")
+    tools = real_ladder_tools(whitelist=default_rungs[-1].whitelist)
+
+    # Share one batched DictaBERT cache so generator hints avoid duplicate inference.
+    lemma_cache: dict[str, list[str]] = {}
+    base_analyze = tools.analyze_function
+
+    def cached_analyze(texts: list[str]) -> list[AnalyzedSentence]:
+        analyzed = base_analyze(texts)
+        for item in analyzed:
+            lemma_cache[item.text] = offlist_lemmas(item, tools.whitelist)
+        return analyzed
+
+    fallback_fn = (
+        (lambda sentence: SubstitutionResult(sentence.text, [], []))
+        if disable_fallback
+        else tools.fallback_function
+    )
+    wrapped_tools = LadderTools(
+        analyze_function=cached_analyze,
+        validate_function=tools.validate_function,
+        fallback_function=fallback_fn,
+        whitelist=tools.whitelist,
+        similarity_function=tools.similarity_function,
+        lemma_ranks=tools.lemma_ranks,
+    )
+
+    def fast_hard_words(sentence: str) -> list[str]:
+        if sentence in lemma_cache:
+            return lemma_cache[sentence]
+        analyzed = cached_analyze([sentence])[0]
+        return offlist_lemmas(analyzed, tools.whitelist)
+
+    if generator_name == "gguf":
+        from hebsimp.local_llm_generator import LlamaCppGenerator
+
+        generator: Generator = LlamaCppGenerator.load(
+            gguf_path or NEWS_GGUF_DEFAULT_PATH, fast_hard_words
+        )
+    else:
+        generator = build_generator(
+            generator_name, gguf_path=gguf_path or NEWS_GGUF_DEFAULT_PATH
+        )
+
+    circ_path = circumlocution_gguf_path or CIRCUMLOCUTION_GGUF_DEFAULT_PATH
+    circ_loader = (
+        (lambda: CircumlocutionModel.load(circ_path)) if circ_path.exists() else None
+    )
+    return SimplifierService(
+        generator=generator,
+        tools=wrapped_tools,
+        rungs=None,
+        circumlocution_loader=circ_loader,
+        cache_path=cache_path,
+        allow_partial=False,
+    )
+
+
+class SimplifierRequestHandler(BaseHTTPRequestHandler):
+    """HTTP handler exposing demo UI, healthcheck, /simplify, and /simplify/stream."""
+
+    def __init__(self, *args: Any, service: SimplifierService, **kwargs: Any) -> None:
+        self.service = service
+        super().__init__(*args, **kwargs)
+
+    def _send_cors_headers(self) -> None:
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+
+    def _write_bytes(self, data: bytes) -> bool:
+        try:
+            self.wfile.write(data)
+            self.wfile.flush()
+            return True
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            return False
+
+    def _send_json(self, status: HTTPStatus, payload: dict[str, Any]) -> None:
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self._send_cors_headers()
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self._write_bytes(body)
+
+    def _send_html(self, status: HTTPStatus, html: str) -> None:
+        body = html.encode("utf-8")
+        self.send_response(status)
+        self._send_cors_headers()
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self._write_bytes(body)
+
+    def _read_json(self) -> dict[str, Any] | None:
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            raw = self.rfile.read(length)
+            data = json.loads(raw.decode("utf-8"))
+            return data if isinstance(data, dict) else None
+        except (ValueError, UnicodeDecodeError):
+            return None
+
+    def _extract_texts(self, payload: dict[str, Any]) -> list[str] | None:
+        if isinstance(payload.get("texts"), list):
+            return [str(item) for item in payload["texts"]]
+        if isinstance(payload.get("text"), str):
+            lines = [ln for ln in payload["text"].splitlines() if ln.strip()]
+            return lines or [payload["text"]]
+        return None
+
+    def do_OPTIONS(self) -> None:
+        self.send_response(HTTPStatus.NO_CONTENT)
+        self._send_cors_headers()
+        self.end_headers()
+
+    def do_GET(self) -> None:
+        if self.path in ("/", "/index.html"):
+            self._send_html(HTTPStatus.OK, DEMO_HTML)
+        elif self.path == "/health":
+            self._send_json(
+                HTTPStatus.OK,
+                {
+                    "status": "ok",
+                    "circumlocution_available": self.service.circumlocution_available,
+                },
+            )
+        else:
+            self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
+
+    def do_POST(self) -> None:
+        if self.path not in ("/simplify", "/simplify/stream"):
+            self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
+            return
+
+        payload = self._read_json()
+        if payload is None:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Invalid JSON body"})
+            return
+
+        level = str(payload.get("level", "intermediate"))
+        if payload.get("mode") == "word" or (
+            isinstance(payload.get("word"), str) and not payload.get("texts")
+        ):
+            word = str(payload.get("word") or payload.get("text") or "").strip()
+            if not word:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Missing 'word'"})
+                return
+            result = self.service.simplify_word(
+                word=word,
+                context=str(payload.get("context") or ""),
+                level=level,
+                style=str(payload.get("style") or "inline"),
+            )
+            self._send_json(HTTPStatus.OK, result)
+            return
+
+        texts = self._extract_texts(payload)
+        if texts is None:
+            self._send_json(
+                HTTPStatus.BAD_REQUEST,
+                {"error": "Provide 'text', 'texts', or 'word'"},
+            )
+            return
+
+        pass_num = int(payload.get("pass") or payload.get("pass_num") or 1)
+        always_simplify = (
+            bool(payload["always_simplify"]) if "always_simplify" in payload else None
+        )
+
+        if self.path == "/simplify/stream":
+            self.send_response(HTTPStatus.OK)
+            self._send_cors_headers()
+            self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+            self.send_header("Cache-Control", "no-cache")
+            self.end_headers()
+
+            disconnected = not self._write_bytes(b": keepalive\n\n")
+
+            def emit_chunk(idx: int, item: dict[str, Any]) -> None:
+                nonlocal disconnected
+                if disconnected:
+                    return
+                ev = json.dumps({"index": idx, "result": item}, ensure_ascii=False)
+                if not self._write_bytes(f"data: {ev}\n\n".encode()):
+                    disconnected = True
+
+            results = self.service.simplify_texts(
+                texts,
+                level=level,
+                pass_num=pass_num,
+                always_simplify=always_simplify,
+                on_chunk=emit_chunk,
+                should_stop=lambda: disconnected,
+            )
+            if not disconnected:
+                done_ev = json.dumps(
+                    {
+                        "done": True,
+                        "text": "\n".join(r["text"] for r in results),
+                        "texts": [r["text"] for r in results],
+                    },
+                    ensure_ascii=False,
+                )
+                self._write_bytes(f"data: {done_ev}\n\n".encode())
+            return
+
+        results = self.service.simplify_texts(
+            texts,
+            level=level,
+            pass_num=pass_num,
+            always_simplify=always_simplify,
+        )
+        self._send_json(
+            HTTPStatus.OK,
+            {
+                "text": "\n".join(r["text"] for r in results),
+                "texts": [r["text"] for r in results],
+                "results": results,
+            },
+        )
+
+    def log_message(self, format: str, *args: Any) -> None:
+        return
+
+
+def create_server(
+    service: SimplifierService,
+    host: str = DEFAULT_SERVER_HOST,
+    port: int = DEFAULT_SERVER_PORT,
+) -> ThreadingHTTPServer:
+    """Create a bound HTTP server without starting the accept loop yet."""
+    handler = partial(SimplifierRequestHandler, service=service)
+    return ThreadingHTTPServer((host, port), handler)
+
+
+__all__ = [
+    "DEFAULT_SERVER_HOST",
+    "DEFAULT_SERVER_PORT",
+    "DEMO_HTML",
+    "GENERATOR_NAMES",
+    "SentenceCache",
+    "SimplifierRequestHandler",
+    "SimplifierService",
+    "create_server",
+    "load_default_service",
+]
