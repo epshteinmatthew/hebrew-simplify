@@ -94,13 +94,35 @@ REPLACE_LINE_RE = re.compile(r"^\s*החלפה\s*:\s*(.+)$", re.MULTILINE)
 GLOSS_LINE_RE = re.compile(r"^\s*הסבר\s*:\s*(.+)$", re.MULTILINE)
 
 
-def _trim_dictionary_chatter(text: str) -> str:
-    """Keep only the first crisp short gloss, stripping dictionary filler."""
-    cleaned = re.split(r"[.!?\n]|,\s*זה\b|\s+-\s+זה\b", text, maxsplit=1)[0].strip()
+DICTIONARY_META_RE = re.compile(r"\s+(?:פירוש[וה]|משמעות[וה])\s+")
+NON_ACRONYM_QUOTE_RE = re.compile(r'(?<![א-תA-Za-z0-9])["״\']|["״\'](?![א-תA-Za-z0-9])')
+
+
+def _strip_edge_quotes(text: str) -> str:
+    return NON_ACRONYM_QUOTE_RE.sub("", text).strip()
+
+
+def _trim_dictionary_chatter(text: str, target: str = "") -> str:
+    """Keep only one crisp gloss, stripping quotes and dictionary meta-talk."""
+    cleaned = _strip_edge_quotes(text)
+    if DICTIONARY_META_RE.search(cleaned):
+        left, right = DICTIONARY_META_RE.split(cleaned, maxsplit=1)
+        left_clean = _strip_edge_quotes(left)
+        right_clean = _strip_edge_quotes(right)
+        if left_clean and (not target or not _echoes_target(left_clean, target)):
+            cleaned = left_clean
+        elif right_clean:
+            cleaned = right_clean
+    cleaned = re.split(r"[.!?\n]|,\s*זה\b|\s+-\s+זה\b|\s+או\s+", cleaned, maxsplit=1)[
+        0
+    ].strip()
     cleaned = re.sub(
-        r"^(?:זה אומר(?: ש)?|מדובר ב|הכוונה היא ל?)\s*", "", cleaned
+        r"^(?:זה אומר(?: ש)?|מדובר ב|הכוונה היא ל?|פירוש[וה] ?)\s*",
+        "",
+        cleaned,
     ).strip(" ,:-")
-    return cleaned or text.rstrip(".").strip()
+    cleaned = _strip_edge_quotes(cleaned)
+    return cleaned or _strip_edge_quotes(text).rstrip(".").strip()
 
 
 def parse_word_circumlocution(raw: str, target: str) -> tuple[str, str]:
@@ -123,8 +145,8 @@ def parse_word_circumlocution(raw: str, target: str) -> tuple[str, str]:
         gloss = replacement
 
     # Strip accidental trailing period and verbose dictionary chatter.
-    replacement = _trim_dictionary_chatter(replacement) or target
-    gloss = _trim_dictionary_chatter(gloss) or replacement
+    replacement = _trim_dictionary_chatter(replacement, target) or target
+    gloss = _trim_dictionary_chatter(gloss, target) or replacement
     return replacement, gloss
 
 
@@ -251,13 +273,13 @@ class CircumlocutionModel:
                 "החזר רק את הפירוש:"
             )
             retry_raw = self._ask(retry_prompt, max_tokens=36, temperature=0.0)
-            retry_clean = _trim_dictionary_chatter(clean_output(retry_raw))
+            retry_clean = _trim_dictionary_chatter(clean_output(retry_raw), clean_word)
             prefix_pat = (
                 rf'^\s*["\']?(?:{re.escape(clean_word)}|{re.escape(bare_target)})'
                 r'["\']?\s+(?:היא|הוא|הם|הן|זה|זאת)\s+'
             )
             retry_clean = re.sub(prefix_pat, "", retry_clean).strip()
-            if retry_clean and clean_word not in retry_clean:
+            if retry_clean and not _echoes_target(retry_clean, clean_word):
                 replacement = retry_clean
                 gloss = retry_clean
         replacement = _strip_repeated_neighbor(replacement, clean_word, ctx)
