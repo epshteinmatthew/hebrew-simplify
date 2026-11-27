@@ -192,10 +192,10 @@ def profile_by_name(name: str) -> ValidationProfile:
             min_length_ratio=0.70,
             max_length_ratio=1.40,
             min_similarity=0.78,
-            max_kept_source_nouns=1,
+            max_kept_source_nouns=2,
             require_simplification_progress=True,
             forbid_new_pronouns=True,
-            min_noun_retention=0.65,
+            min_noun_retention=0.60,
             forbid_tense_shift=True,
         )
     if key == "b2":

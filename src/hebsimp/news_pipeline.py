@@ -242,14 +242,15 @@ def training_filter_profiles() -> dict[str, ValidationProfile]:
     # relaxed to 0.0 and off-list is evaluated separately from Wikipedia rank.
     a1 = profile_by_name("a1")
     a2 = profile_by_name("a2")
+    b1 = profile_by_name("b1")
     return {
         "a1": ValidationProfile(
-            **{**a1.__dict__, "max_words": 16, "check_offlist": False}
+            **{**a1.__dict__, "max_words": 18, "check_offlist": False}
         ),
         "a2": ValidationProfile(
-            **{**a2.__dict__, "max_words": 20, "check_offlist": False}
+            **{**a2.__dict__, "max_words": 22, "check_offlist": False}
         ),
-        "b1": profile_by_name("b1"),
+        "b1": ValidationProfile(**{**b1.__dict__, "max_words": 22}),
         "b2": profile_by_name("b2"),
         "intermediate": news_training_filter_profile(),
         "beginner": profile_by_name("beginner"),
