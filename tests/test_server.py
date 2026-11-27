@@ -162,6 +162,9 @@ def test_http_server_routes_word_stream_and_validation() -> None:
             html = resp.read().decode("utf-8")
             assert "levelSelect" in html
             assert "styleSelect" in html
+            assert "diffToggle" in html
+            assert "diffLegend" in html
+            assert "computeWordDiff" in html
 
         with urllib.request.urlopen(f"{base}/health") as resp:
             health = json.loads(resp.read().decode("utf-8"))

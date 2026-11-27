@@ -122,6 +122,27 @@ DEMO_HTML = """<!DOCTYPE html>
       line-height: 1.7;
       white-space: pre-wrap;
     }
+    .diff-del {
+      background: #fee2e2;
+      color: #991b1b;
+      text-decoration: line-through;
+      padding: 0 2px;
+    }
+    .diff-add {
+      background: #dcfce7;
+      color: #14532d;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      padding: 0 2px;
+    }
+    .legend {
+      display: none;
+      margin-top: 6px;
+      font-size: 12px;
+      color: #555555;
+      gap: 12px;
+      align-items: center;
+    }
     #meta { margin-top: 8px; font-size: 12px; color: #555555; }
   </style>
 </head>
@@ -159,29 +180,133 @@ DEMO_HTML = """<!DOCTYPE html>
         Simplify again
       </button>
       <button id="clearBtn" class="secondary" type="button">Clear</button>
+      <label class="field" style="margin:0; font-weight:400; cursor:pointer;">
+        <input id="diffToggle" type="checkbox" checked />
+        <span>Show changes</span>
+      </label>
       <span id="status">Ready</span>
     </div>
 
     <label for="outputBox">Output</label>
     <div id="outputBox" class="output-box" dir="rtl"></div>
+    <div id="diffLegend" class="legend">
+      <span><del class="diff-del">removed</del></span>
+      <span><ins class="diff-add">added</ins></span>
+    </div>
     <div id="meta"></div>
   </main>
 
   <script>
     const inputEl = document.getElementById("inputText");
     const outputEl = document.getElementById("outputBox");
+    const diffLegendEl = document.getElementById("diffLegend");
     const metaEl = document.getElementById("meta");
     const statusEl = document.getElementById("status");
     const levelEl = document.getElementById("levelSelect");
     const styleEl = document.getElementById("styleSelect");
+    const diffToggleEl = document.getElementById("diffToggle");
     const simplifyBtn = document.getElementById("simplifyBtn");
     const againBtn = document.getElementById("againBtn");
     const clearBtn = document.getElementById("clearBtn");
     let passCount = 0;
+    let lastSourceText = "";
+    let lastOutputText = "";
 
     function wordCount(str) {
       const trimmed = str.trim();
       return trimmed ? trimmed.split(/\\s+/).length : 0;
+    }
+
+    function computeWordDiff(src, out) {
+      const a = src.trim() ? src.trim().split(/\\s+/) : [];
+      const b = out.trim() ? out.trim().split(/\\s+/) : [];
+      const n = a.length;
+      const m = b.length;
+      if (n * m > 250000) {
+        return [{ type: "eq", text: out }];
+      }
+      const dp = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+      for (let i = n - 1; i >= 0; i--) {
+        for (let j = m - 1; j >= 0; j--) {
+          dp[i][j] = a[i] === b[j]
+            ? dp[i + 1][j + 1] + 1
+            : Math.max(dp[i + 1][j], dp[i][j + 1]);
+        }
+      }
+      const ops = [];
+      let i = 0;
+      let j = 0;
+      while (i < n && j < m) {
+        if (a[i] === b[j]) {
+          ops.push({ type: "eq", text: b[j] });
+          i++;
+          j++;
+        } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+          ops.push({ type: "del", text: a[i] });
+          i++;
+        } else {
+          ops.push({ type: "add", text: b[j] });
+          j++;
+        }
+      }
+      while (i < n) ops.push({ type: "del", text: a[i++] });
+      while (j < m) ops.push({ type: "add", text: b[j++] });
+      const merged = [];
+      for (const op of ops) {
+        const prev = merged[merged.length - 1];
+        if (prev && prev.type === op.type) {
+          prev.text += " " + op.text;
+        } else {
+          merged.push({ ...op });
+        }
+      }
+      return merged;
+    }
+
+    function renderOutput() {
+      const hasResult = Boolean(lastOutputText.trim());
+      if (!hasResult || !diffToggleEl.checked) {
+        outputEl.textContent = lastOutputText;
+        diffLegendEl.style.display = "none";
+        return;
+      }
+      const srcLines = lastSourceText
+        .split(/\\n+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const outLines = lastOutputText
+        .split(/\\n+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const frag = document.createDocumentFragment();
+      const total = Math.max(srcLines.length, outLines.length);
+      for (let lineIdx = 0; lineIdx < total; lineIdx++) {
+        if (lineIdx > 0) frag.appendChild(document.createTextNode("\\n"));
+        const sLine = srcLines[lineIdx] || "";
+        const oLine = outLines[lineIdx] || "";
+        const ops = (srcLines.length === outLines.length)
+          ? computeWordDiff(sLine, oLine)
+          : (lineIdx === 0 ? computeWordDiff(lastSourceText, lastOutputText) : []);
+        ops.forEach((op, idx) => {
+          if (idx > 0) frag.appendChild(document.createTextNode(" "));
+          if (op.type === "del") {
+            const el = document.createElement("del");
+            el.className = "diff-del";
+            el.textContent = op.text;
+            frag.appendChild(el);
+          } else if (op.type === "add") {
+            const el = document.createElement("ins");
+            el.className = "diff-add";
+            el.textContent = op.text;
+            frag.appendChild(el);
+          } else {
+            frag.appendChild(document.createTextNode(op.text));
+          }
+        });
+        if (srcLines.length !== outLines.length) break;
+      }
+      outputEl.replaceChildren(frag);
+      diffLegendEl.style.display = "flex";
     }
 
     async function runStream(text, level, passNum) {
@@ -211,7 +336,8 @@ DEMO_HTML = """<!DOCTYPE html>
           const payload = JSON.parse(line.slice(6));
           if (typeof payload.index === "number" && payload.result) {
             results[payload.index] = payload.result.text || "";
-            outputEl.textContent = results.filter(Boolean).join("\\n");
+            lastOutputText = results.filter(Boolean).join("\\n");
+            renderOutput();
           }
         }
       }
@@ -226,13 +352,16 @@ DEMO_HTML = """<!DOCTYPE html>
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Request failed");
-      outputEl.textContent = data.text || word;
-      return data.text || word;
+      lastOutputText = data.text || word;
+      renderOutput();
+      return lastOutputText;
     }
 
     async function handleRun(sourceText, passNum) {
       const text = sourceText.trim();
       if (!text) return;
+      lastSourceText = text;
+      lastOutputText = "";
       const level = levelEl.value;
       const style = styleEl.value;
       simplifyBtn.disabled = true;
@@ -245,6 +374,8 @@ DEMO_HTML = """<!DOCTYPE html>
         } else {
           out = await runStream(text, level, passNum);
         }
+        lastOutputText = out;
+        renderOutput();
         passCount = passNum;
         const srcWords = wordCount(text);
         const outWords = wordCount(out);
@@ -259,14 +390,17 @@ DEMO_HTML = """<!DOCTYPE html>
       }
     }
 
+    diffToggleEl.addEventListener("change", renderOutput);
+
     simplifyBtn.addEventListener("click", () => {
       passCount = 0;
-      outputEl.textContent = "";
+      lastOutputText = "";
+      renderOutput();
       handleRun(inputEl.value, 1);
     });
 
     againBtn.addEventListener("click", () => {
-      const current = outputEl.textContent.trim();
+      const current = lastOutputText.trim();
       if (!current) return;
       inputEl.value = current;
       handleRun(current, passCount + 1);
@@ -274,7 +408,9 @@ DEMO_HTML = """<!DOCTYPE html>
 
     clearBtn.addEventListener("click", () => {
       inputEl.value = "";
-      outputEl.textContent = "";
+      lastSourceText = "";
+      lastOutputText = "";
+      renderOutput();
       metaEl.textContent = "";
       statusEl.textContent = "Ready";
       passCount = 0;
