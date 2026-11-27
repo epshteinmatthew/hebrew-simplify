@@ -16,12 +16,20 @@ from typing import Any
 
 import torch
 
+from hebsimp.config import FACTUALITY_NLI_DIR
 from hebsimp.device import detect_device
 from hebsimp.hebrew_text import split_sentences
 from hebsimp.records import Failure, FailureReason
 
 DEFAULT_NLI_MODEL = "ronke21/hebnli-neodictabert"
 PARENS_GLOSS_RE = re.compile(r"\s*\([^)]{2,80}\)")
+
+
+def default_nli_model() -> str:
+    """Prefer the tuned local factuality NLI model when present, else HF default."""
+    if (FACTUALITY_NLI_DIR / "config.json").exists():
+        return str(FACTUALITY_NLI_DIR)
+    return DEFAULT_NLI_MODEL
 
 
 @dataclass(frozen=True)
@@ -174,13 +182,13 @@ class HuggingFaceNLIVerifier:
 
 
 @functools.cache
-def get_nli_verifier(model_id: str = DEFAULT_NLI_MODEL) -> HuggingFaceNLIVerifier:
+def get_nli_verifier(model_id: str | None = None) -> HuggingFaceNLIVerifier:
     """Return a cached process-wide NLI verifier."""
-    return HuggingFaceNLIVerifier.load(model_id=model_id)
+    return HuggingFaceNLIVerifier.load(model_id=model_id or default_nli_model())
 
 
 def nli_scores(
-    pairs: list[tuple[str, str]], model_id: str = DEFAULT_NLI_MODEL
+    pairs: list[tuple[str, str]], model_id: str | None = None
 ) -> list[NLIScore]:
     """Compute 3-way NLI probabilities for (premise, hypothesis) pairs."""
     return get_nli_verifier(model_id).score_pairs(pairs)
@@ -199,12 +207,15 @@ def check_nli_forward(
     nli_function: NLIFunction,
     thresholds: NLIThresholds = NLIThresholds(),
 ) -> Failure | None:
-    """Verify every output sentence is supported and uncontradicted by premise."""
-    hypotheses = decompose_output_hypotheses(output_text)
-    if not hypotheses:
+    """Verify the simplified output is supported and uncontradicted by premise.
+
+    Evaluates the stripped output as one coherent hypothesis rather than isolated
+    sentences so multi-sentence A1/A2 anaphora ("זה קרה...") keeps its referent.
+    """
+    cleaned = PARENS_GLOSS_RE.sub("", output_text).strip() or output_text.strip()
+    if not cleaned:
         return None
-    pairs = [(premise, hyp) for hyp in hypotheses]
-    results = nli_function(pairs)
+    results = nli_function([(premise, cleaned)])
     worst_contra = max(results, key=lambda r: r.contradiction)
     if worst_contra.contradiction > thresholds.max_contradiction:
         return Failure(

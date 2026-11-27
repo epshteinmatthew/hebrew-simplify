@@ -500,4 +500,5 @@ CIRCUMLOCUTION_GGUF_DEFAULT_PATH = (
     MODELS_DIR / "circumlocution" / "dictalm2.0-instruct.Q4_K_M.gguf"
 )
 CIRCUMLOCUTION_MAX_NEW_TOKENS = 160
+FACTUALITY_NLI_DIR = MODELS_DIR / "factuality_nli"
 SERVE_CACHE_PATH = DATA_DIR / "serve_cache.sqlite"
