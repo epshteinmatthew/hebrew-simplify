@@ -27,7 +27,11 @@ from hebsimp.hebrew_text import (
 )
 from hebsimp.jsonl_io import read_jsonl
 from hebsimp.splits import split_for_article
-from hebsimp.validator import ValidationProfile
+from hebsimp.validator import (
+    THIRD_PERSON_SUBJECT_PRONOUNS,
+    ValidationProfile,
+    profile_by_name,
+)
 from hebsimp.whitelist import load_top_whitelist
 
 NEWS_SYSTEM_PROMPT_PATH = PROMPTS_DIR / "news_system.md"
@@ -208,13 +212,49 @@ def collect_news_sources(
     return numbered, counts
 
 
+def starts_with_pronoun(sentence: str) -> bool:
+    parts = sentence.strip().split(maxsplit=1)
+    if not parts:
+        return False
+    first = parts[0].strip("\"'.,:;!?()-־–—")
+    return first in THIRD_PERSON_SUBJECT_PRONOUNS
+
+
 def build_teacher_user_message(
     source: str,
     prev_context: str = "",
-    level: str = "intermediate",
+    level: str = "a2",
 ) -> str:
-    """Format the open-weight teacher prompt for a single sentence."""
+    """Format the open-weight teacher prompt for one sentence (with pronoun context)."""
+    ctx = prev_context.strip()
+    if ctx and starts_with_pronoun(source):
+        return (
+            f"<level>{level}</level>\n"
+            f"<context>{ctx}</context>\n"
+            f"<sentence>{source.strip()}</sentence>"
+        )
     return f"<level>{level}</level>\n<sentence>{source.strip()}</sentence>"
+
+
+def training_filter_profiles() -> dict[str, ValidationProfile]:
+    """Return strict-fact validation profiles keyed by training/API level."""
+    # a1/a2 teach circumlocution into simpler clauses, so noun retention is
+    # relaxed to 0.0 and off-list is evaluated separately from Wikipedia rank.
+    a1 = profile_by_name("a1")
+    a2 = profile_by_name("a2")
+    return {
+        "a1": ValidationProfile(
+            **{**a1.__dict__, "max_words": 16, "check_offlist": False}
+        ),
+        "a2": ValidationProfile(
+            **{**a2.__dict__, "max_words": 20, "check_offlist": False}
+        ),
+        "b1": profile_by_name("b1"),
+        "b2": profile_by_name("b2"),
+        "intermediate": news_training_filter_profile(),
+        "beginner": profile_by_name("beginner"),
+        "light": profile_by_name("light"),
+    }
 
 
 def news_training_filter_profile(

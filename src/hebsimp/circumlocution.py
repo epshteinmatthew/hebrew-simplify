@@ -51,10 +51,20 @@ WORD_EXPLAIN_PROMPT = """אתה מורה לעברית למתחילים (רמה �
 החלפה: חלק גדול של העולם
 הסבר: שטח אדמה גדול כמו אירופה
 
-עכשיו ענה רק על הקלט הבא (בדיוק בפורמט "החלפה:" ו"הסבר:", בלי להשתמש במילה
-"{target}"):
+עכשיו ענה רק על הקלט הבא (בדיוק בפורמט "החלפה:" ו"הסבר:", בלי להעתיק מילים מהמשפט
+ובלי להשתמש במילה "{target}"):
 משפט: {context}
 מטרה: {target}"""
+
+CIRCUMLOCUTION_LEVEL_HINTS: dict[str, str] = {
+    "a1": "A1 (מתחילים מאוד - מילים יומיומיות בסיסיות ומשפטים קצרים)",
+    "a2": (
+        "A2 (לומדי עברית שנה א' - להסביר מונחים פוליטיים, "
+        "משפטיים ופורמליים במילים קלות)"
+    ),
+    "b1": "B1 (רמת ביניים - עברית חדשותית ברורה ופשוטה)",
+    "beginner": "מתחילים (רמה בסיסית, להסביר מילים קשות במילים קלות)",
+}
 
 SENTENCE_UNPACK_PROMPT = """אתה מורה לעברית פשוטה. פשט את המשפט הבא לרמת "{level}".
 הסבר מילים קשות ומונחים משפטיים/פורמליים במילים יומיומיות (מותר להרחיב כדי להסביר
@@ -275,8 +285,9 @@ class CircumlocutionModel:
             if prev_context.strip()
             else ""
         )
+        level_hint = CIRCUMLOCUTION_LEVEL_HINTS.get(level.strip().lower(), level)
         prompt = SENTENCE_UNPACK_PROMPT.format(
-            level=level,
+            level=level_hint,
             context_block=context_block,
             sentence=sentence.strip(),
             hard_words=hard_str,

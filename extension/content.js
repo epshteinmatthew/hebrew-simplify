@@ -6,13 +6,16 @@ if (!window.__hebsimpLoaded) {
   const MAX_PAGE_BLOCKS = 60;
   let activeBlocks = [];
 
+  const LEGACY_LEVELS = { light: "b2", intermediate: "b1", beginner: "a2" };
+
   function getSettings() {
     return new Promise((resolve) => {
       api.storage.local.get(
-        { level: "intermediate", wordStyle: "inline" },
+        { level: "b1", wordStyle: "inline" },
         (items) => {
+          const raw = items?.level || "b1";
           resolve({
-            level: items?.level || "intermediate",
+            level: LEGACY_LEVELS[raw] || raw,
             wordStyle: items?.wordStyle || "inline",
           });
         }

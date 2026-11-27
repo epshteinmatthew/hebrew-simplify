@@ -472,6 +472,20 @@ LIGHT_MAX_WORDS = 35
 RUNG_NAMES = ("strict", "beginner", "intermediate", "light")
 CASCADE_RUNG_NAMES = ("beginner", "intermediate", "light")
 
+# Graded A1-N1 proficiency ladder (A2 targets ~1-yr uni Hebrew on politics/news).
+A1_WHITELIST_SIZE = 1_000
+A2_WHITELIST_SIZE = 2_000
+B1_WHITELIST_SIZE = 4_000
+B2_WHITELIST_SIZE = 7_500
+N1_WHITELIST_SIZE = 12_000
+A1_MAX_WORDS = 12
+A2_MAX_WORDS = 16
+B1_MAX_WORDS = 20
+B2_MAX_WORDS = 30
+N1_MAX_WORDS = 40
+A1_N1_RUNG_NAMES = ("a1", "a2", "b1", "b2", "n1")
+NEWS_TRAINING_LEVELS = ("a1", "a2", "b1", "b2")
+
 # --- Track 2: open-weight Hebrew news simplification pipeline ----------------
 
 NEWS_RAW_DIR = DATA_DIR / "news_raw"
@@ -480,6 +494,7 @@ NEWS_RAW_PAIRS_PATH = DATA_DIR / "news_raw_pairs.jsonl"
 NEWS_DATASETS = ("biunlp/HeSum", "imvladikon/hebrew_news")
 NEWS_STUDENT_MODEL = "dicta-il/DictaLM-3.0-1.7B-Instruct"
 NEWS_STUDENT_OUTPUT_DIR = MODELS_DIR / "news_student"
+NEWS_STUDENT_META_PATH = NEWS_STUDENT_OUTPUT_DIR / "model_meta.json"
 NEWS_GGUF_DEFAULT_PATH = MODELS_DIR / "news_student" / "hebsimp-news-q4_k_m.gguf"
 CIRCUMLOCUTION_GGUF_DEFAULT_PATH = (
     MODELS_DIR / "circumlocution" / "dictalm2.0-instruct.Q4_K_M.gguf"

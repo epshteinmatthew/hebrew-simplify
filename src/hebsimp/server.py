@@ -15,11 +15,13 @@ from typing import Any
 
 from hebsimp.circumlocution import CircumlocutionModel
 from hebsimp.config import (
+    A1_N1_RUNG_NAMES,
     CIRCUMLOCUTION_GGUF_DEFAULT_PATH,
     NEWS_GGUF_DEFAULT_PATH,
     SERVE_CACHE_PATH,
 )
 from hebsimp.hebrew_text import count_words, normalize_for_dedup, split_sentences
+from hebsimp.news_pipeline import starts_with_pronoun
 from hebsimp.records import AnalyzedSentence, ValidationResult
 from hebsimp.simplifier import (
     GENERATOR_NAMES,
@@ -33,11 +35,10 @@ from hebsimp.simplifier import (
 )
 from hebsimp.substitutor import SubstitutionResult
 from hebsimp.validator import (
-    THIRD_PERSON_SUBJECT_PRONOUNS,
     ValidationProfile,
-    bare_word,
     check_pair,
     circumlocution_profile,
+    contains_unknown_verb,
     offlist_lemmas,
     profiles_for_level,
 )
@@ -139,9 +140,11 @@ DEMO_HTML = """<!DOCTYPE html>
       <span class="field">
         <span>Level</span>
         <select id="levelSelect" aria-label="Starting level">
-          <option value="light">Light</option>
-          <option value="intermediate" selected>Intermediate</option>
-          <option value="beginner">Beginner</option>
+          <option value="n1">N1 (Near-native)</option>
+          <option value="b2">B2 (Light)</option>
+          <option value="b1" selected>B1 (Intermediate)</option>
+          <option value="a2">A2 (1-yr Uni / Politics)</option>
+          <option value="a1">A1 (Beginner)</option>
         </select>
       </span>
       <span class="field">
@@ -329,19 +332,27 @@ class SentenceCache:
 class _GreedyFirstWrapper:
     """Avoid sampling decode unless caller disables greedy-only pass."""
 
-    def __init__(self, inner: Generator, allow_sampling: bool) -> None:
+    def __init__(
+        self, inner: Generator, allow_sampling: bool, level: str | None = None
+    ) -> None:
         self._inner = inner
         self._allow_sampling = allow_sampling
+        self._level = level
         self.name = inner.name
 
     def generate_candidates(self, sentence: str) -> list[str]:
         if hasattr(self._inner, "generate_candidates"):
             try:
                 return self._inner.generate_candidates(
-                    sentence, allow_sampling=self._allow_sampling
+                    sentence, allow_sampling=self._allow_sampling, level=self._level
                 )
             except TypeError:
-                return self._inner.generate_candidates(sentence)
+                try:
+                    return self._inner.generate_candidates(
+                        sentence, allow_sampling=self._allow_sampling
+                    )
+                except TypeError:
+                    return self._inner.generate_candidates(sentence)
         return []
 
 
@@ -361,15 +372,6 @@ def _split_paragraphs(texts: list[str]) -> tuple[list[str], list[int]]:
     return flat, counts
 
 
-def _starts_with_pronoun(sentence: str) -> bool:
-    """Return True if sentence opens with a 3rd-person subject pronoun."""
-    parts = sentence.strip().split(maxsplit=1)
-    if not parts:
-        return False
-    first = parts[0].strip("\"'.,:;!?()-־–—")
-    return first in THIRD_PERSON_SUBJECT_PRONOUNS
-
-
 def _verb_lemmas(analyzed: AnalyzedSentence) -> set[str]:
     """Return finite/content verb lemmas in an analyzed sentence."""
     return {
@@ -379,24 +381,16 @@ def _verb_lemmas(analyzed: AnalyzedSentence) -> set[str]:
     }
 
 
-def _has_corrupted_verb(source: AnalyzedSentence, output: AnalyzedSentence) -> bool:
-    """Return True if output introduces an unrecognized non-PROPN verb (lemma=None)."""
-    src_words = {bare_word(t) for t in source.tokens}
-    return any(
-        t.pos in ("VERB", "AUX")
-        and not t.is_proper_noun
-        and t.lemma is None
-        and bare_word(t) not in src_words
-        for t in output.tokens
-    )
-
-
 def _effective_level(level: str, pass_num: int) -> str:
-    """Escalate one rung per repeated pass."""
+    """Escalate one rung simpler per repeated pass (supports A1-N1 and legacy)."""
+    key = level.strip().lower()
+    if key in A1_N1_RUNG_NAMES:
+        idx = max(0, A1_N1_RUNG_NAMES.index(key) - max(0, pass_num - 1))
+        return A1_N1_RUNG_NAMES[idx]
     ladder = ("light", "intermediate", "beginner")
-    if level not in ladder:
-        level = "intermediate"
-    idx = min(len(ladder) - 1, ladder.index(level) + max(0, pass_num - 1))
+    if key not in ladder:
+        key = "intermediate"
+    idx = min(len(ladder) - 1, ladder.index(key) + max(0, pass_num - 1))
     return ladder[idx]
 
 
@@ -447,7 +441,7 @@ class SimplifierService:
         half = len(changed_indices)
         filtered = list(results)
         for pos, idx in enumerate(changed_indices):
-            if _has_corrupted_verb(analyzed[pos], analyzed[half + pos]):
+            if contains_unknown_verb(analyzed[pos], analyzed[half + pos]):
                 filtered[idx] = SimplifyResult(
                     originals[idx], SimplifyPath.UNCHANGED, []
                 )
@@ -458,10 +452,11 @@ class SimplifierService:
         sentences: list[str],
         rungs: tuple[ValidationProfile, ...],
         always_simplify: bool,
+        target_level: str | None = None,
     ) -> list[SimplifyResult]:
         """Run greedy pass first; only retry sampling on unchanged/failed items."""
         greedy_gen: Generator = _GreedyFirstWrapper(
-            self.generator, allow_sampling=False
+            self.generator, allow_sampling=False, level=target_level
         )
         results = self._reject_corrupted_verbs(
             sentences,
@@ -480,7 +475,7 @@ class SimplifierService:
         if not retry_indices:
             return results
         sampled_gen: Generator = _GreedyFirstWrapper(
-            self.generator, allow_sampling=True
+            self.generator, allow_sampling=True, level=target_level
         )
         retry_sources = [sentences[i] for i in retry_indices]
         retried = self._reject_corrupted_verbs(
@@ -511,9 +506,11 @@ class SimplifierService:
         """Stage 1 (7B circumlocution) -> Stage 2 (greedy 1.7B split/trim)."""
         circ = self._get_circumlocution()
         if circ is None or self.tools is None or self.tools.similarity_function is None:
-            return self._run_grammar_fast([sentence], rungs, always_simplify=True)[0]
+            return self._run_grammar_fast(
+                [sentence], rungs, always_simplify=True, target_level=target_level
+            )[0]
 
-        ctx = prev_context if _starts_with_pronoun(sentence) else ""
+        ctx = prev_context if starts_with_pronoun(sentence) else ""
         if ctx:
             try:
                 unpacked = circ.circumlocute_sentence(
@@ -540,11 +537,15 @@ class SimplifierService:
             profile=circumlocution_profile(),
         )
         if not stage1_verdict.passed or unpacked.strip() == sentence.strip():
-            return self._run_grammar_fast([sentence], rungs, always_simplify=True)[0]
+            return self._run_grammar_fast(
+                [sentence], rungs, always_simplify=True, target_level=target_level
+            )[0]
 
         # Stage 2 uses greedy (T=0.0) only, and only overrides Stage 1 when it
         # genuinely splits or shortens without corrupting Stage 1's verbs.
-        greedy_gen = _GreedyFirstWrapper(self.generator, allow_sampling=False)
+        greedy_gen = _GreedyFirstWrapper(
+            self.generator, allow_sampling=False, level=target_level
+        )
         smoothed_cands = greedy_gen.generate_candidates(unpacked)
         if smoothed_cands:
             cand_analyzed = self.tools.analyze_function(smoothed_cands)
@@ -627,8 +628,13 @@ class SimplifierService:
         force_rewrite = (
             (pass_num >= 2) if always_simplify is None else bool(always_simplify)
         )
-        use_circumlocution = (pass_num >= 2 or eff_level == "beginner") and (
-            self.circumlocution_available
+        student_levels = getattr(self.generator, "supported_levels", ())
+        student_handles_level = eff_level in student_levels
+        wants_circumlocution = eff_level in ("beginner", "a1", "a2") or pass_num >= 2
+        use_circumlocution = (
+            wants_circumlocution
+            and self.circumlocution_available
+            and not (pass_num == 1 and student_handles_level)
         )
         active_rungs = self.rungs or profiles_for_level(eff_level)
 
@@ -695,7 +701,10 @@ class SimplifierService:
                         )
                 else:
                     chunk = self._run_grammar_fast(
-                        flat_sentences, active_rungs, always_simplify=force_rewrite
+                        flat_sentences,
+                        active_rungs,
+                        always_simplify=force_rewrite,
+                        target_level=eff_level,
                     )
             if flat_sentences:
                 last_context = flat_sentences[-1]
@@ -764,7 +773,7 @@ def _pick_passing_against_original(
                 )
                 if not split_or_trimmed:
                     continue
-                if _has_corrupted_verb(stage1_analyzed, cand_a):
+                if contains_unknown_verb(stage1_analyzed, cand_a):
                     continue
                 if not _verb_lemmas(stage1_analyzed).issubset(_verb_lemmas(cand_a)):
                     continue

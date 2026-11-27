@@ -54,10 +54,56 @@ def test_teacher_prompt_and_sft_messages() -> None:
     assert "<sentence>משפט מקורי.</sentence>" in msg
     assert "<context>" not in msg
 
+    pron_msg = build_teacher_user_message(
+        "הוא הציע חוק חדש.", prev_context="שר המשפטים דיבר בכנסת.", level="a2"
+    )
+    assert "<level>a2</level>" in pron_msg
+    assert "<context>שר המשפטים דיבר בכנסת.</context>" in pron_msg
+
     sft = format_student_sft_messages("מקור", "פשוט", level="intermediate")
     assert [m["role"] for m in sft] == ["system", "user", "assistant"]
     assert "<level>intermediate</level>" in sft[1]["content"]
     assert sft[2]["content"] == "פשוט"
+
+
+def test_a1_n1_profiles_and_model_meta_routing(tmp_path: Path) -> None:
+    import json
+
+    from hebsimp.news_pipeline import training_filter_profiles
+    from hebsimp.validator import profile_by_name, profiles_for_level
+
+    cascade = [p.name for p in profiles_for_level("a2")]
+    assert cascade == ["a2", "b1", "b2", "n1"]
+    assert profile_by_name("a1").max_words < profile_by_name("a2").max_words
+    assert training_filter_profiles()["a2"].min_noun_retention == 0.0
+
+    # When model_meta.json lists A1-B2, LlamaCppGenerator uses those level tags;
+    # otherwise it safely falls back to intermediate.
+    gen_legacy = LlamaCppGenerator(
+        llm=None,
+        hard_words_function=lambda _s: [],
+        system_prompt="sys",
+    )
+    assert gen_legacy.resolve_prompt_level("a2") == "intermediate"
+
+    gen_multi = LlamaCppGenerator(
+        llm=None,
+        hard_words_function=lambda _s: [],
+        system_prompt="sys",
+        supported_levels=frozenset({"a1", "a2", "b1", "b2"}),
+    )
+    assert gen_multi.resolve_prompt_level("a2") == "a2"
+    assert gen_multi.resolve_prompt_level("n1") == "b2"
+    meta_file = tmp_path / "model_meta.json"
+    meta_file.write_text(
+        json.dumps({"levels": ["a1", "a2", "b1", "b2"]}), encoding="utf-8"
+    )
+    assert json.loads(meta_file.read_text(encoding="utf-8"))["levels"] == [
+        "a1",
+        "a2",
+        "b1",
+        "b2",
+    ]
 
 
 def test_news_training_filter_has_no_offlist_loophole() -> None:

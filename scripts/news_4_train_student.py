@@ -11,8 +11,10 @@ Usage:
     uv run python scripts/news_4_train_student.py --export-gguf /opt/llama.cpp
 """
 
+import json
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
 
 from hebsimp.cli import make_parser, print_mode
@@ -98,6 +100,11 @@ def main() -> None:
     parser.add_argument("--batch-size", type=int, default=8)
     parser.add_argument("--lr", type=float, default=2e-4)
     parser.add_argument("--sanity", action="store_true")
+    parser.add_argument(
+        "--max-per-level",
+        type=int,
+        help="cap training rows per <level> to keep multi-level SFT balanced",
+    )
     parser.add_argument("--resume", action="store_true")
     parser.add_argument(
         "--export-gguf", type=Path, help="path to cloned llama.cpp repo"
@@ -120,10 +127,24 @@ def main() -> None:
 
     train_rows = read_jsonl(args.data_dir / "news_pairs_train.jsonl")
     dev_rows = read_jsonl(args.data_dir / "news_pairs_dev.jsonl")
+    if args.max_per_level:
+        seen_by_level: Counter[str] = Counter()
+        balanced: list[dict] = []
+        for row in train_rows:
+            lv = row.get("level", "intermediate")
+            if seen_by_level[lv] < args.max_per_level:
+                balanced.append(row)
+                seen_by_level[lv] += 1
+        train_rows = balanced
     if args.sanity:
         train_rows = train_rows[:100]
         dev_rows = dev_rows[:30]
         args.max_epochs = 10
+    trained_levels = sorted(
+        {str(r.get("level", "intermediate")).lower() for r in train_rows}
+    )
+    level_counts = dict(Counter(r.get("level", "intermediate") for r in train_rows))
+    print(f"Train rows by level: {level_counts}")
 
     tokenizer = AutoTokenizer.from_pretrained(args.base_model)
     if tokenizer.pad_token_id is None:
@@ -186,7 +207,11 @@ def main() -> None:
     merged = model.merge_and_unload()
     merged.save_pretrained(merged_dir)
     tokenizer.save_pretrained(merged_dir)
-    print(f"Saved merged student model to {merged_dir}")
+    meta = {"base_model": args.base_model, "levels": trained_levels}
+    meta_json = json.dumps(meta, ensure_ascii=False, indent=2) + "\n"
+    (merged_dir / "model_meta.json").write_text(meta_json, encoding="utf-8")
+    (args.output_dir / "model_meta.json").write_text(meta_json, encoding="utf-8")
+    print(f"Saved merged student model to {merged_dir} (levels={trained_levels})")
 
     if args.export_gguf:
         gguf_out = args.output_dir / "hebsimp-news-q4_k_m.gguf"
