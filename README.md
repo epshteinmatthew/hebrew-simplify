@@ -1,93 +1,64 @@
 # hebrew-simplify
 
-A Hebrew sentence simplifier for learners. It rewrites a complex Hebrew
-sentence with common words and short sentences, keeping every fact, name
-and number.
+An offline, 100% open-weight Hebrew text and news simplifier for learners. It rewrites complex Hebrew into everyday vocabulary and shorter sentences across five proficiency levels (**A1**, **A2**, **B1**, **B2**, **N1**) while preserving names, numbers, tense, and meaning.
 
-It has two halves:
+## What's inside
 
-1. **The dataset** (built on CPU, with the Claude API as the teacher):
-   complex Hebrew Wikipedia sentences paired with simple rewrites, each
-   rewrite checked by an automatic validator.
-2. **The simplifier** (trained on a GPU): an mT5 model fine-tuned on that
-   dataset, inside a "decision ladder" that only returns an output the
-   validator accepts, with a word-by-word fallback when the model fails.
-
-The full plan is in [PLAN_FINAL.md](PLAN_FINAL.md), the choices made
-without asking are in [DECISIONS.md](DECISIONS.md), and the terms are
-defined in [docs/GLOSSARY.md](docs/GLOSSARY.md).
-
-## The pipeline
-
-```
-Hebrew Wikipedia
-  |
-  |-- 01_build_whitelist ----> data/whitelist.txt  (3,000 common lemmas)
-  |-- 02_collect_sources ----> data/sources.jsonl  (30,000 hard sentences)
-  |
-  03_pilot ---------------> choose the Claude model and prompt
-  04_generate (batches) ---> data/raw_pairs.jsonl  (Claude's rewrites)
-  05_filter_pairs ---------> data/pairs_{train,dev,test}.jsonl  (validated)
-  pack_for_gpu ------------> gpu_bundle.tar.gz
-  |
-  ======================  GPU machine (RUNBOOK.md)  ======================
-  gpu_1_check -> gpu_2_train -> gpu_3_pick_checkpoint -> models/best/
-  gpu_4_eval_fallback, gpu_5_evaluate -> reports/
-  pack_results ------------> results_bundle.tar.gz
-  |
-  summarize_results -------> reports/SUMMARY.md
-  simplify.py -------------> the command-line tool
-
-simplify.py, for each sentence (the decision ladder):
-  already simple? ---------------------------- yes -> return it (ALREADY_SIMPLE)
-  a model candidate passes the validator? ---- yes -> return it (MODEL)
-  the fallback's output passes? -------------- yes -> return it (FALLBACK)
-  the fallback replaced some words? ---------- yes -> return it (PARTIAL)
-  otherwise ------------------------------------------> the original (UNCHANGED)
-```
+- **Local Demo & HTTP/SSE Server (`scripts/serve.py`, `src/hebsimp/server.py`):** Runs completely offline on CPU at `http://127.0.0.1:8000`, streaming sentence-by-sentence results with a **Show changes** word-level diff view and an optional **Simplify again** (Pass 2+) unpacking pass.
+- **Browser Extension (`extension/`):** Manifest V3 Chrome/Edge/Firefox extension for simplifying Hebrew web pages across `A1–N1` levels and explaining unfamiliar words via inline/parenthetical Hebrew circumlocution.
+- **Multi-Rung Validator & Decision Ladder (`src/hebsimp/validator.py`, `src/hebsimp/simplifier.py`):** Uses `dicta-il/dictabert-joint` morphology, frequency whitelists, `sentence-transformers/LaBSE` semantic similarity, and `dicta-il/dictabert` masked-word fallback so rewrites never silently drop people, numbers, or tense.
+- **Two-Model Local Runtime (`models/`):**
+  - **Pass 1 Student:** Distilled `DictaLM-3.0-1.7B-Instruct` (`Q4_K_M` GGUF, `models/news_student/hebsimp-news-q4_k_m.gguf`) fine-tuned on `A1–B2` pairs distilled from `Gemma-3-27B-it`.
+  - **Circumlocution & Unpacking (`7B`):** `DictaLM-2.0-Instruct` (`Q4_K_M` GGUF, `models/circumlocution/dictalm2.0-instruct.Q4_K_M.gguf`) for Pass 2+ sentence unpacking and 1-word learner definitions (`התחייבנו` -> `לקחנו על עצמנו`).
 
 ## Setup
 
 ```bash
-uv sync                               # CPU build of torch (the default)
-uv sync --no-group cpu --group gpu    # on a CUDA machine (CUDA 13.2 build);
-export UV_NO_SYNC=1                   # then keep uv run from switching back
-cp .env.example .env     # then put your Anthropic API key in .env
+uv sync                               # CPU build (default for local serving/testing)
+uv sync --no-group cpu --group gpu    # CUDA build (only needed on GPU training hosts)
 ```
 
-The API key is only needed for scripts 03 and 04, which cost money. Every
-other script runs without it.
+For local GGUF serving (`--generator gguf`), install `llama-cpp-python` if not already installed in `.venv` (`uv pip install llama-cpp-python`).
 
-## Running
+## Quickstart
 
-Each step is one script under `scripts/`, run in the order above with
-`uv run python scripts/<name>.py`. Every script has `--help`, writes a
-review report to `reports/`, and never overwrites its outputs unless you
-pass `--force`.
-
-Simplify a sentence with the fallback alone (CPU, no trained model):
+### 1. Web Demo & Local API Server
 
 ```bash
-uv run python scripts/simplify.py --generator none --explain --text "<a Hebrew sentence>"
+uv run python scripts/serve.py
 ```
 
-The GPU half is run by hand from [RUNBOOK.md](RUNBOOK.md).
+Then open [http://127.0.0.1:8000](http://127.0.0.1:8000) in your browser:
+- Choose a target level (`A1`–`N1`) and paste Hebrew text.
+- Toggle **Show changes** to inspect inline word-level additions and removals.
+- Click **Simplify again** to run Pass 2+ circumlocution unpacking on dense passages.
+- Pass `--online` on first run if `dictabert-joint`, `dictabert`, or `LaBSE` are not yet in the local Hugging Face cache (`HF_HUB_OFFLINE=1` is enabled by default).
 
-## Rehearsal
-
-Every script also takes `--rehearsal`: the real code on tiny inputs, with
-a fake Claude client and fake models where those cost money or need a GPU,
-writing everything under `rehearsal/`. To run the whole pipeline that way,
-then again from a fresh clone as the GPU machine would:
+### 2. Command-Line Simplifier
 
 ```bash
-uv run python scripts/rehearse.py
+uv run python scripts/simplify.py --generator gguf --rungs --explain --text "<Hebrew sentence or paragraph>"
 ```
 
-## Tests
+To test the morphology-checked `DictaBERT` word-swap fallback without any generator model:
 
 ```bash
-uv run pytest            # fast tests, a few seconds
-uv run pytest -m slow    # tests that load the real Hugging Face models
-uv run ruff format && uv run ruff check
+uv run python scripts/simplify.py --generator none --explain --text "<Hebrew sentence>"
 ```
+
+### 3. Browser Extension
+
+Load the `extension/` directory as an unpacked extension (`chrome://extensions` in Chrome/Edge, or `about:debugging` temporary add-on in Firefox) while `scripts/serve.py` is running on `127.0.0.1:8000`.
+
+### 4. Tests & Linting
+
+```bash
+uv run pytest                         # fast unit tests
+uv run pytest -m slow                 # tests that load real Hugging Face models
+uv run ruff format --check && uv run ruff check
+```
+
+## Documentation
+
+- **[How the code works (`docs/ARCHITECTURE.md`)](docs/ARCHITECTURE.md)** — Serving flow, validation rules, `A1–N1` proficiency rungs, circumlocution guards, browser extension architecture, open-weight distillation & training scripts, and module index.
+- **[Glossary (`docs/GLOSSARY.md`)](docs/GLOSSARY.md)** — Linguistics and Hebrew NLP concepts (prefixes, lemmas, construct chains, niqqud, LaBSE, SARI) referenced in module docstrings.
