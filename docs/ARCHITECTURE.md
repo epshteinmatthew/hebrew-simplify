@@ -61,7 +61,9 @@ Vocabulary and length targets are organized into graded levels defined in `src/h
    - **Corrupted Verbs (`CORRUPTED_VERB`):** `contains_unknown_verb()` catches hallucinated/malformed verbal stems (`lemma == "[BLANK]"` / `None`).
 4. **Meaning Preservation (`MEANING_DRIFT`):** Computes cosine similarity with `sentence-transformers/LaBSE` (typically `>= 0.75–0.80` depending on profile).
 5. **Tier 0 Structural Factuality (`src/hebsimp/factuality.py`):** Zero-cost structural checks over UD arcs + morphology for dropped/flipped attributions (`ATTRIBUTION_ERROR`), negation/privative mismatches (`NEGATION_MISMATCH`), dropped conditionals & causal shifts (`CAUSAL_OR_CONDITIONAL_ERROR`), modal escalation (`MODALITY_CHANGED`), quantifier scope shifts (`QUANTIFIER_CHANGED`), temporal/comparative reversals (`TEMPORAL_OR_COMPARATIVE_ERROR`), and `nsubj`/`obj` swaps (`ROLE_SWAPPED`).
-6. **Tier 1 NLI (`src/hebsimp/nli.py`):** Asymmetric cross-encoder (`ronke21/hebnli-neodictabert` or `mDeBERTa-v3`) scoring decomposed output sentences (`NLI_CONTRADICTION` / `UNSUPPORTED_CLAIM`) when triggered (`run_nli="on_alert"` or `"always"`), with optional `prev_context`. Evaluation runs via `scripts/eval_factuality.py`, and Stage 3 GPU domain adaptation runs via `scripts/train_factuality_verifier.py`.
+6. **Tier 1 NLI (`src/hebsimp/nli.py`):** When a fine-tuned NLI model is present at `models/factuality_nli/` (auto-detected by `default_nli_model()`), it replaces the off-the-shelf `ronke21/hebnli-neodictabert` baseline. The verifier scores the **whole cleaned output** as a single hypothesis against the original (not decomposed per-sentence), preserving cross-sentence anaphora and avoiding false rejections on multi-sentence A1/A2 rewrites. Fires `NLI_CONTRADICTION` / `UNSUPPORTED_CLAIM` when triggered (`run_nli="on_alert"` or `"always"`), with optional `prev_context` from adjacent sentences. `simplify_many` threads NLI through `choose_output` with per-call memoization so repeated candidate checks don't re-run inference.
+   - **Benchmarks (held-out test, CPU):** F1 = 0.929, Precision = 0.956, Recall = 0.903, FRR = 0.065, ROC-AUC = 0.937, 80 ms/pair. End-to-end NLI overhead: ~128 ms/pair (9% wall-clock increase).
+   - **Training:** `scripts/train_factuality_verifier.py` fine-tunes `ronke21/hebnli-neodictabert` (0.4B NeoBERT) on domain-specific Hebrew news NLI examples (7,080 train / 306 dev, 3 epochs). `scripts/eval_factuality.py` evaluates on the held-out factuality benchmark.
 
 ---
 
@@ -96,7 +98,7 @@ Vocabulary and length targets are organized into graded levels defined in `src/h
 
 ## 4. HTTP/SSE Server, GPU Offload & Web Demo (`scripts/serve.py`, `src/hebsimp/server.py`)
 
-`scripts/serve.py` starts `ThreadingHTTPServer` (`daemon_threads = True`, `request_queue_size = 64`), warms `dictabert-joint` + `LaBSE` in a background thread at boot (so `/health` flips `ready: true`), and sets `HF_HUB_OFFLINE=1` unless `--online` is passed:
+`scripts/serve.py` starts `ThreadingHTTPServer` (`daemon_threads = True`, `request_queue_size = 64`), warms `dictabert-joint` + `LaBSE` + the factuality NLI model (when present) in a background thread at boot (so `/health` flips `ready: true`), and sets `HF_HUB_OFFLINE=1` unless `--online` is passed:
 
 - **Endpoints:**
   - `GET /` — Serves `DEMO_HTML` (plain black-on-white RTL demo with level selector `A1–C1`, **Show changes** inline word diff view `.diff-del` / `.diff-add`, **Simplify again** button for Pass 2+, and **Why** breakdown panel).
@@ -143,7 +145,7 @@ Preserved for evaluation comparisons (`reports/`):
 
 ## 7. Production Deployment
 
-The full stack (`DictaLM-3.0-1.7B` Q4 `1.1 GB` + `DictaLM-2.0-7B` Q4 `4.1 GB` + `dictabert-joint` + `LaBSE`) fits comfortably in **12–16 GB VRAM** (e.g., NVIDIA L4 `24 GB`, T4 `16 GB`, or RTX 4090 `24 GB`):
+The full stack (`DictaLM-3.0-1.7B` Q4 `1.1 GB` + `DictaLM-2.0-7B` Q4 `4.1 GB` + `dictabert-joint` + `LaBSE` + optional `factuality_nli` `1.4 GB`) fits comfortably in **12–16 GB VRAM** (or **~14–18 GB** with the NLI verifier; e.g., NVIDIA L4 `24 GB`, T4 `16 GB`, or RTX 4090 `24 GB`):
 
 1. **Single-node GPU container (`Dockerfile`):**
    - `docker build --build-arg USE_GPU=1 -t hebsimp-prod .`
@@ -155,8 +157,8 @@ The full stack (`DictaLM-3.0-1.7B` Q4 `1.1 GB` + `DictaLM-2.0-7B` Q4 `4.1 GB` + 
 
 ## Repository Directory Map
 
-- `src/hebsimp/` — Core library modules (`analyzer.py`, `validator.py`, `simplifier.py`, `substitutor.py`, `local_llm_generator.py`, `circumlocution.py`, `server.py`, `news_pipeline.py`, `config.py`, plus Track 1 dataset/seq2seq/eval helpers).
-- `scripts/` — Runnable CLI entrypoints (`serve.py`, `simplify.py`, `news_1..4*.py`, `00..05*.py`, `gpu_1..5*.py`, `rehearse.py`).
+- `src/hebsimp/` — Core library modules (`analyzer.py`, `validator.py`, `simplifier.py`, `substitutor.py`, `local_llm_generator.py`, `circumlocution.py`, `server.py`, `factuality.py`, `nli.py`, `news_pipeline.py`, `config.py`, plus Track 1 dataset/seq2seq/eval helpers).
+- `scripts/` — Runnable CLI entrypoints (`serve.py`, `simplify.py`, `news_1..4*.py`, `train_factuality_verifier.py`, `eval_factuality.py`, `00..05*.py`, `gpu_1..5*.py`, `rehearse.py`).
 - `extension/` — Cross-browser Manifest V3 extension.
 - `prompts/` — System prompts read directly at runtime/generation (`news_system.md`, `system.md`, `fewshot_candidates.md`).
 - `tests/` & `tests/fixtures/` — Fast unit test suite (`pytest -m "not slow"` default) + slow HF model integration tests + Hebrew abbreviation/month-name fixtures.
