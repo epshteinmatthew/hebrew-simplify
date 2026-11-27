@@ -238,11 +238,12 @@ def build_teacher_user_message(
 
 def training_filter_profiles() -> dict[str, ValidationProfile]:
     """Return strict-fact validation profiles keyed by training/API level."""
-    # a1/a2 teach circumlocution into simpler clauses, so noun retention is
-    # relaxed to 0.0 and off-list is evaluated separately from Wikipedia rank.
+    # Allow noun-to-verb paraphrases across rungs while keeping similarity, tense,
+    # names, numbers, and verb integrity strict.
     a1 = profile_by_name("a1")
     a2 = profile_by_name("a2")
     b1 = profile_by_name("b1")
+    b2 = profile_by_name("b2")
     return {
         "a1": ValidationProfile(
             **{**a1.__dict__, "max_words": 18, "check_offlist": False}
@@ -250,8 +251,18 @@ def training_filter_profiles() -> dict[str, ValidationProfile]:
         "a2": ValidationProfile(
             **{**a2.__dict__, "max_words": 22, "check_offlist": False}
         ),
-        "b1": ValidationProfile(**{**b1.__dict__, "max_words": 22}),
-        "b2": profile_by_name("b2"),
+        "b1": ValidationProfile(
+            **{
+                **b1.__dict__,
+                "max_words": 24,
+                "allow_kept_source_lemmas": True,
+                "require_simplification_progress": False,
+                "min_noun_retention": 0.30,
+            }
+        ),
+        "b2": ValidationProfile(
+            **{**b2.__dict__, "max_words": 32, "min_noun_retention": 0.35}
+        ),
         "intermediate": news_training_filter_profile(),
         "beginner": profile_by_name("beginner"),
         "light": profile_by_name("light"),
