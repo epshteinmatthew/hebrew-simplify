@@ -10,6 +10,7 @@ Usage:
 """
 
 import json
+import re
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -37,6 +38,7 @@ def extract_teacher_reply(raw: str) -> str:
     if "</think>" in raw:
         raw = raw.split("</think>", 1)[1]
     text = raw.split("</simple>")[0].split("<level>")[0].split("<sentence>")[0]
+    text = re.sub(r"</?[a-zA-Z_]*>?$", "", text.strip())
     first_para = text.strip().splitlines()[0] if text.strip() else ""
     return clean_output(first_para)
 
