@@ -473,3 +473,55 @@ def test_a1_n1_escalation_and_distilled_student_fast_path() -> None:
     popup_html = (ROOT_DIR / "extension" / "popup.html").read_text(encoding="utf-8")
     for level in ("n1", "b2", "b1", "a2", "a1"):
         assert f'value="{level}"' in popup_html
+
+
+def test_distilled_a2_allows_noun_paraphrase_bypassing_n1_noun_retention() -> None:
+    src = "נאשמים דרשו תשלומים תוך ניצול מצוקת החברה."
+    out = "אנשים דרשו כסף כי החברה הייתה במצב קשה."
+
+    class UnpackMultiGen:
+        name = "multi"
+        supported_levels = frozenset({"a1", "a2", "b1", "b2"})
+
+        def generate_candidates(
+            self, sentence: str, allow_sampling: bool = True, level: str | None = None
+        ) -> list[str]:
+            return [out] if sentence == src and level == "a2" else []
+
+    analyses = {
+        src: AnalyzedSentence(
+            src,
+            [
+                Token("נאשמים", "נאשם", "NOUN", False, {}),
+                Token("דרשו", "דרש", "VERB", False, {"Tense": "Past"}),
+                Token("תשלומים", "תשלום", "NOUN", False, {}),
+                Token("ניצול", "ניצול", "NOUN", False, {}),
+                Token("מצוקת", "מצוקה", "NOUN", False, {}),
+                Token("החברה", "חברה", "NOUN", False, {}),
+            ],
+        ),
+        out: AnalyzedSentence(
+            out,
+            [
+                Token("אנשים", "אדם", "NOUN", False, {}),
+                Token("דרשו", "דרש", "VERB", False, {"Tense": "Past"}),
+                Token("כסף", "כסף", "NOUN", False, {}),
+                Token("החברה", "חברה", "NOUN", False, {}),
+                Token("הייתה", "היה", "VERB", False, {"Tense": "Past"}),
+                Token("קשה", "קשה", "ADJ", False, {}),
+            ],
+        ),
+    }
+    tools = LadderTools(
+        analyze_function=lambda texts: [analyses[t] for t in texts],
+        validate_function=lambda pairs: [
+            ValidationResult(True, [], 0.88) for _ in pairs
+        ],
+        fallback_function=lambda sentence: SubstitutionResult(sentence.text, [], []),
+        whitelist=frozenset({"דרש", "אדם", "כסף", "חברה", "היה", "קשה"}),
+        similarity_function=lambda srcs, outs: [0.88 for _ in srcs],
+    )
+    svc = SimplifierService(generator=UnpackMultiGen(), tools=tools)
+    res = svc.simplify_texts([src], level="a2", pass_num=1)
+    assert res[0]["text"] == out
+    assert res[0]["changed"] is True
