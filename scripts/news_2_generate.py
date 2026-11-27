@@ -9,6 +9,9 @@ Usage:
     uv run python scripts/news_2_generate.py --rehearsal
 """
 
+import json
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from tqdm import tqdm
@@ -31,9 +34,47 @@ TEACHER_MAX_NEW_TOKENS = 192
 
 def extract_teacher_reply(raw: str) -> str:
     """Keep only the first clean rewrite before any stray tags or blank lines."""
+    if "</think>" in raw:
+        raw = raw.split("</think>", 1)[1]
     text = raw.split("</simple>")[0].split("<level>")[0].split("<sentence>")[0]
     first_para = text.strip().splitlines()[0] if text.strip() else ""
     return clean_output(first_para)
+
+
+def load_http_batcher(teacher_url: str, max_workers: int = 16):
+    """Query a local OpenAI-compatible server (e.g. CUDA llama-server) in parallel."""
+    endpoint = teacher_url.rstrip("/")
+    if not endpoint.endswith("/chat/completions"):
+        endpoint = f"{endpoint}/chat/completions"
+
+    def one(system_prompt: str, user_message: str) -> str:
+        payload = json.dumps(
+            {
+                "messages": [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_message},
+                ],
+                "temperature": 0.0,
+                "max_tokens": TEACHER_MAX_NEW_TOKENS,
+            }
+        ).encode("utf-8")
+        req = urllib.request.Request(
+            endpoint,
+            data=payload,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=120) as resp:
+            body = json.loads(resp.read().decode("utf-8"))
+        content = body["choices"][0]["message"]["content"] or ""
+        return extract_teacher_reply(content)
+
+    def generate_batch(system_prompt: str, user_messages: list[str]) -> list[str]:
+        workers = max(1, min(max_workers, len(user_messages)))
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            return list(pool.map(lambda m: one(system_prompt, m), user_messages))
+
+    return generate_batch
 
 
 def load_teacher_batcher(model_name: str, revision: str | None, load_4bit: bool):
@@ -123,6 +164,10 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=NEWS_RAW_PAIRS_PATH)
     parser.add_argument("--teacher-model", default=LOCAL_LLM_MODEL)
     parser.add_argument("--teacher-revision", default=LOCAL_LLM_REVISION)
+    parser.add_argument(
+        "--teacher-url",
+        help="OpenAI-compatible base/completions URL (e.g. http://127.0.0.1:18080/v1)",
+    )
     parser.add_argument("--4bit", dest="load_4bit", action="store_true")
     parser.add_argument("--batch-size", type=int, default=8 if REHEARSAL else 16)
     parser.add_argument("--levels", nargs="+", default=list(NEWS_TRAINING_LEVELS))
@@ -164,7 +209,11 @@ def main() -> None:
 
     revision = args.teacher_revision if args.teacher_model == LOCAL_LLM_MODEL else None
     system_prompt = load_news_system_prompt()
-    generate_batch = load_teacher_batcher(args.teacher_model, revision, args.load_4bit)
+    generate_batch = (
+        load_http_batcher(args.teacher_url, max_workers=args.batch_size)
+        if args.teacher_url
+        else load_teacher_batcher(args.teacher_model, revision, args.load_4bit)
+    )
 
     for start in tqdm(range(0, len(pending), args.batch_size), desc="Generating"):
         chunk = pending[start : start + args.batch_size]
