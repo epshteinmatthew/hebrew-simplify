@@ -22,8 +22,10 @@ from dataclasses import dataclass, field, replace
 from enum import StrEnum
 
 from hebsimp.analyzer import analyze
+from hebsimp.config import FACTUALITY_NLI_DIR
 from hebsimp.generators import Generator, generate_for_all
 from hebsimp.hebrew_text import count_words, split_sentences
+from hebsimp.nli import NLIFunction, NLIScore, get_nli_verifier
 from hebsimp.records import AnalyzedSentence, ValidationResult
 from hebsimp.substitutor import (
     Change,
@@ -95,6 +97,8 @@ class LadderTools:
     whitelist: frozenset[str]
     similarity_function: SimilarityFunction | None = None
     lemma_ranks: dict[str, int] | None = None
+    nli_function: NLIFunction | None = None
+    run_nli: str = "always"
 
 
 @dataclass(frozen=True)
@@ -111,6 +115,7 @@ class Evidence:
     fallback_analyzed: tuple[AnalyzedSentence, float] | None = None
     # None when the fallback changed nothing, so there was nothing to validate.
     fallback_verdict: ValidationResult | None = None
+    prev_context: str = ""
 
 
 def reasons_of(verdict: ValidationResult) -> list[str]:
@@ -140,14 +145,23 @@ def simplicity_rank_key(
 
 
 def evaluate_candidates_for_profile(
-    evidence: Evidence, profile: ValidationProfile
+    evidence: Evidence,
+    profile: ValidationProfile,
+    nli_function: NLIFunction | None = None,
+    run_nli: str = "always",
 ) -> list[tuple[str, AnalyzedSentence | None, ValidationResult]]:
     """Return (text, analyzed_or_none, verdict) for every model candidate."""
     if evidence.model_analyzed:
         evaluated = []
         for cand_sentence, similarity in evidence.model_analyzed:
             verdict = check_pair(
-                evidence.sentence, cand_sentence, similarity, profile=profile
+                evidence.sentence,
+                cand_sentence,
+                similarity,
+                profile=profile,
+                prev_context=evidence.prev_context,
+                nli_function=nli_function,
+                run_nli=run_nli,
             )
             evaluated.append((cand_sentence.text, cand_sentence, verdict))
         return evaluated
@@ -155,11 +169,22 @@ def evaluate_candidates_for_profile(
 
 
 def evaluate_fallback_for_profile(
-    evidence: Evidence, profile: ValidationProfile
+    evidence: Evidence,
+    profile: ValidationProfile,
+    nli_function: NLIFunction | None = None,
+    run_nli: str = "always",
 ) -> ValidationResult | None:
     if evidence.fallback_analyzed is not None:
         fb_sentence, similarity = evidence.fallback_analyzed
-        return check_pair(evidence.sentence, fb_sentence, similarity, profile=profile)
+        return check_pair(
+            evidence.sentence,
+            fb_sentence,
+            similarity,
+            profile=profile,
+            prev_context=evidence.prev_context,
+            nli_function=nli_function,
+            run_nli=run_nli,
+        )
     return evidence.fallback_verdict
 
 
@@ -189,6 +214,8 @@ def choose_output(
     lemma_ranks: dict[str, int] | None = None,
     record_rung: bool = False,
     allow_partial: bool = True,
+    nli_function: NLIFunction | None = None,
+    run_nli: str = "always",
 ) -> SimplifyResult:
     """Walk the five rungs for one sentence and return the first that applies."""
     original = evidence.sentence.text
@@ -207,12 +234,16 @@ def choose_output(
 
     fallback = evidence.fallback
     fallback_text = fallback.text if fallback is not None else None
-    fallback_verdict = evaluate_fallback_for_profile(evidence, lightest)
+    fallback_verdict = evaluate_fallback_for_profile(
+        evidence, lightest, nli_function=nli_function, run_nli=run_nli
+    )
 
     # Rung 2, MODEL: try profiles strictest -> lightest, pick simplest passing beam.
     last_model_results: list[tuple[str, AnalyzedSentence | None, ValidationResult]] = []
     for profile in active_profiles:
-        evaluated = evaluate_candidates_for_profile(evidence, profile)
+        evaluated = evaluate_candidates_for_profile(
+            evidence, profile, nli_function=nli_function, run_nli=run_nli
+        )
         last_model_results = evaluated
         passing = [item for item in evaluated if item[2].passed]
         if passing:
@@ -324,11 +355,18 @@ def gather_model_evidence(
     return [[] for _ in candidates_by_needing], per_sentence_verdicts
 
 
-def model_passed_any(item: Evidence, profiles: tuple[ValidationProfile, ...]) -> bool:
+def model_passed_any(
+    item: Evidence,
+    profiles: tuple[ValidationProfile, ...],
+    nli_function: NLIFunction | None = None,
+    run_nli: str = "always",
+) -> bool:
     for profile in profiles:
         if any(
             verdict.passed
-            for _text, _cand, verdict in evaluate_candidates_for_profile(item, profile)
+            for _text, _cand, verdict in evaluate_candidates_for_profile(
+                item, profile, nli_function=nli_function, run_nli=run_nli
+            )
         ):
             return True
     return False
@@ -339,11 +377,14 @@ def add_fallback(
     tools: LadderTools,
     profiles: tuple[ValidationProfile, ...],
     use_profile_path: bool,
+    nli_function: NLIFunction | None = None,
 ) -> list[Evidence]:
     """Run the fallback where no model candidate passed, and validate its outputs."""
     updated = []
     for item in evidence:
-        if item.needs_simplifying and not model_passed_any(item, profiles):
+        if item.needs_simplifying and not model_passed_any(
+            item, profiles, nli_function=nli_function, run_nli=tools.run_nli
+        ):
             item = replace(item, fallback=tools.fallback_function(item.sentence))
         updated.append(item)
     changed = [
@@ -407,17 +448,38 @@ def simplify_many(
     )
     analyzed_iter = iter(analyzed_cands_list)
     verdicts_iter = iter(legacy_verdicts_list)
+    nli_fn = tools.nli_function
+    if nli_fn is not None:
+        raw_nli = nli_fn
+        nli_cache: dict[tuple[str, str], NLIScore] = {}
+
+        def cached_nli(pairs: list[tuple[str, str]]) -> list[NLIScore]:
+            missing = [pair for pair in dict.fromkeys(pairs) if pair not in nli_cache]
+            if missing:
+                for pair, score in zip(missing, raw_nli(missing), strict=True):
+                    nli_cache[pair] = score
+            return [nli_cache[pair] for pair in pairs]
+
+        nli_fn = cached_nli
+
     evidence = []
-    for sentence, need in zip(analyzed, needing, strict=True):
+    for index, (sentence, need) in enumerate(zip(analyzed, needing, strict=True)):
         evidence.append(
             Evidence(
                 sentence=sentence,
                 needs_simplifying=need,
                 model_verdicts=next(verdicts_iter) if need else [],
                 model_analyzed=next(analyzed_iter) if need else [],
+                prev_context=sentences[index - 1] if index > 0 else "",
             )
         )
-    evidence = add_fallback(evidence, tools, active_profiles, use_profile_path)
+    evidence = add_fallback(
+        evidence,
+        tools,
+        active_profiles,
+        use_profile_path,
+        nli_function=nli_fn,
+    )
     return [
         choose_output(
             item,
@@ -426,6 +488,8 @@ def simplify_many(
             lemma_ranks=tools.lemma_ranks,
             record_rung=explicit_profiles is not None,
             allow_partial=allow_partial,
+            nli_function=nli_fn,
+            run_nli=tools.run_nli,
         )
         for item in evidence
     ]
@@ -452,17 +516,32 @@ def simplify(
     )[0]
 
 
-def real_ladder_tools(whitelist: frozenset[str] | None = None) -> LadderTools:
+def real_ladder_tools(
+    whitelist: frozenset[str] | None = None,
+    use_nli: bool | None = None,
+    run_nli: str = "always",
+) -> LadderTools:
     """Return the ladder tools backed by the real models and data files."""
     active_whitelist = load_whitelist() if whitelist is None else whitelist
     fallback_tools = real_fallback_tools(whitelist=active_whitelist)
+    enable_nli = (
+        (FACTUALITY_NLI_DIR / "config.json").exists() if use_nli is None else use_nli
+    )
+    nli_fn = get_nli_verifier().score_pairs if enable_nli else None
     return LadderTools(
         analyze_function=lambda texts: analyze(texts, show_progress=False),
-        validate_function=validate_many,
+        validate_function=lambda pairs, wl=active_whitelist: validate_many(
+            pairs,
+            whitelist=wl,
+            nli_function=nli_fn,
+            run_nli=run_nli,
+        ),
         fallback_function=lambda s: substitute_hard_words(s, fallback_tools),
         whitelist=active_whitelist,
         similarity_function=labse_similarities,
         lemma_ranks=load_lemma_ranks(),
+        nli_function=nli_fn,
+        run_nli=run_nli,
     )
 
 

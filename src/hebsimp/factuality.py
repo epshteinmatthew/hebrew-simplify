@@ -203,7 +203,11 @@ def _extract_attribution(sentence: AnalyzedSentence) -> tuple[set[str], set[str]
     markers: set[str] = set()
     text_norm = _normalized_text(sentence)
     for phrase in EVIDENTIAL_MARKERS:
-        if re.search(rf"(?:^|[\s\"'שולבמכ]){re.escape(phrase)}", text_norm):
+        # Exclude prefix `כ` (`כלפי` = "towards") and require a right word boundary.
+        if re.search(
+            rf"(?:^|[\s\"'שולבמ]){re.escape(phrase)}(?=$|[\s.,:;!?\"'()-])",
+            text_norm,
+        ):
             classes.add("evidential")
             markers.add(phrase)
 

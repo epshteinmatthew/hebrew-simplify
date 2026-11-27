@@ -7,6 +7,7 @@ from hebsimp.config import DOCS_DIR
 from hebsimp.factuality import inspect_structure
 from hebsimp.nli import (
     NLIScore,
+    check_nli_forward,
     fix_uninitialized_rope_buffers,
     resolve_nli_label_indices,
 )
@@ -254,3 +255,48 @@ def test_check_pair_nli_escalation_and_prev_context_resolution() -> None:
     fix_uninitialized_rope_buffers(fake_model, "cpu")
     assert not torch.isnan(fake_inner.freqs_cos).any()
     assert not torch.isnan(fake_inner.freqs_sin).any()
+
+
+def test_kalpei_not_matched_as_attribution_and_whole_nli_anaphora() -> None:
+    # "כלפי" means "towards" (prefix כ + לפי), not attribution "לפי" (according to).
+    src = AnalyzedSentence(
+        "ביקורת לגיטימית כלפי עשירים.",
+        [
+            _tok("ביקורת", "ביקורת", "NOUN"),
+            _tok("לגיטימית", "לגיטימי", "ADJ"),
+            _tok("כלפי", "כלפי", "ADP"),
+            _tok("עשירים", "עשיר", "NOUN"),
+        ],
+    )
+    out = AnalyzedSentence(
+        "ביקורת נכונה על אנשים עשירים.",
+        [
+            _tok("ביקורת", "ביקורת", "NOUN"),
+            _tok("נכונה", "נכון", "ADJ"),
+            _tok("על", "על", "ADP"),
+            _tok("אנשים", "אדם", "NOUN"),
+            _tok("עשירים", "עשיר", "NOUN"),
+        ],
+    )
+    assert not any(
+        a.reason == FailureReason.ATTRIBUTION_ERROR for a in inspect_structure(src, out)
+    )
+
+    # Multi-sentence output is checked as one coherent hypothesis to keep anaphora.
+    seen_hypotheses: list[str] = []
+
+    def coherent_nli(pairs: list[tuple[str, str]]) -> list[NLIScore]:
+        seen_hypotheses.extend(h for _, h in pairs)
+        return [NLIScore(entailment=0.92, neutral=0.06, contradiction=0.02)] * len(
+            pairs
+        )
+
+    assert (
+        check_nli_forward(
+            "נפתח תיק חקירה.",
+            "פתחו תיק. זה קרה בגלל תלונה.",
+            coherent_nli,
+        )
+        is None
+    )
+    assert seen_hypotheses == ["פתחו תיק. זה קרה בגלל תלונה."]

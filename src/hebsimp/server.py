@@ -572,6 +572,8 @@ class SimplifierService:
                 self.tools.analyze_function(["שלום."])
                 if self.tools.similarity_function is not None:
                     self.tools.similarity_function(["שלום."], ["שלום."])
+                if self.tools.nli_function is not None:
+                    self.tools.nli_function([("שלום.", "שלום.")])
             if load_circumlocution:
                 self._get_circumlocution()
             self.ready = True
@@ -707,6 +709,8 @@ class SimplifierService:
             unp_a,
             sim,
             profile=circumlocution_profile(),
+            nli_function=self.tools.nli_function,
+            run_nli=self.tools.run_nli,
         )
         if not stage1_verdict.passed or unpacked.strip() == sentence.strip():
             return self._run_grammar_fast(
@@ -725,7 +729,14 @@ class SimplifierService:
                 [sentence] * len(smoothed_cands), smoothed_cands
             )
             best = _pick_passing_against_original(
-                src_a, smoothed_cands, cand_analyzed, cand_sims, rungs, unp_a
+                src_a,
+                smoothed_cands,
+                cand_analyzed,
+                cand_sims,
+                rungs,
+                unp_a,
+                nli_function=self.tools.nli_function,
+                run_nli=self.tools.run_nli,
             )
             if best is not None:
                 return SimplifyResult(best, SimplifyPath.MODEL, [], rung=target_level)
@@ -936,6 +947,8 @@ def _pick_passing_against_original(
     cand_sims: list[float],
     rungs: tuple[ValidationProfile, ...],
     stage1_analyzed: AnalyzedSentence | None = None,
+    nli_function: Any | None = None,
+    run_nli: str = "always",
 ) -> str | None:
     """Return the first candidate passing a relaxed-length target profile."""
     for profile in rungs:
@@ -968,7 +981,12 @@ def _pick_passing_against_original(
                 if not _verb_lemmas(stage1_analyzed).issubset(_verb_lemmas(cand_a)):
                     continue
             verdict: ValidationResult = check_pair(
-                orig_analyzed, cand_a, sim, profile=circ_prof
+                orig_analyzed,
+                cand_a,
+                sim,
+                profile=circ_prof,
+                nli_function=nli_function,
+                run_nli=run_nli,
             )
             if verdict.passed:
                 return text
@@ -1017,6 +1035,8 @@ def load_default_service(
         whitelist=tools.whitelist,
         similarity_function=tools.similarity_function,
         lemma_ranks=tools.lemma_ranks,
+        nli_function=tools.nli_function,
+        run_nli=tools.run_nli,
     )
 
     def fast_hard_words(sentence: str) -> list[str]:

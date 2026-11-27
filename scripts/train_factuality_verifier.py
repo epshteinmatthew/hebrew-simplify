@@ -193,12 +193,12 @@ def load_hebnli_replay(
     contradict_idx: int,
     seed: int = RANDOM_SEED,
 ) -> list[dict]:
-    """Sample general HebNLI pairs so domain fine-tuning preserves calibration."""
+    """Stream general HebNLI pairs so domain fine-tuning preserves calibration."""
     if limit <= 0:
         return []
     from datasets import load_dataset
 
-    ds = load_dataset("HebArabNlpProject/HebNLI", split="train")
+    ds = load_dataset("HebArabNlpProject/HebNLI", split="train", streaming=True)
     label_map = {
         0: entail_idx,
         1: neutral_idx,
@@ -211,12 +211,11 @@ def load_hebnli_replay(
         "סתירה": contradict_idx,
     }
     rows: list[dict] = []
-    shuffled = ds.shuffle(seed=seed)
-    for row in shuffled:
-        p = str(row.get("premise") or row.get("sentence1") or "").strip()
-        h = str(row.get("hypothesis") or row.get("sentence2") or "").strip()
-        raw_lbl = row.get("label")
-        if raw_lbl is None or p == "" or h == "":
+    for row in ds.shuffle(seed=seed, buffer_size=10_000):
+        p = str(row.get("translation1") or row.get("premise") or "").strip()
+        h = str(row.get("translation2") or row.get("hypothesis") or "").strip()
+        raw_lbl = row.get("original_label") or row.get("label")
+        if raw_lbl is None or not p or not h:
             continue
         mapped = label_map.get(raw_lbl)
         if mapped is None:
@@ -282,6 +281,13 @@ def main() -> None:
         args.base_model, trust_remote_code=trust
     )
     fix_uninitialized_rope_buffers(model, model.device)
+    # NeoBERTConfig stores RoPE table length as `max_length`, which triggers a
+    # false-positive GenerationConfig check in transformers v5 save_pretrained().
+    # Patch the class rather than setting an instance attribute on `model.config`
+    # so `model.config.__dict__` stays JSON-serializable.
+    config_cls = type(model.config)
+    if hasattr(config_cls, "_get_generation_parameters"):
+        config_cls._get_generation_parameters = lambda _self: {}
     ent_idx, neu_idx, con_idx = resolve_nli_label_indices(
         getattr(model.config, "id2label", None)
     )
@@ -309,14 +315,16 @@ def main() -> None:
         per_device_train_batch_size=args.batch_size,
         per_device_eval_batch_size=args.batch_size * 2,
         learning_rate=args.lr,
-        warmup_ratio=0.1,
+        warmup_steps=50,
         eval_strategy="epoch" if dev_ds else "no",
         save_strategy="epoch" if dev_ds else "no",
         load_best_model_at_end=bool(dev_ds),
         metric_for_best_model="eval_loss" if dev_ds else None,
+        greater_is_better=False,
         bf16=use_bf16,
         logging_steps=25,
         save_total_limit=2,
+        report_to="none",
         seed=RANDOM_SEED,
     )
     trainer = Trainer(
