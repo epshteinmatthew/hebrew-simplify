@@ -169,12 +169,14 @@ class LlamaCppGenerator:
     def generate_candidates(
         self, sentence: str, allow_sampling: bool = True
     ) -> list[str]:
-        prompt = format_student_user_message(sentence, level="intermediate")
-        cap = min(LOCAL_LLM_MAX_NEW_TOKENS, max(72, len(sentence.split()) * 5))
+        normalized_input = sentence.replace("\u05be", "-")
+        prompt = format_student_user_message(normalized_input, level="intermediate")
+        cap = min(LOCAL_LLM_MAX_NEW_TOKENS, max(72, len(normalized_input.split()) * 5))
         first = self.complete(prompt, temperature=0.0, max_tokens=cap)
         candidates = [first] if first else []
         if allow_sampling and (
-            self.hard_words_function(sentence) or first.strip() == sentence.strip()
+            self.hard_words_function(sentence)
+            or first.strip() == normalized_input.strip()
         ):
             second = self.complete(prompt, temperature=0.35, max_tokens=cap)
             if second and second not in candidates:
