@@ -132,9 +132,11 @@ def test_build_nli_training_rows_splits_without_leakage() -> None:
             "prev_context": "",
         },
     ]
-    tr, dv = mod.build_nli_training_rows(rows, entail_idx=0, contradict_idx=1)
+    tr, dv = mod.build_nli_training_rows(
+        rows, entail_idx=0, neutral_idx=2, contradict_idx=1
+    )
     combined = tr + dv
     assert any(
         r["label"] == 0 and "אתמול נערכה הצבעה." in r["premise"] for r in combined
     )
-    assert any(r["label"] == 1 for r in combined)
+    assert any(r["label"] in (1, 2) for r in combined)

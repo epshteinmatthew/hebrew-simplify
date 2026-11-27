@@ -103,11 +103,20 @@ class HuggingFaceNLIVerifier:
         max_length: int = 384,
         trust_remote_code: bool | None = None,
     ) -> HuggingFaceNLIVerifier:
+        from pathlib import Path
+
         from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
         dev = device or detect_device()
+        local_custom = Path(model_id).is_dir() and any(
+            Path(model_id).glob("modeling_*.py")
+        )
         trust = (
-            ("neodictabert" in model_id.lower() or "dicta-il/" in model_id.lower())
+            (
+                "neodictabert" in model_id.lower()
+                or "dicta-il/" in model_id.lower()
+                or local_custom
+            )
             if trust_remote_code is None
             else trust_remote_code
         )
