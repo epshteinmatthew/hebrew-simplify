@@ -315,3 +315,125 @@ def test_pronoun_context_and_stage2_verb_guard() -> None:
     assert s1 in seen_prompts[-1]
     assert s2_unp in res[0]["text"]
     assert s2_corrupt not in res[0]["text"]
+
+
+def test_pass1_rejects_corrupted_verb_with_none_lemma() -> None:
+    src = "הוא ביקש שיראה וירים יד."
+    bad = "הוא ביקש שיראה וירמה יד."
+    wl = frozenset({"ביקש", "הראה", "יד", "הרים"})
+    analyses = {
+        src: AnalyzedSentence(
+            src,
+            [
+                Token("הוא", "הוא", "PRON", False, {}),
+                Token("ביקש", "ביקש", "VERB", False, {"Tense": "Past"}),
+                Token("שיראה", "הראה", "VERB", False, {"Tense": "Fut"}),
+                Token("וירים", "הרים", "VERB", False, {"Tense": "Fut"}),
+                Token("יד", "יד", "NOUN", False, {}),
+            ],
+        ),
+        bad: AnalyzedSentence(
+            bad,
+            [
+                Token("הוא", "הוא", "PRON", False, {}),
+                Token("ביקש", "ביקש", "VERB", False, {"Tense": "Past"}),
+                Token("שיראה", "הראה", "VERB", False, {"Tense": "Fut"}),
+                Token("וירמה", None, "VERB", False, {"Tense": "Fut"}),
+                Token("יד", "יד", "NOUN", False, {}),
+            ],
+        ),
+    }
+    tools = LadderTools(
+        analyze_function=lambda texts: [analyses[t] for t in texts],
+        validate_function=lambda pairs: [
+            ValidationResult(True, [], 0.99) for _ in pairs
+        ],
+        fallback_function=lambda sentence: SubstitutionResult(sentence.text, [], []),
+        whitelist=wl,
+        similarity_function=lambda srcs, outs: [0.99 for _ in srcs],
+    )
+    svc = SimplifierService(generator=FakeGenerator({src: [bad]}), tools=tools)
+    res = svc.simplify_texts([src], level="light", pass_num=1)
+    assert res[0]["text"] == src
+    assert res[0]["changed"] is False
+
+
+def test_circumlocution_profile_allows_noun_paraphrase_and_court_descriptor() -> None:
+    from hebsimp.validator import check_names_kept, check_pair, circumlocution_profile
+
+    src = AnalyzedSentence(
+        "התביעה הוגשה היום (חמישי) לבית משפט השלום בנצרת בגין עושק.",
+        [
+            Token("התביעה", "תביעה", "NOUN", False, {}),
+            Token("הוגשה", "הוגש", "VERB", False, {"Tense": "Past"}),
+            Token("חמישי", "חמישה", "PROPN", True, {}),
+            Token("לבית", "בית", "NOUN", False, {}),
+            Token("משפט", "משפט", "NOUN", False, {}),
+            Token("השלום", "שלום", "PROPN", True, {}),
+            Token("בנצרת", "נצרת", "PROPN", True, {}),
+            Token("עושק", "עושק", "NOUN", False, {}),
+        ],
+    )
+    out = AnalyzedSentence(
+        "המדינה הגישה לבית המשפט בנצרת בקשה להעניש אותו כי עשה מעשים רעים.",
+        [
+            Token("המדינה", "מדינה", "NOUN", False, {}),
+            Token("הגישה", "הגיש", "VERB", False, {"Tense": "Past"}),
+            Token("לבית", "בית", "NOUN", False, {}),
+            Token("המשפט", "משפט", "NOUN", False, {}),
+            Token("בנצרת", "נצרת", "PROPN", True, {}),
+            Token("מעשים", "מעשה", "NOUN", False, {}),
+        ],
+    )
+    verdict = check_pair(src, out, 0.86, profile=circumlocution_profile())
+    assert verdict.passed, verdict.failures
+    # Person/place named שלום without "משפט" preceding it is still required.
+    person_src = AnalyzedSentence(
+        "שלום הגיע לירושלים.",
+        [
+            Token("שלום", "שלום", "PROPN", True, {}),
+            Token("לירושלים", "ירושלים", "PROPN", True, {}),
+        ],
+    )
+    assert check_names_kept(person_src, out) is not None
+
+
+def test_circumlocution_word_catches_plural_root_echo_and_deterministic_sentence() -> (
+    None
+):
+    from hebsimp.circumlocution import _echoes_target
+
+    assert _echoes_target("כל היבשות והאזורים", "היבשת") is True
+    assert _echoes_target("חלק גדול של העולם", "היבשת") is False
+
+    seen_temps: list[float] = []
+
+    class FakeCirc:
+        def create_chat_completion(self, messages, temperature, max_tokens):
+            seen_temps.append(temperature)
+            return {"choices": [{"message": {"content": "טקסט פשוט."}}]}
+
+    circ = CircumlocutionModel(llm=FakeCirc())
+    assert circ.circumlocute_sentence("משפט קשה.", level="beginner") == "טקסט פשוט."
+    assert seen_temps == [0.0]
+
+
+def test_gguf_generator_normalizes_maqaf_before_prompting() -> None:
+    from hebsimp.local_llm_generator import LlamaCppGenerator
+
+    seen_msgs: list[str] = []
+
+    class FakeLlama:
+        def create_chat_completion(self, messages, temperature, max_tokens):
+            seen_msgs.append(messages[1]["content"])
+            return {"choices": [{"message": {"content": "<simple>אל-בטוף</simple>"}}]}
+
+    gen = LlamaCppGenerator(
+        llm=FakeLlama(),
+        hard_words_function=lambda _s: [],
+        system_prompt="sys",
+    )
+    out = gen.generate_candidates("ראש המועצה אל־בטוף.", allow_sampling=False)
+    assert out == ["אל-בטוף"]
+    assert "אל-בטוף" in seen_msgs[0]
+    assert "\u05be" not in seen_msgs[0]

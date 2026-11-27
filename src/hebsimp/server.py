@@ -35,6 +35,7 @@ from hebsimp.substitutor import SubstitutionResult
 from hebsimp.validator import (
     THIRD_PERSON_SUBJECT_PRONOUNS,
     ValidationProfile,
+    bare_word,
     check_pair,
     circumlocution_profile,
     offlist_lemmas,
@@ -378,6 +379,18 @@ def _verb_lemmas(analyzed: AnalyzedSentence) -> set[str]:
     }
 
 
+def _has_corrupted_verb(source: AnalyzedSentence, output: AnalyzedSentence) -> bool:
+    """Return True if output introduces an unrecognized non-PROPN verb (lemma=None)."""
+    src_words = {bare_word(t) for t in source.tokens}
+    return any(
+        t.pos in ("VERB", "AUX")
+        and not t.is_proper_noun
+        and t.lemma is None
+        and bare_word(t) not in src_words
+        for t in output.tokens
+    )
+
+
 def _effective_level(level: str, pass_num: int) -> str:
     """Escalate one rung per repeated pass."""
     ladder = ("light", "intermediate", "beginner")
@@ -416,6 +429,30 @@ class SimplifierService:
             return self.circumlocution
         return None
 
+    def _reject_corrupted_verbs(
+        self, originals: list[str], results: list[SimplifyResult]
+    ) -> list[SimplifyResult]:
+        if self.tools is None:
+            return results
+        changed_indices = [
+            i
+            for i, (orig, res) in enumerate(zip(originals, results, strict=True))
+            if res.path == SimplifyPath.MODEL and res.text.strip() != orig.strip()
+        ]
+        if not changed_indices:
+            return results
+        src_texts = [originals[i] for i in changed_indices]
+        out_texts = [results[i].text for i in changed_indices]
+        analyzed = self.tools.analyze_function(src_texts + out_texts)
+        half = len(changed_indices)
+        filtered = list(results)
+        for pos, idx in enumerate(changed_indices):
+            if _has_corrupted_verb(analyzed[pos], analyzed[half + pos]):
+                filtered[idx] = SimplifyResult(
+                    originals[idx], SimplifyPath.UNCHANGED, []
+                )
+        return filtered
+
     def _run_grammar_fast(
         self,
         sentences: list[str],
@@ -426,13 +463,16 @@ class SimplifierService:
         greedy_gen: Generator = _GreedyFirstWrapper(
             self.generator, allow_sampling=False
         )
-        results = simplify_many(
+        results = self._reject_corrupted_verbs(
             sentences,
-            greedy_gen,
-            tools=self.tools,
-            rungs=rungs,
-            always_simplify=always_simplify,
-            allow_partial=self.allow_partial,
+            simplify_many(
+                sentences,
+                greedy_gen,
+                tools=self.tools,
+                rungs=rungs,
+                always_simplify=always_simplify,
+                allow_partial=self.allow_partial,
+            ),
         )
         retry_indices = [
             i for i, r in enumerate(results) if r.path == SimplifyPath.UNCHANGED
@@ -442,13 +482,17 @@ class SimplifierService:
         sampled_gen: Generator = _GreedyFirstWrapper(
             self.generator, allow_sampling=True
         )
-        retried = simplify_many(
-            [sentences[i] for i in retry_indices],
-            sampled_gen,
-            tools=self.tools,
-            rungs=rungs,
-            always_simplify=always_simplify,
-            allow_partial=self.allow_partial,
+        retry_sources = [sentences[i] for i in retry_indices]
+        retried = self._reject_corrupted_verbs(
+            retry_sources,
+            simplify_many(
+                retry_sources,
+                sampled_gen,
+                tools=self.tools,
+                rungs=rungs,
+                always_simplify=always_simplify,
+                allow_partial=self.allow_partial,
+            ),
         )
         merged = list(results)
         for idx, res in zip(retry_indices, retried, strict=True):
@@ -708,7 +752,7 @@ def _pick_passing_against_original(
             check_offlist=False,
             require_simplification_progress=False,
             forbid_new_pronouns=False,
-            min_noun_retention=0.35,
+            min_noun_retention=0.0,
             forbid_tense_shift=True,
         )
         for text, cand_a, sim in zip(cand_texts, cand_analyzed, cand_sims, strict=True):
@@ -719,6 +763,8 @@ def _pick_passing_against_original(
                     or count_words(text) <= count_words(s1_text) - 2
                 )
                 if not split_or_trimmed:
+                    continue
+                if _has_corrupted_verb(stage1_analyzed, cand_a):
                     continue
                 if not _verb_lemmas(stage1_analyzed).issubset(_verb_lemmas(cand_a)):
                     continue

@@ -24,8 +24,8 @@ from hebsimp.pair_filter import clean_output
 WORD_EXPLAIN_PROMPT = """אתה מורה לעברית למתחילים (רמה א').
 הסבר את מילת המטרה בכמה מילים קלות ויומיומיות מאוד (2 עד 5 מילים בלבד!).
 אסור לכתוב הקדמות מילון כמו "זה אומר", "זהו ביטוי", "מדובר ב".
-למושג או שם עצם תן הסבר קצר במילים קלות (לא מילה קשה באותה מידה, כמו "עירייה"
-במקום "מועצה"). למילת יחס או קישור תן תחליף יומיומי קצר (כמו "על" / "בקשר ל-").
+תן הסבר מדויק וקל במשמעות (בלי להמציא משמעות רחבה מדי כמו "העולם" במקום "היבשת",
+ובלי להשתמש בשורש של מילת המטרה). למילת יחס תן תחליף קצר (כמו "על" / "בקשר ל-").
 
 דוגמה 1:
 משפט: אירעו גניבות והתפרצויות באתר.
@@ -45,6 +45,12 @@ WORD_EXPLAIN_PROMPT = """אתה מורה לעברית למתחילים (רמה �
 החלפה: על
 הסבר: בקשר ל-
 
+דוגמה 4:
+משפט: מנהיגים רבים הגיעו מכל היבשת.
+מטרה: היבשת
+החלפה: חלק גדול של העולם
+הסבר: שטח אדמה גדול כמו אירופה
+
 עכשיו ענה רק על הקלט הבא (בדיוק בפורמט "החלפה:" ו"הסבר:", בלי להשתמש במילה
 "{target}"):
 משפט: {context}
@@ -57,7 +63,7 @@ SENTENCE_UNPACK_PROMPT = """אתה מורה לעברית פשוטה. פשט את
 והזמן הדקדוקי של הפעלים.
 אם המשפט מתחיל בכינוי גוף (הוא/היא/הם/הן), שמור על הכינוי או החלף בשם המדויק
 מההקשר הקודם; אל תמציא מילה כללית כמו "אדם".
-החזר שורה אחת של הטקסט המפושט בעברית, בלי הקדמות ובלי דוגמאות נוספות.
+החזר שורה אחת של הטקסט המפושט בעברית, בלי הקדמות ובלי להעתיק מילים מהדוגמאות.
 
 דוגמה 1:
 משפט: עאהד והנאשמים המשיכו לדרוש תשלומים תוך ניצול מצוקת החברה.
@@ -69,6 +75,7 @@ SENTENCE_UNPACK_PROMPT = """אתה מורה לעברית פשוטה. פשט את
 מילים קשות: מוחה, דיווח
 פישוט: הרבה תושבים מפגינים ברחוב הראשי נגד זה שמעלים את המסים, לפי מה שמדווחים מהמקום.
 
+עכשיו פשט רק את המשפט הבא (אסור להעתיק תוכן מדוגמאות 1-2):
 {context_block}משפט: {sentence}
 מילים קשות: {hard_words}
 פישוט:"""
@@ -127,6 +134,20 @@ def _strip_one_prefix(word: str) -> str:
     if len(word) > 3 and word[0] in "הבולמשכ":
         return word[1:]
     return word
+
+
+def _echoes_target(text: str, target: str) -> bool:
+    """Return True when text repeats target or a close plural/stem inflection."""
+    bare_target = _strip_one_prefix(target)
+    if target in text or (len(bare_target) >= 3 and bare_target in text):
+        return True
+    stem = bare_target[:3]
+    if len(bare_target) >= 4:
+        for raw_tok in text.split():
+            tok_bare = _strip_one_prefix(raw_tok.strip(".,:;!?\"'()-"))
+            if len(tok_bare) >= 4 and tok_bare.startswith(stem):
+                return True
+    return False
 
 
 def _strip_repeated_neighbor(replacement: str, word: str, context: str) -> str:
@@ -202,19 +223,12 @@ class CircumlocutionModel:
         rep_ctx_overlap = sum(
             1 for w in replacement.split() if w.strip(".,:;!?\"'") in ctx_words
         )
-        echoes_target = clean_word in replacement or (
-            len(bare_target) >= 3 and bare_target in replacement
-        )
+        echoes_target = _echoes_target(replacement, clean_word)
         echoes_context = len(ctx_words) >= 3 and rep_ctx_overlap >= 2
         echoes = echoes_target or echoes_context
-        gloss_echoes = (
-            clean_word in gloss
-            or (len(bare_target) >= 3 and bare_target in gloss)
-            or (
-                len(ctx_words) >= 3
-                and sum(1 for w in gloss.split() if w.strip(".,:;!?\"'") in ctx_words)
-                >= 2
-            )
+        gloss_echoes = _echoes_target(gloss, clean_word) or (
+            len(ctx_words) >= 3
+            and sum(1 for w in gloss.split() if w.strip(".,:;!?\"'") in ctx_words) >= 2
         )
         if (echoes or gloss_echoes) and not gloss_echoes:
             replacement = gloss
@@ -268,7 +282,7 @@ class CircumlocutionModel:
             hard_words=hard_str,
         )
         cap = min(CIRCUMLOCUTION_MAX_NEW_TOKENS, max(72, len(sentence.split()) * 6))
-        raw = self._ask(prompt, max_tokens=cap, temperature=0.25)
+        raw = self._ask(prompt, max_tokens=cap, temperature=0.0)
         first_block = raw.split("\n\n", 1)[0]
         first_block = re.split(r"\n\s*(?:משפט|מילים קשות)\s*:", first_block)[0]
         return clean_output(first_block) or sentence

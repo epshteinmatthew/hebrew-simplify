@@ -178,12 +178,12 @@ def circumlocution_profile(
         max_sentences=5,
         min_length_ratio=0.70,
         max_length_ratio=2.20,
-        min_similarity=0.72,
+        min_similarity=0.75,
         allow_kept_source_lemmas=True,
         check_offlist=False,
         require_simplification_progress=False,
         forbid_new_pronouns=False,
-        min_noun_retention=0.35,
+        min_noun_retention=0.0,
         forbid_tense_shift=True,
     )
 
@@ -541,6 +541,21 @@ ACRONYM_EXPANSIONS: dict[str, tuple[str, ...]] = {
     "אום": ("אומות מאוחדות",),
 }
 
+WEEKDAY_NAMES = frozenset({"ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"})
+
+
+def _is_court_tier_descriptor(tokens: list[Token], idx: int, output_text: str) -> bool:
+    """Allow 'בית משפט השלום' -> 'בית המשפט' while keeping person names strict."""
+    if idx <= 0:
+        return False
+    prev_word = fold_for_matching(bare_word(tokens[idx - 1]))
+    cur_word = fold_for_matching(bare_word(tokens[idx]))
+    return (
+        cur_word in {"שלום", "השלום"}
+        and "משפט" in prev_word
+        and ("בית משפט" in output_text or "בית המשפט" in output_text)
+    )
+
 
 def check_names_kept(
     source: AnalyzedSentence, output: AnalyzedSentence
@@ -554,9 +569,15 @@ def check_names_kept(
     output_text = fold_for_matching(output.text)
     month_names = load_month_names()
     missing = []
-    for token in proper_noun_tokens(source):
+    seen_surfaces: set[str] = set()
+    for idx, token in enumerate(source.tokens):
+        if not token.is_proper_noun or token.surface in seen_surfaces:
+            continue
+        seen_surfaces.add(token.surface)
         forms = name_forms(token)
-        if any(form in month_names for form in forms):
+        if any(form in month_names or form in WEEKDAY_NAMES for form in forms):
+            continue
+        if _is_court_tier_descriptor(source.tokens, idx, output_text):
             continue
         expanded = any(
             exp in output_text
