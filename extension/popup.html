@@ -11,7 +11,7 @@
       width: 240px;
       background: #ffffff;
       color: #111111;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-family: "Newsreader", "Frank Ruhl Libre", Georgia, serif;
     }
     .row {
       display: flex;
@@ -19,7 +19,7 @@
       justify-content: space-between;
       gap: 8px;
       margin-bottom: 8px;
-      font-size: 12px;
+      font-size: 12.5px;
     }
     select {
       width: 125px;
@@ -90,6 +90,10 @@
       <option value="inline" selected>Inline replace</option>
       <option value="parenthesis">Parentheses</option>
     </select>
+  </div>
+  <div class="row">
+    <label for="showChangesToggle" style="cursor:pointer;">Show changes</label>
+    <input id="showChangesToggle" type="checkbox" style="cursor:pointer; accent-color:#111111;" />
   </div>
   <details style="margin-bottom:8px; font-size:11px;">
     <summary style="cursor:pointer; color:#555555;">Server settings</summary>

@@ -11,12 +11,13 @@ if (!window.__hebsimpLoaded) {
   function getSettings() {
     return new Promise((resolve) => {
       api.storage.local.get(
-        { level: "b1", wordStyle: "inline" },
+        { level: "b1", wordStyle: "inline", showChanges: false },
         (items) => {
           const raw = items?.level || "b1";
           resolve({
             level: LEGACY_LEVELS[raw] || raw,
             wordStyle: items?.wordStyle || "inline",
+            showChanges: Boolean(items?.showChanges),
           });
         }
       );
@@ -53,8 +54,112 @@ if (!window.__hebsimpLoaded) {
         width: 35% !important;
         animation: hebsimp-sweep 1.1s linear infinite;
       }
+      .hebsimp-del {
+        background: #fee2e2;
+        color: #991b1b;
+        text-decoration: line-through;
+        padding: 0 3px;
+        border-radius: 4px;
+      }
+      .hebsimp-add {
+        background: #dcfce7;
+        color: #14532d;
+        text-decoration: none;
+        border-bottom: 1.5px solid #14532d;
+        padding: 0 3px;
+        border-radius: 4px;
+      }
     `;
     (document.head || document.documentElement).appendChild(style);
+  }
+
+  function computeWordDiff(src, out) {
+    const a = (src || "").trim() ? src.trim().split(/\s+/) : [];
+    const b = (out || "").trim() ? out.trim().split(/\s+/) : [];
+    const n = a.length;
+    const m = b.length;
+    if (n * m > 250000) {
+      return [{ type: "eq", text: out }];
+    }
+    const dp = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+    for (let i = n - 1; i >= 0; i--) {
+      for (let j = m - 1; j >= 0; j--) {
+        dp[i][j] = a[i] === b[j]
+          ? dp[i + 1][j + 1] + 1
+          : Math.max(dp[i + 1][j], dp[i][j + 1]);
+      }
+    }
+    const ops = [];
+    let i = 0;
+    let j = 0;
+    while (i < n && j < m) {
+      if (a[i] === b[j]) {
+        ops.push({ type: "eq", text: b[j] });
+        i++;
+        j++;
+      } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+        ops.push({ type: "del", text: a[i] });
+        i++;
+      } else {
+        ops.push({ type: "add", text: b[j] });
+        j++;
+      }
+    }
+    while (i < n) ops.push({ type: "del", text: a[i++] });
+    while (j < m) ops.push({ type: "add", text: b[j++] });
+    const merged = [];
+    for (const op of ops) {
+      const prev = merged[merged.length - 1];
+      if (prev && prev.type === op.type) {
+        prev.text += " " + op.text;
+      } else {
+        merged.push({ ...op });
+      }
+    }
+    return merged;
+  }
+
+  function renderElementContent(el, srcText, outText, showChanges) {
+    ensureStyles();
+    if (!el.dataset.hebsimpSource) {
+      el.dataset.hebsimpSource = srcText;
+    }
+    el.dataset.hebsimpSimplified = outText;
+    if (!showChanges) {
+      el.textContent = outText;
+      return;
+    }
+    const orig = el.dataset.hebsimpSource || srcText;
+    const ops = computeWordDiff(orig, outText);
+    const frag = document.createDocumentFragment();
+    ops.forEach((op, idx) => {
+      if (idx > 0) frag.appendChild(document.createTextNode(" "));
+      if (op.type === "del") {
+        const del = document.createElement("del");
+        del.className = "hebsimp-del";
+        del.textContent = op.text;
+        frag.appendChild(del);
+      } else if (op.type === "add") {
+        const ins = document.createElement("ins");
+        ins.className = "hebsimp-add";
+        ins.textContent = op.text;
+        frag.appendChild(ins);
+      } else {
+        frag.appendChild(document.createTextNode(op.text));
+      }
+    });
+    el.replaceChildren(frag);
+  }
+
+  function refreshAllSimplifiedElements(showChanges) {
+    document.querySelectorAll("[data-hebsimp-simplified]").forEach((el) => {
+      renderElementContent(
+        el,
+        el.dataset.hebsimpSource || "",
+        el.dataset.hebsimpSimplified || "",
+        showChanges
+      );
+    });
   }
 
   function showProgress(label, percent = null, isError = false) {
@@ -156,7 +261,7 @@ if (!window.__hebsimpLoaded) {
   }
 
   async function simplifySelection() {
-    const { level, wordStyle } = await getSettings();
+    const { level, wordStyle, showChanges } = await getSettings();
     const active = document.activeElement;
 
     if (
@@ -255,7 +360,8 @@ if (!window.__hebsimpLoaded) {
       range.deleteContents();
       const span = document.createElement("span");
       span.dataset.hebsimpPass = String(pass);
-      span.textContent = replacement;
+      const origSource = prevSpan?.dataset?.hebsimpSource || raw;
+      renderElementContent(span, origSource, replacement, showChanges);
       range.insertNode(span);
       flashChanged(span);
 
@@ -317,13 +423,25 @@ if (!window.__hebsimpLoaded) {
     }
     const prevPass = Number(document.documentElement.dataset.hebsimpPass || "0");
     const pass = prevPass + 1;
-    const texts = activeBlocks.map((el) => (el.innerText || "").trim());
+    const texts = activeBlocks.map((el) => {
+      const current = (el.dataset.hebsimpSimplified || el.innerText || "").trim();
+      if (!el.dataset.hebsimpSource) {
+        el.dataset.hebsimpSource = current;
+      }
+      return current;
+    });
     showProgress(`Simplifying 0/${activeBlocks.length} blocks (pass ${pass})...`, 2);
     return { ok: true, texts, level, pass };
   }
 
   api.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (!msg || typeof msg !== "object") return false;
+
+    if (msg.type === "SET_SHOW_CHANGES") {
+      refreshAllSimplifiedElements(Boolean(msg.showChanges));
+      sendResponse({ ok: true });
+      return false;
+    }
 
     if (msg.type === "SIMPLIFY_SELECTION") {
       simplifySelection()
@@ -343,8 +461,15 @@ if (!window.__hebsimpLoaded) {
       const el = activeBlocks[msg.index];
       if (el && typeof msg.text === "string" && msg.text.trim()) {
         if (msg.changed) {
-          el.textContent = msg.text;
-          flashChanged(el);
+          getSettings().then(({ showChanges }) => {
+            renderElementContent(
+              el,
+              el.dataset.hebsimpSource || "",
+              msg.text,
+              showChanges
+            );
+            flashChanged(el);
+          });
         }
       }
       const done = msg.doneCount || msg.index + 1;

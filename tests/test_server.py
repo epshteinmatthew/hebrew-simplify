@@ -233,11 +233,14 @@ def test_extension_manifest_and_settings_present() -> None:
     popup_html = (ext_dir / "popup.html").read_text(encoding="utf-8")
     assert "levelSelect" in popup_html
     assert "wordStyleSelect" in popup_html
+    assert "showChangesToggle" in popup_html
     assert "progressFill" in popup_html
     assert "Simplify page content" in popup_html
     content_js = (ext_dir / "content.js").read_text(encoding="utf-8")
     assert "SIMPLIFY_SELECTION" in content_js
     assert "PAGE_CHUNK" in content_js
+    assert "SET_SHOW_CHANGES" in content_js
+    assert "computeWordDiff" in content_js
     assert "hebsimp-progress" in content_js
     bg_js = (ext_dir / "background.js").read_text(encoding="utf-8")
     assert "PAGE_PROGRESS" in bg_js

@@ -2,6 +2,7 @@ const api = globalThis.browser ?? globalThis.chrome;
 const btn = document.getElementById("simplifyPageBtn");
 const levelEl = document.getElementById("levelSelect");
 const wordStyleEl = document.getElementById("wordStyleSelect");
+const showChangesEl = document.getElementById("showChangesToggle");
 const serverUrlEl = document.getElementById("serverUrlInput");
 const apiKeyEl = document.getElementById("apiKeyInput");
 const progressTrack = document.getElementById("progressTrack");
@@ -39,10 +40,11 @@ function normalizeLevel(raw) {
 }
 
 api.storage.local.get(
-  { level: "b1", wordStyle: "inline", serverUrl: "", apiKey: "" },
+  { level: "b1", wordStyle: "inline", showChanges: false, serverUrl: "", apiKey: "" },
   (items) => {
     levelEl.value = normalizeLevel(items?.level);
     if (items?.wordStyle) wordStyleEl.value = items.wordStyle;
+    if (showChangesEl) showChangesEl.checked = Boolean(items?.showChanges);
     if (serverUrlEl && items?.serverUrl) serverUrlEl.value = items.serverUrl;
     if (apiKeyEl && items?.apiKey) apiKeyEl.value = items.apiKey;
   }
@@ -74,6 +76,20 @@ levelEl.addEventListener("change", () => {
 wordStyleEl.addEventListener("change", () => {
   api.storage.local.set({ wordStyle: wordStyleEl.value });
 });
+
+if (showChangesEl) {
+  showChangesEl.addEventListener("change", () => {
+    const showChanges = Boolean(showChangesEl.checked);
+    api.storage.local.set({ showChanges });
+    if (activeTabId) {
+      api.tabs.sendMessage(
+        activeTabId,
+        { type: "SET_SHOW_CHANGES", showChanges },
+        () => { void api.runtime.lastError; }
+      );
+    }
+  });
+}
 
 if (serverUrlEl) {
   serverUrlEl.addEventListener("change", async () => {
