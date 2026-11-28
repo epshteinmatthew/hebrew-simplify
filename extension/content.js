@@ -11,12 +11,12 @@ if (!window.__hebsimpLoaded) {
   function getSettings() {
     return new Promise((resolve) => {
       api.storage.local.get(
-        { level: "b1", wordStyle: "inline", showChanges: false },
+        { level: "b1", wordStyle: "popup", showChanges: false },
         (items) => {
           const raw = items?.level || "b1";
           resolve({
             level: LEGACY_LEVELS[raw] || raw,
-            wordStyle: items?.wordStyle || "inline",
+            wordStyle: items?.wordStyle || "popup",
             showChanges: Boolean(items?.showChanges),
           });
         }
@@ -69,9 +69,129 @@ if (!window.__hebsimpLoaded) {
         padding: 0 3px;
         border-radius: 4px;
       }
+      .hebsimp-word-gloss {
+        border-bottom: 2px dotted #111827;
+        text-decoration: none;
+        cursor: pointer;
+        border-radius: 2px;
+        transition: background-color 0.15s ease;
+      }
+      .hebsimp-word-gloss:hover {
+        background-color: rgba(17, 24, 39, 0.07);
+      }
     `;
     (document.head || document.documentElement).appendChild(style);
   }
+
+  let activePopupHideTimer = null;
+
+  function hideWordPopup() {
+    const pop = document.getElementById("hebsimp-word-popup");
+    if (pop) pop.remove();
+  }
+
+  function showWordPopup(targetEl) {
+    ensureStyles();
+    clearTimeout(activePopupHideTimer);
+    hideWordPopup();
+
+    const word = targetEl.dataset.hebsimpWord || targetEl.textContent || "";
+    const rep = targetEl.dataset.hebsimpReplacement || "";
+    const gloss = targetEl.dataset.hebsimpGloss || rep;
+    if (!rep && !gloss) return;
+
+    const pop = document.createElement("div");
+    pop.id = "hebsimp-word-popup";
+    Object.assign(pop.style, {
+      position: "fixed",
+      zIndex: "2147483647",
+      maxWidth: "280px",
+      minWidth: "150px",
+      padding: "10px 14px",
+      background: "#ffffff",
+      color: "#111827",
+      border: "1px solid #d1d5db",
+      borderRadius: "10px",
+      boxShadow: "0 6px 20px rgba(0, 0, 0, 0.14)",
+      fontFamily: '"Newsreader", "Frank Ruhl Libre", Georgia, serif',
+      direction: "rtl",
+      textAlign: "right",
+      lineHeight: "1.5",
+    });
+
+    const header = document.createElement("div");
+    Object.assign(header.style, {
+      fontSize: "16px",
+      fontWeight: "600",
+      color: "#111827",
+      marginBottom: gloss && gloss !== rep ? "3px" : "0",
+    });
+    header.textContent = rep && rep !== word ? `${word} ← ${rep}` : word;
+    pop.appendChild(header);
+
+    if (gloss && gloss !== rep) {
+      const body = document.createElement("div");
+      Object.assign(body.style, {
+        fontSize: "14.5px",
+        color: "#4b5563",
+      });
+      body.textContent = gloss;
+      pop.appendChild(body);
+    } else if (gloss && rep === word) {
+      const body = document.createElement("div");
+      Object.assign(body.style, {
+        fontSize: "14.5px",
+        color: "#4b5563",
+      });
+      body.textContent = gloss;
+      pop.appendChild(body);
+    }
+
+    document.body.appendChild(pop);
+
+    const rect = targetEl.getBoundingClientRect();
+    const popRect = pop.getBoundingClientRect();
+    let top = rect.top - popRect.height - 8;
+    if (top < 8) {
+      top = rect.bottom + 8;
+    }
+    let left = rect.right - popRect.width;
+    if (left < 8) left = 8;
+    if (left + popRect.width > window.innerWidth - 8) {
+      left = window.innerWidth - popRect.width - 8;
+    }
+    pop.style.top = `${Math.round(top)}px`;
+    pop.style.left = `${Math.round(left)}px`;
+
+    pop.addEventListener("mouseenter", () => clearTimeout(activePopupHideTimer));
+    pop.addEventListener("mouseleave", () => {
+      activePopupHideTimer = setTimeout(hideWordPopup, 220);
+    });
+  }
+
+  function wireWordGlossSpan(span, word, replacement, gloss) {
+    span.className = "hebsimp-word-gloss";
+    span.dataset.hebsimpWord = word;
+    span.dataset.hebsimpReplacement = replacement || word;
+    span.dataset.hebsimpGloss = gloss || replacement || word;
+    span.textContent = word;
+    span.addEventListener("mouseenter", () => showWordPopup(span));
+    span.addEventListener("mouseleave", () => {
+      activePopupHideTimer = setTimeout(hideWordPopup, 260);
+    });
+    span.addEventListener("click", (e) => {
+      e.stopPropagation();
+      showWordPopup(span);
+    });
+  }
+
+  document.addEventListener("click", (e) => {
+    const pop = document.getElementById("hebsimp-word-popup");
+    if (!pop) return;
+    if (!pop.contains(e.target) && !e.target?.classList?.contains?.("hebsimp-word-gloss")) {
+      hideWordPopup();
+    }
+  });
 
   function computeWordDiff(src, out) {
     const a = (src || "").trim() ? src.trim().split(/\s+/) : [];
@@ -334,19 +454,21 @@ if (!window.__hebsimpLoaded) {
     );
     try {
       let replacement = "";
+      let wordData = null;
       if (words.length === 1) {
         const blockEl =
           anchorEl?.closest?.("p, li, h1, h2, h3, h4, blockquote, div, article") ||
           anchorEl;
         const ctx = extractSentenceContext(blockEl?.innerText || "", raw);
-        const data = await requestSimplify({
+        const reqStyle = wordStyle === "parenthesis" ? "parenthesis" : "inline";
+        wordData = await requestSimplify({
           mode: "word",
           word: raw,
           context: ctx,
           level,
-          style: wordStyle,
+          style: reqStyle,
         });
-        replacement = data.text || raw;
+        replacement = wordData.text || raw;
       } else {
         const lines = raw.split(/\n+/).map((s) => s.trim()).filter(Boolean);
         const data = await requestSimplify({
@@ -360,15 +482,27 @@ if (!window.__hebsimpLoaded) {
       range.deleteContents();
       const span = document.createElement("span");
       span.dataset.hebsimpPass = String(pass);
-      const origSource = prevSpan?.dataset?.hebsimpSource || raw;
-      renderElementContent(span, origSource, replacement, showChanges);
-      range.insertNode(span);
-      flashChanged(span);
+      if (words.length === 1 && wordStyle === "popup" && wordData) {
+        wireWordGlossSpan(
+          span,
+          raw,
+          wordData.replacement || replacement,
+          wordData.gloss || wordData.replacement || replacement
+        );
+        range.insertNode(span);
+        sel.removeAllRanges();
+        showWordPopup(span);
+      } else {
+        const origSource = prevSpan?.dataset?.hebsimpSource || raw;
+        renderElementContent(span, origSource, replacement, showChanges);
+        range.insertNode(span);
+        flashChanged(span);
 
-      const newRange = document.createRange();
-      newRange.selectNodeContents(span);
-      sel.removeAllRanges();
-      sel.addRange(newRange);
+        const newRange = document.createRange();
+        newRange.selectNodeContents(span);
+        sel.removeAllRanges();
+        sel.addRange(newRange);
+      }
 
       showProgress("Simplified", 100);
       hideProgressLater(1600);

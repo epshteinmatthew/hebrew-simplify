@@ -40,7 +40,7 @@ function normalizeLevel(raw) {
 }
 
 api.storage.local.get(
-  { level: "b1", wordStyle: "inline", showChanges: false, serverUrl: "", apiKey: "" },
+  { level: "b1", wordStyle: "popup", showChanges: false, serverUrl: "", apiKey: "" },
   (items) => {
     levelEl.value = normalizeLevel(items?.level);
     if (items?.wordStyle) wordStyleEl.value = items.wordStyle;
