@@ -57,202 +57,128 @@ DEFAULT_SERVER_HOST = "127.0.0.1"
 DEFAULT_SERVER_PORT = 8000
 
 DEMO_HTML = """<!DOCTYPE html>
-<html lang="he">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>פַּשְׁטָן · Hebrew Simplifier</title>
+  <title>Hebrew Simplifier</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700&family=Heebo:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap"
     rel="stylesheet"
   />
   <style>
     :root {
-      --font-ui: "Heebo", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-      --font-reading:
-        "Frank Ruhl Libre", "David Libre", "Noto Serif Hebrew", Georgia, serif;
-      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-    }
-
-    /* --- Mode 2: Ulpan Notebook (Default) --- */
-    body[data-mode="notebook"] {
-      --bg-page: #f3ede0;
-      --bg-card: #fcf9f2;
-      --bg-well: #fcf9f2;
-      --bg-control: #ebe3d3;
-      --ink: #1f1d1a;
-      --ink-muted: #6e6659;
-      --border: #d8cebc;
-      --border-strong: #b8ac96;
+      --bg: #f5f3ee;
+      --bar-bg: #eae6dd;
+      --pill-active: #1f1e1b;
+      --pill-active-fg: #f5f3ee;
+      --ink: #1f1e1b;
+      --ink-muted: #857f74;
+      --ink-subtle: #b5afa3;
       --accent: #b84a27;
-      --accent-fg: #fffdf9;
-      --rule-line: rgba(164, 180, 198, 0.28);
-      --margin-line: rgba(196, 82, 56, 0.35);
-      --del-bg: rgba(184, 74, 39, 0.12);
+      --del-bg: rgba(184, 74, 39, 0.13);
       --del-fg: #962d12;
-      --add-bg: rgba(42, 111, 78, 0.14);
-      --add-fg: #185436;
-      --shadow-card:
-        0 10px 30px rgba(45, 35, 20, 0.07),
-        0 1px 3px rgba(45, 35, 20, 0.08);
-      --btn-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
-    }
-
-    /* --- Mode 3: White City Bauhaus Instrument --- */
-    body[data-mode="instrument"] {
-      --bg-page: #e5dec9;
-      --bg-card: #f2ece1;
-      --bg-well: #fbf8f1;
-      --bg-control: #dfd7c4;
-      --ink: #181715;
-      --ink-muted: #5c564b;
-      --border: #181715;
-      --border-strong: #181715;
-      --accent: #c84b31;
-      --accent-fg: #fbf8f1;
-      --rule-line: transparent;
-      --margin-line: transparent;
-      --del-bg: #f9d7cf;
-      --del-fg: #8c230e;
-      --add-bg: #d4eadb;
-      --add-fg: #124a2b;
-      --shadow-card: 6px 6px 0 #181715;
-      --btn-shadow: 0 3px 0 #181715;
+      --add-bg: rgba(36, 106, 73, 0.14);
+      --add-fg: #165336;
+      --font-serif:
+        "Newsreader", "Frank Ruhl Libre", "David Libre", "Noto Serif Hebrew",
+        Georgia, serif;
     }
 
     * { box-sizing: border-box; }
-    body {
+    html, body {
+      height: 100%;
       margin: 0;
-      padding: 28px 18px 56px;
-      background: var(--bg-page);
-      color: var(--ink);
-      font-family: var(--font-ui);
-      line-height: 1.55;
-      transition: background 0.2s ease, color 0.2s ease;
     }
-    main {
-      max-width: 980px;
-      margin: 0 auto;
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 28px 24px 36px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-serif);
+      direction: ltr;
     }
 
-    /* --- Top Bar & Mode Switcher --- */
-    .topbar {
+    main {
+      width: 100%;
+      max-width: 900px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* --- Monkeytype-style Top Menu Bar --- */
+    .top-nav {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 14px;
-      margin-bottom: 18px;
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--border);
+      margin-bottom: 44px;
     }
     .brand {
-      display: flex;
-      align-items: baseline;
-      gap: 12px;
+      font-size: 19px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+      user-select: none;
     }
-    .brand h1 {
-      margin: 0;
-      font-family: var(--font-reading);
-      font-size: 28px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-    }
-    .brand .tag {
-      font-size: 13px;
-      color: var(--ink-muted);
-      font-weight: 400;
-    }
-    .mode-switch {
+
+    .config-bar {
       display: inline-flex;
-      background: var(--bg-control);
-      padding: 3px;
-      border-radius: 10px;
-      border: 1px solid var(--border-strong);
+      flex-wrap: wrap;
+      align-items: center;
+      background: var(--bar-bg);
+      padding: 5px 8px;
+      border-radius: 12px;
+      gap: 6px;
+    }
+    .config-group {
+      display: inline-flex;
+      align-items: center;
       gap: 3px;
     }
-    .mode-btn {
+    .config-label {
+      font-size: 12px;
+      color: var(--ink-muted);
+      padding: 0 6px 0 4px;
+      user-select: none;
+    }
+    .divider {
+      width: 1px;
+      height: 18px;
+      background: var(--ink-subtle);
+      opacity: 0.45;
+      margin: 0 4px;
+    }
+
+    .slider-pill {
       appearance: none;
       border: none;
       background: transparent;
       color: var(--ink-muted);
-      font-family: var(--font-ui);
-      font-size: 12.5px;
-      font-weight: 600;
-      padding: 6px 12px;
-      border-radius: 7px;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .mode-btn.active {
-      background: var(--bg-well);
-      color: var(--ink);
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-    }
-
-    /* --- Instrument Control Console --- */
-    .console-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      background: var(--bg-card);
-      border: 1.5px solid var(--border-strong);
-      border-radius: 14px;
-      padding: 12px 16px;
-      margin-bottom: 16px;
-      box-shadow: var(--shadow-card);
-    }
-    .dial-group {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 12px;
-    }
-    .dial-label {
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.07em;
-      color: var(--ink-muted);
-    }
-    .level-dial, .style-dial {
-      display: inline-flex;
-      background: var(--bg-control);
-      padding: 3px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      gap: 2px;
-    }
-    .dial-stop {
-      border: none;
-      background: transparent;
-      color: var(--ink-muted);
-      font-family: var(--font-ui);
-      font-size: 12.5px;
-      font-weight: 600;
+      font-family: var(--font-serif);
+      font-size: 13.5px;
+      font-weight: 500;
       padding: 5px 11px;
-      border-radius: 7px;
+      border-radius: 8px;
       cursor: pointer;
-      transition: all 0.12s ease;
+      transition: background 0.15s ease, color 0.15s ease;
     }
-    .dial-stop:hover { color: var(--ink); }
-    .dial-stop.active {
-      background: var(--accent);
-      color: var(--accent-fg);
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+    .slider-pill:hover {
+      color: var(--ink);
     }
-    .level-spec {
-      font-size: 12px;
-      color: var(--ink-muted);
-      font-family: var(--font-mono);
+    .slider-pill.active {
+      background: var(--pill-active);
+      color: var(--pill-active-fg);
     }
 
-    /* Hidden native selects kept in sync for keyboard/test compatibility */
-    .sr-only-select {
+    /* Hidden native inputs kept in sync for keyboard/test compatibility */
+    .sr-only-control {
       position: absolute;
       width: 1px;
       height: 1px;
@@ -260,480 +186,245 @@ DEMO_HTML = """<!DOCTYPE html>
       pointer-events: none;
     }
 
-    /* --- Sample Chips Bar --- */
-    .samples-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    .sample-chips {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-    }
-    .sample-chips span {
-      font-size: 12px;
-      color: var(--ink-muted);
-      margin-right: 2px;
-    }
-    .chip {
-      border: 1px solid var(--border-strong);
-      background: var(--bg-card);
-      color: var(--ink);
-      font-family: var(--font-ui);
-      font-size: 12px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      cursor: pointer;
-      transition: all 0.12s ease;
-    }
-    .chip:hover {
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-
-    /* --- Action Buttons --- */
-    .action-group {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-    button.action-btn {
-      padding: 8px 16px;
-      font-size: 13.5px;
-      font-weight: 600;
-      font-family: var(--font-ui);
-      cursor: pointer;
-      border: 1.5px solid var(--ink);
-      border-radius: 9px;
-      background: var(--accent);
-      color: var(--accent-fg);
-      box-shadow: var(--btn-shadow);
-      transition: transform 0.08s ease, box-shadow 0.08s ease, opacity 0.15s;
-    }
-    button.action-btn:active:not(:disabled) {
-      transform: translateY(2px);
-      box-shadow: none;
-    }
-    button.action-btn.secondary {
-      background: var(--bg-well);
-      color: var(--ink);
-    }
-    button.action-btn:disabled {
-      opacity: 0.42;
-      cursor: not-allowed;
-    }
-    .diff-check {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 12.5px;
-      color: var(--ink-muted);
-      cursor: pointer;
-      user-select: none;
-      padding: 4px 8px;
-    }
-    .diff-check input { accent-color: var(--accent); }
-
-    /* --- Workspace Surface --- */
-    .workspace {
+    /* --- Single Large Writing & Reading Stage --- */
+    .stage {
       position: relative;
-    }
-
-    /* Notebook Tabs (Visible in Mode 2: Ulpan Notebook) */
-    .notebook-tabs {
-      display: none;
-      gap: 6px;
-      padding-left: 14px;
-      margin-bottom: -1.5px;
-      position: relative;
-      z-index: 2;
-    }
-    body[data-mode="notebook"] .notebook-tabs {
-      display: flex;
-    }
-    .nb-tab {
-      border: 1.5px solid var(--border-strong);
-      border-bottom: none;
-      background: var(--bg-control);
-      color: var(--ink-muted);
-      font-family: var(--font-ui);
-      font-size: 13px;
-      font-weight: 600;
-      padding: 7px 16px;
-      border-radius: 10px 10px 0 0;
-      cursor: pointer;
-    }
-    .nb-tab.active {
-      background: var(--bg-card);
-      color: var(--ink);
-      padding-bottom: 9px;
-    }
-
-    /* Panels Grid: Single-sheet in Notebook, RTL Split in Instrument */
-    .panels {
-      display: grid;
-      gap: 18px;
-    }
-    body[data-mode="notebook"] .panels {
-      grid-template-columns: 1fr;
-      background: var(--bg-card);
-      border: 1.5px solid var(--border-strong);
-      border-radius: 14px;
-      box-shadow: var(--shadow-card);
-      padding: 22px 26px 20px;
-      background-image:
-        linear-gradient(
-          to left,
-          transparent 42px,
-          var(--margin-line) 42px,
-          var(--margin-line) 43.5px,
-          transparent 43.5px
-        ),
-        repeating-linear-gradient(
-          to bottom,
-          transparent 0px,
-          transparent 35px,
-          var(--rule-line) 35px,
-          var(--rule-line) 36px
-        );
-      background-attachment: local;
-    }
-    body[data-mode="instrument"] .panels {
-      grid-template-columns: 1fr 1fr;
-      direction: rtl;
-    }
-    @media (max-width: 760px) {
-      body[data-mode="instrument"] .panels {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .pane {
+      flex: 1;
       display: flex;
       flex-direction: column;
-      direction: ltr;
-    }
-    body[data-mode="instrument"] .pane {
-      background: var(--bg-card);
-      border: 1.5px solid var(--border-strong);
-      border-radius: 14px;
-      padding: 16px;
-      box-shadow: var(--shadow-card);
+      justify-content: center;
+      min-height: 340px;
+      padding: 12px 0;
     }
 
-    /* In Notebook mode, only the active sheet view is shown */
-    body[data-mode="notebook"][data-nb-view="output"] .pane-source {
-      display: none;
-    }
-    body[data-mode="notebook"][data-nb-view="source"] .pane-output {
-      display: none;
-    }
-
-    .pane-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 8px;
-      font-size: 11.5px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--ink-muted);
-    }
-    body[data-mode="notebook"] .pane-header {
-      padding-right: 32px;
-    }
-
-    textarea {
+    textarea, .output-box {
       width: 100%;
-      min-height: 220px;
-      padding: 12px 14px;
-      border: 1.5px solid var(--border);
-      border-radius: 10px;
-      background: var(--bg-well);
-      color: var(--ink);
-      font-family: var(--font-reading);
-      font-size: 20px;
-      line-height: 1.8;
-      resize: vertical;
-    }
-    body[data-mode="notebook"] textarea {
+      min-height: 320px;
+      padding: 8px 4px;
       border: none;
+      border-radius: 12px;
       background: transparent;
-      padding: 4px 36px 4px 8px;
-      line-height: 36px;
-      min-height: 216px;
-    }
-    textarea:focus {
-      outline: 2px solid var(--accent);
-      outline-offset: 1px;
-    }
-    body[data-mode="notebook"] textarea:focus {
+      color: var(--ink);
+      font-family: var(--font-serif);
+      font-size: 28px;
+      line-height: 1.75;
+      resize: none;
       outline: none;
+    }
+    textarea::placeholder {
+      color: var(--ink-subtle);
     }
 
     .output-box {
-      min-height: 220px;
-      padding: 12px 14px;
-      border: 1.5px solid var(--border);
-      border-radius: 10px;
-      background: var(--bg-well);
-      font-family: var(--font-reading);
-      font-size: 20px;
-      line-height: 1.8;
+      display: none;
       white-space: pre-wrap;
+      cursor: text;
     }
-    body[data-mode="notebook"] .output-box {
-      border: none;
-      background: transparent;
-      padding: 4px 36px 4px 8px;
-      line-height: 36px;
-      min-height: 216px;
+    body[data-view="output"] textarea {
+      display: none;
     }
-    .output-box:empty::before {
-      content: "הטקסט המפושט יופיע כאן...";
-      color: var(--ink-muted);
-      opacity: 0.55;
+    body[data-view="output"] .output-box {
+      display: block;
     }
 
-    /* Editorial Proofreader Diffs */
+    /* Inline Diff Styling */
     .diff-del {
       background: var(--del-bg);
       color: var(--del-fg);
       text-decoration: line-through;
-      padding: 1px 5px;
-      border-radius: 5px;
-      font-size: 0.92em;
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-size: 0.9em;
     }
     .diff-add {
       background: var(--add-bg);
       color: var(--add-fg);
       text-decoration: none;
       border-bottom: 2px solid var(--add-fg);
-      padding: 1px 5px;
-      border-radius: 5px;
-    }
-
-    /* Notebook Margin Glosses & Footer Readout */
-    .margin-notes {
-      display: none;
-      margin-top: 12px;
-      padding: 10px 36px 4px 8px;
-      border-top: 1px dashed var(--border-strong);
-      font-size: 13px;
-      color: var(--ink-muted);
-      direction: rtl;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .margin-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      background: var(--bg-control);
-      padding: 3px 9px;
+      padding: 1px 6px;
       border-radius: 6px;
-      font-size: 12px;
-      color: var(--ink);
     }
 
-    .footer-bar {
+    /* --- Bottom Action & Status Row --- */
+    .bottom-bar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      margin-top: 12px;
-      font-size: 12.5px;
+      gap: 12px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(0, 0, 0, 0.08);
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    button.action-btn {
+      appearance: none;
+      border: none;
+      background: var(--pill-active);
+      color: var(--pill-active-fg);
+      font-family: var(--font-serif);
+      font-size: 14.5px;
+      font-weight: 500;
+      padding: 8px 18px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: opacity 0.15s ease, transform 0.08s ease;
+    }
+    button.action-btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+    button.action-btn.ghost {
+      background: var(--bar-bg);
+      color: var(--ink);
+    }
+    button.action-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+    #editBtn, #copyBtn {
+      display: none;
+    }
+    body[data-view="output"] #editBtn,
+    body[data-view="output"] #copyBtn {
+      display: inline-block;
+    }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      font-size: 13.5px;
       color: var(--ink-muted);
-      font-family: var(--font-mono);
     }
     .legend {
       display: none;
-      gap: 12px;
+      gap: 10px;
       align-items: center;
-      font-family: var(--font-ui);
+      font-size: 13px;
     }
-    .copy-btn {
-      border: 1px solid var(--border-strong);
-      background: var(--bg-card);
-      color: var(--ink);
-      font-family: var(--font-ui);
-      font-size: 11.5px;
-      font-weight: 600;
-      padding: 3px 9px;
-      border-radius: 6px;
-      cursor: pointer;
-    }
-    .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
   </style>
 </head>
-<body data-mode="notebook" data-nb-view="source">
+<body data-view="input">
   <main>
-    <header class="topbar">
-      <div class="brand">
-        <h1>פַּשְׁטָן</h1>
-        <span class="tag">Hebrew Text &amp; News Simplifier · A1–C1</span>
-      </div>
-      <div class="mode-switch" role="group" aria-label="Interface aesthetic">
-        <button type="button" class="mode-btn active" data-set-mode="notebook">
-          מחברת אולפן · Notebook
-        </button>
-        <button type="button" class="mode-btn" data-set-mode="instrument">
-          העיר הלבנה · White City
-        </button>
-      </div>
-    </header>
+    <nav class="top-nav" aria-label="Simplifier settings">
+      <div class="brand">hebrew simplifier</div>
 
-    <section class="console-bar">
-      <div class="dial-group">
-        <span class="dial-label">רמה · Level</span>
-        <div class="level-dial" role="radiogroup" aria-label="Proficiency level">
-          <button type="button" class="dial-stop" data-level="a1">א1 · A1</button>
-          <button type="button" class="dial-stop" data-level="a2">א2 · A2</button>
-          <button type="button" class="dial-stop active" data-level="b1">
-            ב1 · B1
-          </button>
-          <button type="button" class="dial-stop" data-level="b2">ב2 · B2</button>
-          <button type="button" class="dial-stop" data-level="c1">ג1 · C1</button>
+      <div class="config-bar">
+        <div class="config-group" role="radiogroup" aria-label="Level">
+          <span class="config-label">level</span>
+          <button type="button" class="slider-pill" data-level="a1">A1</button>
+          <button type="button" class="slider-pill" data-level="a2">A2</button>
+          <button type="button" class="slider-pill active" data-level="b1">B1</button>
+          <button type="button" class="slider-pill" data-level="b2">B2</button>
+          <button type="button" class="slider-pill" data-level="c1">C1</button>
         </div>
-        <span id="levelSpec" class="level-spec">4,000 lemmas · ≤20 words/sentence</span>
-      </div>
 
-      <div class="dial-group">
-        <span class="dial-label">מילה · 1-Word</span>
-        <div class="style-dial" role="radiogroup" aria-label="Single word mode">
-          <button type="button" class="dial-stop active" data-style="inline">
-            Inline
+        <div class="divider"></div>
+
+        <div class="config-group" role="radiogroup" aria-label="1-word mode">
+          <span class="config-label">1-word</span>
+          <button type="button" class="slider-pill active" data-style="inline">
+            inline
           </button>
-          <button type="button" class="dial-stop" data-style="parenthesis">
-            (Gloss)
+          <button type="button" class="slider-pill" data-style="parenthesis">
+            gloss
+          </button>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="config-group">
+          <button
+            type="button"
+            id="diffPill"
+            class="slider-pill active"
+            aria-pressed="true"
+          >
+            show changes
           </button>
         </div>
       </div>
 
-      <!-- Synced native selects for test & accessibility compatibility -->
-      <select id="levelSelect" class="sr-only-select" aria-label="Starting level">
+      <!-- Synced native controls for accessibility & tests -->
+      <select id="levelSelect" class="sr-only-control" aria-label="Starting level">
         <option value="c1">C1 (Near-native)</option>
         <option value="b2">B2 (Light)</option>
         <option value="b1" selected>B1 (Intermediate)</option>
         <option value="a2">A2 (1-yr Uni / Politics)</option>
         <option value="a1">A1 (Beginner)</option>
       </select>
-      <select id="styleSelect" class="sr-only-select" aria-label="Single word mode">
+      <select id="styleSelect" class="sr-only-control" aria-label="Single word mode">
         <option value="inline" selected>Inline</option>
         <option value="parenthesis">Parentheses</option>
       </select>
+      <input id="diffToggle" class="sr-only-control" type="checkbox" checked />
+    </nav>
+
+    <section class="stage">
+      <textarea
+        id="inputText"
+        dir="rtl"
+        placeholder="Paste or type Hebrew text here..."
+        autofocus
+      ></textarea>
+      <div
+        id="outputBox"
+        class="output-box"
+        dir="rtl"
+        title="Click Edit source to modify text"
+      ></div>
     </section>
 
-    <div class="samples-row">
-      <div class="sample-chips">
-        <span>דוגמאות · Try sample:</span>
-        <button type="button" class="chip" data-sample-key="news">
-          חדשות · News
-        </button>
-        <button type="button" class="chip" data-sample-key="law">
-          משפט · Law
-        </button>
-        <button type="button" class="chip" data-sample-key="word">
-          מילה בודדת · 1-Word
-        </button>
-      </div>
-
-      <div class="action-group">
-        <label class="diff-check">
-          <input id="diffToggle" type="checkbox" checked />
-          <span>הצג שינויים · Show changes</span>
-        </label>
+    <footer class="bottom-bar">
+      <div class="actions">
         <button id="simplifyBtn" class="action-btn" type="button">
-          פַּשֵּׁט · Simplify
+          Simplify
         </button>
-        <button id="againBtn" class="action-btn secondary" type="button" disabled>
-          פַּשֵּׁט עוד · Deeper pass
+        <button id="againBtn" class="action-btn ghost" type="button" disabled>
+          Simplify again
         </button>
-        <button id="clearBtn" class="action-btn secondary" type="button">
-          נקה · Clear
+        <button id="editBtn" class="action-btn ghost" type="button">
+          Edit source
         </button>
-      </div>
-    </div>
-
-    <div class="workspace">
-      <div class="notebook-tabs" role="tablist">
-        <button type="button" class="nb-tab active" data-nb-tab="source">
-          מקור · Source Sheet
+        <button id="copyBtn" class="action-btn ghost" type="button">
+          Copy
         </button>
-        <button type="button" class="nb-tab" data-nb-tab="clean">
-          פשוט · Simplified
-        </button>
-        <button type="button" class="nb-tab" data-nb-tab="diff">
-          השוואה · Redline Notes
+        <button id="clearBtn" class="action-btn ghost" type="button">
+          Clear
         </button>
       </div>
 
-      <div class="panels">
-        <div class="pane pane-source">
-          <div class="pane-header">
-            <span>טקסט מקור · Source Hebrew</span>
-            <span id="srcWordCount">0 מילים</span>
-          </div>
-          <textarea
-            id="inputText"
-            dir="rtl"
-            placeholder="הדבק כאן משפט, כתבה או מילה בודדת בעברית..."
-          ></textarea>
+      <div class="meta-row">
+        <div id="diffLegend" class="legend">
+          <span><del class="diff-del">removed</del></span>
+          <span><ins class="diff-add">added</ins></span>
         </div>
-
-        <div class="pane pane-output">
-          <div class="pane-header">
-            <span>תוצאה · Simplified Output</span>
-            <button id="copyBtn" type="button" class="copy-btn">העתק · Copy</button>
-          </div>
-          <div id="outputBox" class="output-box" dir="rtl"></div>
-          <div id="marginNotes" class="margin-notes"></div>
-        </div>
+        <span id="meta"></span>
+        <span id="status">Ready</span>
       </div>
-    </div>
-
-    <div class="footer-bar">
-      <div id="diffLegend" class="legend">
-        <span><del class="diff-del">נמחק · removed</del></span>
-        <span><ins class="diff-add">נוסף · added</ins></span>
-      </div>
-      <div id="meta"></div>
-      <span id="status">Ready</span>
-    </div>
+    </footer>
   </main>
 
   <script>
     const inputEl = document.getElementById("inputText");
     const outputEl = document.getElementById("outputBox");
-    const marginNotesEl = document.getElementById("marginNotes");
     const diffLegendEl = document.getElementById("diffLegend");
     const metaEl = document.getElementById("meta");
     const statusEl = document.getElementById("status");
     const levelEl = document.getElementById("levelSelect");
     const styleEl = document.getElementById("styleSelect");
-    const levelSpecEl = document.getElementById("levelSpec");
-    const srcWordCountEl = document.getElementById("srcWordCount");
     const diffToggleEl = document.getElementById("diffToggle");
+    const diffPillEl = document.getElementById("diffPill");
     const simplifyBtn = document.getElementById("simplifyBtn");
     const againBtn = document.getElementById("againBtn");
-    const clearBtn = document.getElementById("clearBtn");
+    const editBtn = document.getElementById("editBtn");
     const copyBtn = document.getElementById("copyBtn");
-
-    const LEVEL_SPECS = {
-      a1: "1,000 lemmas · ≤12 words/sentence",
-      a2: "2,000 lemmas · ≤16 words/sentence",
-      b1: "4,000 lemmas · ≤20 words/sentence",
-      b2: "7,500 lemmas · ≤30 words/sentence",
-      c1: "12,000 lemmas · ≤40 words/sentence",
-    };
+    const clearBtn = document.getElementById("clearBtn");
 
     let passCount = 0;
     let lastSourceText = "";
@@ -744,64 +435,29 @@ DEMO_HTML = """<!DOCTYPE html>
       return trimmed ? trimmed.split(/\\s+/).length : 0;
     }
 
-    function updateSourceCount() {
-      const count = wordCount(inputEl.value);
-      srcWordCountEl.textContent =
-        count === 1 ? "מילה אחת (Circumlocution)" : `${count} מילים`;
-    }
-    inputEl.addEventListener("input", updateSourceCount);
-
-    /* --- Mode Switcher (Option 2 Notebook <-> Option 3 White City) --- */
-    function setUiMode(mode) {
-      document.body.setAttribute("data-mode", mode);
-      document.querySelectorAll("[data-set-mode]").forEach((btn) => {
-        btn.classList.toggle("active", btn.getAttribute("data-set-mode") === mode);
-      });
-      try { localStorage.setItem("hebsimp_ui_mode", mode); } catch (_) {}
-    }
-    document.querySelectorAll("[data-set-mode]").forEach((btn) => {
-      btn.addEventListener("click", () => setUiMode(btn.getAttribute("data-set-mode")));
-    });
-    try {
-      const savedMode = localStorage.getItem("hebsimp_ui_mode");
-      if (savedMode === "notebook" || savedMode === "instrument") setUiMode(savedMode);
-    } catch (_) {}
-
-    /* --- Notebook Sheet Tabs --- */
-    function setNotebookTab(tab) {
-      document.querySelectorAll("[data-nb-tab]").forEach((btn) => {
-        btn.classList.toggle("active", btn.getAttribute("data-nb-tab") === tab);
-      });
-      if (tab === "source") {
-        document.body.setAttribute("data-nb-view", "source");
-      } else {
-        document.body.setAttribute("data-nb-view", "output");
-        diffToggleEl.checked = (tab === "diff");
-        renderOutput();
+    function setView(view) {
+      document.body.setAttribute("data-view", view);
+      if (view === "input") {
+        diffLegendEl.style.display = "none";
+        inputEl.focus();
       }
     }
-    document.querySelectorAll("[data-nb-tab]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        setNotebookTab(btn.getAttribute("data-nb-tab"));
-      });
-    });
 
-    /* --- Level & 1-Word Segmented Dials --- */
-    function syncLevelDial(level) {
+    /* --- Top Segmented Slider Controls --- */
+    function syncLevel(level) {
       levelEl.value = level;
-      levelSpecEl.textContent = LEVEL_SPECS[level] || "";
       document.querySelectorAll("[data-level]").forEach((btn) => {
         btn.classList.toggle("active", btn.getAttribute("data-level") === level);
       });
     }
     document.querySelectorAll("[data-level]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        syncLevelDial(btn.getAttribute("data-level"));
+        syncLevel(btn.getAttribute("data-level"));
       });
     });
-    levelEl.addEventListener("change", () => syncLevelDial(levelEl.value));
+    levelEl.addEventListener("change", () => syncLevel(levelEl.value));
 
-    function syncStyleDial(style) {
+    function syncStyle(style) {
       styleEl.value = style;
       document.querySelectorAll("[data-style]").forEach((btn) => {
         btn.classList.toggle("active", btn.getAttribute("data-style") === style);
@@ -809,35 +465,34 @@ DEMO_HTML = """<!DOCTYPE html>
     }
     document.querySelectorAll("[data-style]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        syncStyleDial(btn.getAttribute("data-style"));
+        syncStyle(btn.getAttribute("data-style"));
       });
     });
-    styleEl.addEventListener("change", () => syncStyleDial(styleEl.value));
+    styleEl.addEventListener("change", () => syncStyle(styleEl.value));
 
-    /* --- Sample Chips --- */
-    const SAMPLES = {
-      news:
-        "הוועדה המוניטרית של בנק ישראל החליטה להותיר את הריבית ללא שינוי, " +
-        "נוכח אי-הוודאות הגיאופוליטית והתמתנות האינפלציה.",
-      law: "נאשמים דרשו תשלומים תוך ניצול מצוקת החברה.",
-      word: "התחייבנו",
-    };
-    document.querySelectorAll("[data-sample-key]").forEach((chip) => {
-      chip.addEventListener("click", () => {
-        const key = chip.getAttribute("data-sample-key");
-        inputEl.value = SAMPLES[key] || "";
-        updateSourceCount();
-        setNotebookTab("source");
-      });
+    function syncDiff(checked) {
+      diffToggleEl.checked = checked;
+      diffPillEl.classList.toggle("active", checked);
+      diffPillEl.setAttribute("aria-pressed", String(checked));
+      renderOutput();
+    }
+    diffPillEl.addEventListener("click", () => {
+      syncDiff(!diffToggleEl.checked);
+    });
+    diffToggleEl.addEventListener("change", () => {
+      syncDiff(diffToggleEl.checked);
     });
 
-    /* --- Copy Button --- */
+    editBtn.addEventListener("click", () => {
+      setView("input");
+    });
+
     copyBtn.addEventListener("click", async () => {
       if (!lastOutputText.trim()) return;
       try {
         await navigator.clipboard.writeText(lastOutputText);
-        copyBtn.textContent = "הועתק ✓";
-        setTimeout(() => { copyBtn.textContent = "העתק · Copy"; }, 1400);
+        copyBtn.textContent = "Copied";
+        setTimeout(() => { copyBtn.textContent = "Copy"; }, 1200);
       } catch (_) {}
     });
 
@@ -887,36 +542,11 @@ DEMO_HTML = """<!DOCTYPE html>
       return merged;
     }
 
-    function renderMarginNotes(ops) {
-      const edits = [];
-      for (let i = 0; i < ops.length; i++) {
-        if (ops[i].type === "del" && ops[i + 1] && ops[i + 1].type === "add") {
-          edits.push({ from: ops[i].text, to: ops[i + 1].text });
-          i++;
-        }
-      }
-      if (!edits.length) {
-        marginNotesEl.style.display = "none";
-        marginNotesEl.replaceChildren();
-        return;
-      }
-      const frag = document.createDocumentFragment();
-      edits.slice(0, 6).forEach((item) => {
-        const pill = document.createElement("span");
-        pill.className = "margin-pill";
-        pill.textContent = `${item.from} ← ${item.to}`;
-        frag.appendChild(pill);
-      });
-      marginNotesEl.replaceChildren(frag);
-      marginNotesEl.style.display = "flex";
-    }
-
     function renderOutput() {
       const hasResult = Boolean(lastOutputText.trim());
       if (!hasResult || !diffToggleEl.checked) {
         outputEl.textContent = lastOutputText;
         diffLegendEl.style.display = "none";
-        marginNotesEl.style.display = "none";
         return;
       }
       const srcLines = lastSourceText
@@ -928,7 +558,6 @@ DEMO_HTML = """<!DOCTYPE html>
         .map((s) => s.trim())
         .filter(Boolean);
       const frag = document.createDocumentFragment();
-      const allOps = [];
       const total = Math.max(srcLines.length, outLines.length);
       for (let lineIdx = 0; lineIdx < total; lineIdx++) {
         if (lineIdx > 0) frag.appendChild(document.createTextNode("\\n"));
@@ -938,7 +567,6 @@ DEMO_HTML = """<!DOCTYPE html>
           ? computeWordDiff(sLine, oLine)
           : (lineIdx === 0 ? computeWordDiff(lastSourceText, lastOutputText) : []);
         ops.forEach((op, idx) => {
-          allOps.push(op);
           if (idx > 0) frag.appendChild(document.createTextNode(" "));
           if (op.type === "del") {
             const el = document.createElement("del");
@@ -958,7 +586,6 @@ DEMO_HTML = """<!DOCTYPE html>
       }
       outputEl.replaceChildren(frag);
       diffLegendEl.style.display = "flex";
-      renderMarginNotes(allOps);
     }
 
     async function runStream(text, level, passNum) {
@@ -1019,7 +646,7 @@ DEMO_HTML = """<!DOCTYPE html>
       simplifyBtn.disabled = true;
       againBtn.disabled = true;
       statusEl.textContent = `Simplifying (pass ${passNum})...`;
-      setNotebookTab(diffToggleEl.checked ? "diff" : "clean");
+      setView("output");
       try {
         let out = "";
         if (wordCount(text) === 1) {
@@ -1039,18 +666,11 @@ DEMO_HTML = """<!DOCTYPE html>
         againBtn.disabled = !(out && out.trim());
       } catch (err) {
         statusEl.textContent = err.message || "Error";
+        setView("input");
       } finally {
         simplifyBtn.disabled = false;
       }
     }
-
-    diffToggleEl.addEventListener("change", () => {
-      if (document.body.getAttribute("data-nb-view") === "output") {
-        setNotebookTab(diffToggleEl.checked ? "diff" : "clean");
-      } else {
-        renderOutput();
-      }
-    });
 
     simplifyBtn.addEventListener("click", () => {
       passCount = 0;
@@ -1063,7 +683,6 @@ DEMO_HTML = """<!DOCTYPE html>
       const current = lastOutputText.trim();
       if (!current) return;
       inputEl.value = current;
-      updateSourceCount();
       handleRun(current, passCount + 1);
     });
 
@@ -1071,13 +690,12 @@ DEMO_HTML = """<!DOCTYPE html>
       inputEl.value = "";
       lastSourceText = "";
       lastOutputText = "";
-      updateSourceCount();
       renderOutput();
       metaEl.textContent = "";
       statusEl.textContent = "Ready";
       passCount = 0;
       againBtn.disabled = true;
-      setNotebookTab("source");
+      setView("input");
     });
   </script>
 </body>
