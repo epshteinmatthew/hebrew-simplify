@@ -275,14 +275,80 @@ if (!window.__hebsimpLoaded) {
     return merged;
   }
 
+  function harvestNestedWords(el) {
+    if (el.dataset.hebsimpWordItem === "true") return;
+    if (!el._hebsimpWords) el._hebsimpWords = new Map();
+    el.querySelectorAll?.('[data-hebsimp-word-item="true"]')?.forEach((child) => {
+      const w = child.dataset.hebsimpWord;
+      if (w) {
+        el._hebsimpWords.set(w, {
+          word: w,
+          replacement: child.dataset.hebsimpReplacement || w,
+          gloss: child.dataset.hebsimpGloss || w,
+          pass: child.dataset.hebsimpPass || "1",
+        });
+      }
+    });
+  }
+
+  function wrapWordInContainer(root, item, wordStyle, showChanges) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const textNodes = [];
+    let current = walker.nextNode();
+    while (current) {
+      const parentEl = current.parentElement;
+      if (
+        parentEl &&
+        !parentEl.closest('.hebsimp-del, [data-hebsimp-word-item="true"]')
+      ) {
+        textNodes.push(current);
+      }
+      current = walker.nextNode();
+    }
+    for (const node of textNodes) {
+      const val = node.nodeValue || "";
+      const idx = val.indexOf(item.word);
+      if (idx === -1) continue;
+      const before = val.slice(0, idx);
+      const after = val.slice(idx + item.word.length);
+      const span = document.createElement("span");
+      span.dataset.hebsimpPass = item.pass;
+      initWordSpan(span, item.word, item.replacement, item.gloss);
+      renderWordSpan(span, wordStyle, showChanges);
+      const frag = document.createDocumentFragment();
+      if (before) frag.appendChild(document.createTextNode(before));
+      frag.appendChild(span);
+      if (after) frag.appendChild(document.createTextNode(after));
+      node.parentNode?.replaceChild(frag, node);
+      break;
+    }
+  }
+
+  function rehydrateNestedWords(el, showChanges) {
+    if (
+      el.dataset.hebsimpWordItem === "true" ||
+      !el._hebsimpWords ||
+      el._hebsimpWords.size === 0
+    ) {
+      return;
+    }
+    getSettings().then(({ wordStyle }) => {
+      for (const item of el._hebsimpWords.values()) {
+        wrapWordInContainer(el, item, wordStyle, showChanges);
+      }
+    });
+  }
+
   function renderElementContent(el, srcText, outText, showChanges) {
     ensureStyles();
+    harvestNestedWords(el);
     if (!el.dataset.hebsimpSource) {
       el.dataset.hebsimpSource = srcText;
     }
     el.dataset.hebsimpSimplified = outText;
     if (!showChanges) {
       el.textContent = outText;
+      rehydrateNestedWords(el, showChanges);
       return;
     }
     const orig = el.dataset.hebsimpSource || srcText;
@@ -305,6 +371,7 @@ if (!window.__hebsimpLoaded) {
       }
     });
     el.replaceChildren(frag);
+    rehydrateNestedWords(el, showChanges);
   }
 
   function refreshAllSimplifiedElements(showChanges) {
@@ -529,14 +596,15 @@ if (!window.__hebsimpLoaded) {
       span.dataset.hebsimpPass = String(pass);
       if (words.length === 1 && wordData) {
         const origWord = prevSpan?.dataset?.hebsimpWord || raw;
-        initWordSpan(
-          span,
-          origWord,
-          wordData.replacement || replacement,
-          wordData.gloss || wordData.replacement || replacement
-        );
+        const repWord = wordData.replacement || replacement;
+        const glossWord = wordData.gloss || wordData.replacement || replacement;
+        initWordSpan(span, origWord, repWord, glossWord);
         renderWordSpan(span, wordStyle, showChanges);
         range.insertNode(span);
+        const parentBlock = span.parentElement?.closest?.("[data-hebsimp-simplified]");
+        if (parentBlock) {
+          harvestNestedWords(parentBlock);
+        }
         sel.removeAllRanges();
         if (wordStyle === "popup") {
           showWordPopup(span);
