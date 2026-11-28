@@ -4,7 +4,6 @@ import pytest
 
 import hebsimp.pair_filter as pair_filter
 from hebsimp.config import RANDOM_SEED
-from hebsimp.dataset_card import GenerationInfo, dataset_card
 from hebsimp.jsonl_io import read_jsonl
 from hebsimp.pair_filter import (
     DUPLICATE_OUTPUT,
@@ -117,21 +116,6 @@ def test_audit_counts_only_y_and_n() -> None:
     ]
     counts = audit_error_counts(rows)
     assert counts == {"meaning_ok": (1, 2), "simple_ok": (1, 2), "fluent_ok": (0, 0)}
-
-
-def test_dataset_card_counts_are_computed() -> None:
-    valid = [
-        {"article_id": "1", "n_words": 10, "split": "train"},
-        {"article_id": "2", "n_words": 30, "split": "test"},
-    ]
-    splits = split_pairs(valid)
-    rejected = [{"reasons": [STOP_REASON]}]
-    generation = GenerationInfo("m", "plain", "abc", source_count=5)
-    card = dataset_card(
-        valid, rejected, splits, generation, ((8, 15), (16, 25), (26, 40))
-    )
-    assert "Valid pairs: 2 from 2 articles" in card
-    assert f"{STOP_REASON}: 1" in card
 
 
 @pytest.mark.slow

@@ -547,7 +547,7 @@ def real_ladder_tools(
 
 # --- Choosing a generator ------------------------------------------------------------
 
-GENERATOR_NAMES = ("seq2seq", "local_llm", "gguf", "none")
+GENERATOR_NAMES = ("local_llm", "gguf", "none")
 
 
 def sentence_hard_words(sentence: str) -> list[str]:
@@ -565,10 +565,6 @@ def build_generator(
 
     if name == "none":
         return NoGenerator()
-    if name == "seq2seq":
-        from hebsimp.seq2seq_generator import DEFAULT_MODEL_DIR, Seq2SeqGenerator
-
-        return Seq2SeqGenerator.load(model_dir or DEFAULT_MODEL_DIR)
     if name == "local_llm":
         if REHEARSAL:
             from hebsimp.fakes import FakeLocalLLM

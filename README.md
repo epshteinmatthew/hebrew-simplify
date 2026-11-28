@@ -8,22 +8,6 @@ An open-weight Hebrew text and news simplifier for learners. It rewrites complex
 
 ---
 
-## Preview
-
-### Single-Word Circumlocution Popup & Full-Article Simplification
-
-Highlight any unfamiliar Hebrew word on a web page to underline it and view a floating Hebrew learner explanation (with niqqud via Dicta's Nakdan API), or simplify entire articles in-place with word-level diff highlighting:
-
-<p align="center">
-  <img src="docs/assets/circumlocution_popup.png" alt="Floating Hebrew circumlocution popup over an underlined word in a news article" width="680" />
-</p>
-
-<p align="center">
-  <img src="docs/assets/article_diff.png" alt="Full Hebrew news article simplified in-place with inline word-level additions and removals" width="640" />
-</p>
-
----
-
 ## Features
 
 - **Graded `A1–C1` Proficiency Rungs:**
@@ -134,3 +118,20 @@ This repository is licensed under the **[Apache License 2.0](LICENSE)**. Full at
 - **`DictaLM-3.0-1.7B-Instruct` & `DictaLM-2.0-Instruct` ([DICTA](https://dicta.org.il), Apache License 2.0):** `models/news_student/hebsimp-news-q4_k_m.gguf` is a modified derivative of [`dicta-il/DictaLM-3.0-1.7B-Instruct`](https://huggingface.co/dicta-il/DictaLM-3.0-1.7B-Instruct) (LoRA fine-tuned on multi-level `A1–B2` Hebrew simplification pairs and quantized to `Q4_K_M` GGUF). `models/circumlocution/dictalm2.0-instruct.Q4_K_M.gguf` is downloaded unmodified from [`dicta-il/dictalm2.0-instruct-GGUF`](https://huggingface.co/dicta-il/dictalm2.0-instruct-GGUF).
 - **`NeoDictaBERT`, `DictaBERT` & `HebNLI-NeoDictaBERT` ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)):** `models/factuality_nli/` is a modified derivative of [`ronke21/hebnli-neodictabert`](https://huggingface.co/ronke21/hebnli-neodictabert) (built on [`dicta-il/neodictabert`](https://huggingface.co/dicta-il/neodictabert) by DICTA), further fine-tuned on 7,080 Hebrew simplification factuality NLI pairs and distributed under CC BY 4.0. Runtime morphological analysis and masked-LM fallback use unmodified [`dicta-il/dictabert-joint`](https://huggingface.co/dicta-il/dictabert-joint) and [`dicta-il/dictabert`](https://huggingface.co/dictabert) (CC BY 4.0).
 - **Gemma Distillation Notice:** Training pairs for `models/news_student/` were distilled from `google/gemma-3-27b-it`. Gemma is provided under and subject to the [Gemma Terms of Use](https://ai.google.dev/gemma/terms) and the [Gemma Prohibited Use Policy](https://ai.google.dev/gemma/prohibited_use_policy).
+
+---
+
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <strong>Full-Article In-Place Simplification &amp; Diffs</strong><br /><br />
+      <img src="docs/assets/article_diff.png" alt="Full Hebrew news article simplified in-place with inline word-level additions and removals" width="100%" />
+    </td>
+    <td align="center" width="50%">
+      <strong>Single-Word Circumlocution Popup</strong><br /><br />
+      <img src="docs/assets/circumlocution_popup.png" alt="Floating Hebrew circumlocution popup over an underlined word in a news article" width="100%" />
+    </td>
+  </tr>
+</table>
