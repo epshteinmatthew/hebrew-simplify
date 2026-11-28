@@ -60,6 +60,8 @@ if (!window.__hebsimpLoaded) {
         text-decoration: line-through;
         padding: 0 3px;
         border-radius: 4px;
+        user-select: none;
+        -webkit-user-select: none;
       }
       .hebsimp-add {
         background: #dcfce7;
@@ -474,16 +476,21 @@ if (!window.__hebsimpLoaded) {
 
     const sel = window.getSelection();
     if (!sel || sel.rangeCount === 0) return;
-    const raw = sel.toString().trim();
+    const range = sel.getRangeAt(0).cloneRange();
+    const fragClone = range.cloneContents();
+    fragClone.querySelectorAll?.(".hebsimp-del")?.forEach((n) => n.remove());
+    const raw = (fragClone.textContent || sel.toString()).trim();
     if (!raw) return;
 
-    const range = sel.getRangeAt(0).cloneRange();
     const anchorEl =
       range.commonAncestorContainer.nodeType === Node.ELEMENT_NODE
         ? range.commonAncestorContainer
         : range.commonAncestorContainer.parentElement;
     const prevSpan = anchorEl?.closest?.("span[data-hebsimp-pass]");
-    const pass = Number(prevSpan?.dataset?.hebsimpPass || "0") + 1;
+    const prevPassEl = anchorEl?.closest?.("[data-hebsimp-pass]");
+    const elemPass = Number(prevPassEl?.dataset?.hebsimpPass || "0");
+    const pagePass = Number(document.documentElement.dataset.hebsimpPass || "0");
+    const pass = Math.max(elemPass, pagePass) + 1;
     const words = raw.split(/\s+/).filter(Boolean);
 
     showProgress(
@@ -646,6 +653,9 @@ if (!window.__hebsimpLoaded) {
 
     if (msg.type === "PAGE_CHUNK") {
       const el = activeBlocks[msg.index];
+      if (el) {
+        el.dataset.hebsimpPass = String(msg.pass || 1);
+      }
       if (el && typeof msg.text === "string" && msg.text.trim()) {
         if (msg.changed) {
           getSettings().then(({ showChanges }) => {
