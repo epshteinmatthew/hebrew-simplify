@@ -231,7 +231,7 @@ DEMO_HTML = """<!DOCTYPE html>
       display: block;
     }
 
-    /* Inline Diff Styling */
+    /* Inline Diff & Word-by-Word Animation Styling */
     .diff-del {
       background: var(--del-bg);
       color: var(--del-fg);
@@ -239,6 +239,7 @@ DEMO_HTML = """<!DOCTYPE html>
       padding: 1px 6px;
       border-radius: 5px;
       font-size: 0.92em;
+      transition: background 0.22s ease, color 0.22s ease, opacity 0.22s ease;
     }
     .diff-add {
       background: var(--add-bg);
@@ -247,6 +248,35 @@ DEMO_HTML = """<!DOCTYPE html>
       border-bottom: 1.5px solid var(--add-fg);
       padding: 1px 6px;
       border-radius: 5px;
+      display: inline-block;
+      animation: wordIn 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+    .word-clean-add {
+      display: inline-block;
+      animation: wordIn 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+    .word-pending {
+      color: var(--ink-muted);
+      animation: pulseInk 1.2s ease-in-out infinite;
+      transition: color 0.2s ease, opacity 0.2s ease;
+    }
+    .word-settled {
+      color: var(--ink);
+      transition: color 0.2s ease;
+    }
+    @keyframes pulseInk {
+      0%, 100% { opacity: 0.72; }
+      50% { opacity: 0.42; }
+    }
+    @keyframes wordIn {
+      from {
+        opacity: 0;
+        transform: translateY(4px) scale(0.96);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
     }
 
     /* --- Tight Bottom Action & Status Row --- */
@@ -295,7 +325,7 @@ DEMO_HTML = """<!DOCTYPE html>
     #editBtn, #copyBtn {
       display: none;
     }
-    body[data-view="output"] #editBtn,
+    body[data-has-result="true"] #editBtn,
     body[data-view="output"] #copyBtn {
       display: inline-block;
     }
@@ -435,6 +465,13 @@ DEMO_HTML = """<!DOCTYPE html>
     let passCount = 0;
     let lastSourceText = "";
     let lastOutputText = "";
+    let activeTimers = [];
+
+    function clearAnimTimers() {
+      while (activeTimers.length) {
+        clearTimeout(activeTimers.pop());
+      }
+    }
 
     function wordCount(str) {
       const trimmed = str.trim();
@@ -442,17 +479,26 @@ DEMO_HTML = """<!DOCTYPE html>
     }
 
     function autoResize() {
-      inputEl.style.height = "auto";
+      inputEl.style.height = "0px";
       inputEl.style.height = Math.max(150, inputEl.scrollHeight) + "px";
     }
     inputEl.addEventListener("input", autoResize);
+    window.addEventListener("resize", () => {
+      if (document.body.getAttribute("data-view") === "input") autoResize();
+    });
 
     function setView(view) {
       document.body.setAttribute("data-view", view);
+      const hasResult = Boolean(lastOutputText.trim());
+      document.body.setAttribute("data-has-result", String(hasResult));
+      editBtn.textContent = view === "output" ? "Edit source" : "View simplified";
       if (view === "input") {
         diffLegendEl.style.display = "none";
         autoResize();
+        requestAnimationFrame(autoResize);
         inputEl.focus();
+      } else {
+        renderOutput();
       }
     }
 
@@ -497,7 +543,8 @@ DEMO_HTML = """<!DOCTYPE html>
     });
 
     editBtn.addEventListener("click", () => {
-      setView("input");
+      const currentView = document.body.getAttribute("data-view");
+      setView(currentView === "output" ? "input" : "output");
     });
 
     copyBtn.addEventListener("click", async () => {
@@ -509,13 +556,13 @@ DEMO_HTML = """<!DOCTYPE html>
       } catch (_) {}
     });
 
-    function computeWordDiff(src, out) {
+    function computeWordTokens(src, out) {
       const a = src.trim() ? src.trim().split(/\\s+/) : [];
       const b = out.trim() ? out.trim().split(/\\s+/) : [];
       const n = a.length;
       const m = b.length;
       if (n * m > 250000) {
-        return [{ type: "eq", text: out }];
+        return b.map((w) => ({ type: "eq", text: w }));
       }
       const dp = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
       for (let i = n - 1; i >= 0; i--) {
@@ -543,6 +590,11 @@ DEMO_HTML = """<!DOCTYPE html>
       }
       while (i < n) ops.push({ type: "del", text: a[i++] });
       while (j < m) ops.push({ type: "add", text: b[j++] });
+      return ops;
+    }
+
+    function computeWordDiff(src, out) {
+      const ops = computeWordTokens(src, out);
       const merged = [];
       for (const op of ops) {
         const prev = merged[merged.length - 1];
@@ -555,9 +607,103 @@ DEMO_HTML = """<!DOCTYPE html>
       return merged;
     }
 
+    function renderPendingLines(lines) {
+      clearAnimTimers();
+      const frag = document.createDocumentFragment();
+      lines.forEach((line, idx) => {
+        if (idx > 0) frag.appendChild(document.createTextNode("\\n"));
+        const container = document.createElement("span");
+        container.setAttribute("data-line-idx", String(idx));
+        const words = line.trim().split(/\\s+/).filter(Boolean);
+        words.forEach((w, wIdx) => {
+          if (wIdx > 0) container.appendChild(document.createTextNode(" "));
+          const span = document.createElement("span");
+          span.className = "word-pending";
+          span.textContent = w;
+          container.appendChild(span);
+        });
+        frag.appendChild(container);
+      });
+      outputEl.replaceChildren(frag);
+    }
+
+    function animateLineWordByWord(lineIdx, srcLine, outLine) {
+      let container = outputEl.querySelector(`[data-line-idx="${lineIdx}"]`);
+      if (!container) {
+        renderOutput();
+        return;
+      }
+      const tokens = computeWordTokens(srcLine, outLine);
+      const showDiff = diffToggleEl.checked;
+      if (showDiff) {
+        diffLegendEl.style.display = "flex";
+      }
+
+      /* Start the line with source words visible; new words wait for the wave */
+      container.replaceChildren();
+      const nodes = tokens.map((tok) => {
+        const el = document.createElement(
+          tok.type === "del" ? "del" : (tok.type === "add" ? "ins" : "span")
+        );
+        el.textContent = tok.text;
+        if (tok.type === "add") {
+          el.style.display = "none";
+        } else {
+          el.className = "word-pending";
+        }
+        return { tok, el };
+      });
+
+      nodes.forEach((item, idx) => {
+        if (idx > 0) {
+          item.spaceNode = document.createTextNode(
+            item.tok.type === "add" ? "" : " "
+          );
+          container.appendChild(item.spaceNode);
+        }
+        container.appendChild(item.el);
+      });
+
+      const rawStep = Math.floor(650 / Math.max(1, nodes.length));
+      const stepMs = Math.max(24, Math.min(52, rawStep));
+      nodes.forEach((item, idx) => {
+        const tid = setTimeout(() => {
+          if (item.tok.type === "eq") {
+            item.el.className = "word-settled";
+          } else if (item.tok.type === "del") {
+            if (diffToggleEl.checked) {
+              item.el.className = "diff-del";
+            } else {
+              item.el.style.display = "none";
+              if (item.spaceNode) item.spaceNode.textContent = "";
+            }
+          } else if (item.tok.type === "add") {
+            if (item.spaceNode) item.spaceNode.textContent = " ";
+            item.el.style.display = "inline-block";
+            item.el.className = diffToggleEl.checked ? "diff-add" : "word-clean-add";
+          }
+        }, idx * stepMs);
+        activeTimers.push(tid);
+      });
+    }
+
     function renderOutput() {
+      clearAnimTimers();
       const hasResult = Boolean(lastOutputText.trim());
-      if (!hasResult || !diffToggleEl.checked) {
+      if (!hasResult) {
+        if (lastSourceText.trim() && simplifyBtn.disabled) {
+          const pending = lastSourceText
+            .split(/\\n+/)
+            .map((s) => s.trim())
+            .filter(Boolean);
+          renderPendingLines(pending);
+        } else {
+          outputEl.textContent = "";
+        }
+        diffLegendEl.style.display = "none";
+        return;
+      }
+      if (!diffToggleEl.checked) {
         outputEl.textContent = lastOutputText;
         diffLegendEl.style.display = "none";
         return;
@@ -574,27 +720,30 @@ DEMO_HTML = """<!DOCTYPE html>
       const total = Math.max(srcLines.length, outLines.length);
       for (let lineIdx = 0; lineIdx < total; lineIdx++) {
         if (lineIdx > 0) frag.appendChild(document.createTextNode("\\n"));
+        const lineContainer = document.createElement("span");
+        lineContainer.setAttribute("data-line-idx", String(lineIdx));
         const sLine = srcLines[lineIdx] || "";
         const oLine = outLines[lineIdx] || "";
         const ops = (srcLines.length === outLines.length)
           ? computeWordDiff(sLine, oLine)
           : (lineIdx === 0 ? computeWordDiff(lastSourceText, lastOutputText) : []);
         ops.forEach((op, idx) => {
-          if (idx > 0) frag.appendChild(document.createTextNode(" "));
+          if (idx > 0) lineContainer.appendChild(document.createTextNode(" "));
           if (op.type === "del") {
             const el = document.createElement("del");
             el.className = "diff-del";
             el.textContent = op.text;
-            frag.appendChild(el);
+            lineContainer.appendChild(el);
           } else if (op.type === "add") {
             const el = document.createElement("ins");
             el.className = "diff-add";
             el.textContent = op.text;
-            frag.appendChild(el);
+            lineContainer.appendChild(el);
           } else {
-            frag.appendChild(document.createTextNode(op.text));
+            lineContainer.appendChild(document.createTextNode(op.text));
           }
         });
+        frag.appendChild(lineContainer);
         if (srcLines.length !== outLines.length) break;
       }
       outputEl.replaceChildren(frag);
@@ -603,6 +752,7 @@ DEMO_HTML = """<!DOCTYPE html>
 
     async function runStream(text, level, passNum) {
       const lines = text.split(/\\n+/).map((s) => s.trim()).filter(Boolean);
+      renderPendingLines(lines);
       const res = await fetch("/simplify/stream", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -614,7 +764,7 @@ DEMO_HTML = """<!DOCTYPE html>
       }
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
-      const results = new Array(lines.length).fill("");
+      const results = lines.slice();
       let buf = "";
       while (true) {
         const { done, value } = await reader.read();
@@ -627,9 +777,10 @@ DEMO_HTML = """<!DOCTYPE html>
           if (!line) continue;
           const payload = JSON.parse(line.slice(6));
           if (typeof payload.index === "number" && payload.result) {
-            results[payload.index] = payload.result.text || "";
-            lastOutputText = results.filter(Boolean).join("\\n");
-            renderOutput();
+            const outLine = payload.result.text || lines[payload.index];
+            results[payload.index] = outLine;
+            lastOutputText = results.join("\\n");
+            animateLineWordByWord(payload.index, lines[payload.index], outLine);
           }
         }
       }
@@ -637,6 +788,7 @@ DEMO_HTML = """<!DOCTYPE html>
     }
 
     async function runWord(word, level, style) {
+      renderPendingLines([word]);
       const res = await fetch("/simplify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -645,7 +797,7 @@ DEMO_HTML = """<!DOCTYPE html>
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Request failed");
       lastOutputText = data.text || word;
-      renderOutput();
+      animateLineWordByWord(0, word, lastOutputText);
       return lastOutputText;
     }
 
@@ -668,7 +820,10 @@ DEMO_HTML = """<!DOCTYPE html>
           out = await runStream(text, level, passNum);
         }
         lastOutputText = out;
-        renderOutput();
+        document.body.setAttribute(
+          "data-has-result",
+          String(Boolean(out && out.trim()))
+        );
         passCount = passNum;
         const srcWords = wordCount(text);
         const outWords = wordCount(out);
@@ -686,9 +841,8 @@ DEMO_HTML = """<!DOCTYPE html>
     }
 
     simplifyBtn.addEventListener("click", () => {
+      if (!inputEl.value.trim()) return;
       passCount = 0;
-      lastOutputText = "";
-      renderOutput();
       handleRun(inputEl.value, 1);
     });
 
