@@ -81,6 +81,7 @@ DEMO_HTML = """<!DOCTYPE html>
       min-height: 150px;
       padding: 12px;
       border: 1px solid #111111;
+      border-radius: 10px;
       background: #ffffff;
       color: #111111;
       font-family: inherit;
@@ -103,10 +104,11 @@ DEMO_HTML = """<!DOCTYPE html>
       font-size: 13px;
     }
     select {
-      padding: 7px 8px;
+      padding: 7px 10px;
       font-size: 13px;
       font-family: inherit;
       border: 1px solid #111111;
+      border-radius: 8px;
       background: #ffffff;
       color: #111111;
     }
@@ -117,6 +119,7 @@ DEMO_HTML = """<!DOCTYPE html>
       font-family: inherit;
       cursor: pointer;
       border: 1px solid #111111;
+      border-radius: 8px;
       background: #111111;
       color: #ffffff;
     }
@@ -127,6 +130,7 @@ DEMO_HTML = """<!DOCTYPE html>
       min-height: 120px;
       padding: 12px;
       border: 1px solid #cccccc;
+      border-radius: 10px;
       background: #ffffff;
       font-size: 16px;
       line-height: 1.7;
@@ -136,14 +140,16 @@ DEMO_HTML = """<!DOCTYPE html>
       background: #fee2e2;
       color: #991b1b;
       text-decoration: line-through;
-      padding: 0 2px;
+      padding: 0 3px;
+      border-radius: 4px;
     }
     .diff-add {
       background: #dcfce7;
       color: #14532d;
       text-decoration: underline;
       text-underline-offset: 3px;
-      padding: 0 2px;
+      padding: 0 3px;
+      border-radius: 4px;
     }
     .legend {
       display: none;

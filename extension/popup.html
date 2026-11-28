@@ -29,6 +29,7 @@
       background: #ffffff;
       color: #111111;
       border: 1px solid #111111;
+      border-radius: 6px;
     }
     button {
       width: 100%;
@@ -40,6 +41,7 @@
       background: #111111;
       color: #ffffff;
       border: 1px solid #111111;
+      border-radius: 8px;
       cursor: pointer;
     }
     button:disabled {
@@ -53,12 +55,14 @@
       margin-top: 8px;
       background: #e5e5e5;
       border: 1px solid #111111;
+      border-radius: 999px;
       overflow: hidden;
     }
     #progressFill {
       height: 100%;
       width: 0%;
       background: #111111;
+      border-radius: 999px;
       transition: width 0.18s ease;
     }
     #status {
@@ -91,9 +95,9 @@
     <summary style="cursor:pointer; color:#555555;">Server settings</summary>
     <div style="margin-top:6px;">
       <input id="serverUrlInput" type="url" placeholder="http://127.0.0.1:8000"
-             style="width:100%; padding:4px 6px; font-size:11px; border:1px solid #111111; margin-bottom:4px;" />
+             style="width:100%; padding:4px 6px; font-size:11px; border:1px solid #111111; border-radius:6px; margin-bottom:4px;" />
       <input id="apiKeyInput" type="password" placeholder="Optional API key"
-             style="width:100%; padding:4px 6px; font-size:11px; border:1px solid #111111;" />
+             style="width:100%; padding:4px 6px; font-size:11px; border:1px solid #111111; border-radius:6px;" />
     </div>
   </details>
   <button id="simplifyPageBtn" type="button">Simplify page content</button>

@@ -73,6 +73,7 @@ if (!window.__hebsimpLoaded) {
         background: "#ffffff",
         color: "#111111",
         border: "1px solid #111111",
+        borderRadius: "10px",
         boxShadow: "0 2px 10px rgba(0,0,0,0.14)",
         fontFamily: "system-ui, -apple-system, sans-serif",
         fontSize: "12px",
@@ -92,6 +93,7 @@ if (!window.__hebsimpLoaded) {
         height: "6px",
         background: "#e5e5e5",
         border: "1px solid #111111",
+        borderRadius: "999px",
         overflow: "hidden",
       });
 
@@ -101,6 +103,7 @@ if (!window.__hebsimpLoaded) {
         height: "100%",
         width: "0%",
         background: "#111111",
+        borderRadius: "999px",
         transition: "width 0.18s ease",
       });
 
