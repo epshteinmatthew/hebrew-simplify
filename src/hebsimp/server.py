@@ -70,14 +70,17 @@ DEMO_HTML = """<!DOCTYPE html>
   />
   <style>
     :root {
-      --bg: #f5f3ee;
-      --bar-bg: #eae6dd;
-      --pill-active: #1f1e1b;
-      --pill-active-fg: #f5f3ee;
-      --ink: #1f1e1b;
-      --ink-muted: #857f74;
-      --ink-subtle: #b5afa3;
-      --accent: #b84a27;
+      --bg: #f4f1ea;
+      --surface: #fbfaf7;
+      --surface-border: #dfdad0;
+      --surface-focus: #b8b0a2;
+      --bar-bg: #e9e4da;
+      --track-bg: #ded8cc;
+      --pill-active: #1c1b18;
+      --pill-active-fg: #fbfaf7;
+      --ink: #1c1b18;
+      --ink-muted: #787267;
+      --ink-subtle: #a8a196;
       --del-bg: rgba(184, 74, 39, 0.13);
       --del-fg: #962d12;
       --add-bg: rgba(36, 106, 73, 0.14);
@@ -88,15 +91,9 @@ DEMO_HTML = """<!DOCTYPE html>
     }
 
     * { box-sizing: border-box; }
-    html, body {
-      height: 100%;
-      margin: 0;
-    }
     body {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 28px 24px 36px;
+      margin: 0;
+      padding: 52px 20px 64px;
       background: var(--bg);
       color: var(--ink);
       font-family: var(--font-serif);
@@ -105,25 +102,23 @@ DEMO_HTML = """<!DOCTYPE html>
 
     main {
       width: 100%;
-      max-width: 900px;
-      flex: 1;
-      display: flex;
-      flex-direction: column;
+      max-width: 760px;
+      margin: 0 auto;
     }
 
-    /* --- Monkeytype-style Top Menu Bar --- */
+    /* --- Compact Top Bar --- */
     .top-nav {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
-      margin-bottom: 44px;
+      gap: 12px;
+      margin-bottom: 14px;
     }
     .brand {
-      font-size: 19px;
+      font-size: 21px;
       font-weight: 600;
-      letter-spacing: -0.01em;
+      letter-spacing: -0.015em;
       color: var(--ink);
       user-select: none;
     }
@@ -133,27 +128,35 @@ DEMO_HTML = """<!DOCTYPE html>
       flex-wrap: wrap;
       align-items: center;
       background: var(--bar-bg);
-      padding: 5px 8px;
-      border-radius: 12px;
-      gap: 6px;
+      padding: 4px 6px;
+      border-radius: 11px;
+      border: 1px solid var(--surface-border);
+      gap: 8px;
     }
     .config-group {
       display: inline-flex;
       align-items: center;
-      gap: 3px;
+      gap: 5px;
     }
     .config-label {
       font-size: 12px;
       color: var(--ink-muted);
-      padding: 0 6px 0 4px;
+      padding-left: 4px;
       user-select: none;
+    }
+    .slider-track {
+      display: inline-flex;
+      align-items: center;
+      background: var(--track-bg);
+      padding: 2px;
+      border-radius: 8px;
+      gap: 2px;
     }
     .divider {
       width: 1px;
-      height: 18px;
-      background: var(--ink-subtle);
-      opacity: 0.45;
-      margin: 0 4px;
+      height: 16px;
+      background: var(--surface-focus);
+      opacity: 0.5;
     }
 
     .slider-pill {
@@ -162,12 +165,12 @@ DEMO_HTML = """<!DOCTYPE html>
       background: transparent;
       color: var(--ink-muted);
       font-family: var(--font-serif);
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 500;
-      padding: 5px 11px;
-      border-radius: 8px;
+      padding: 4px 10px;
+      border-radius: 6px;
       cursor: pointer;
-      transition: background 0.15s ease, color 0.15s ease;
+      transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
     }
     .slider-pill:hover {
       color: var(--ink);
@@ -175,6 +178,7 @@ DEMO_HTML = """<!DOCTYPE html>
     .slider-pill.active {
       background: var(--pill-active);
       color: var(--pill-active-fg);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
     }
 
     /* Hidden native inputs kept in sync for keyboard/test compatibility */
@@ -186,33 +190,39 @@ DEMO_HTML = """<!DOCTYPE html>
       pointer-events: none;
     }
 
-    /* --- Single Large Writing & Reading Stage --- */
+    /* --- Single Anchored Writing & Reading Box --- */
     .stage {
       position: relative;
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      min-height: 340px;
-      padding: 12px 0;
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: 14px;
+      box-shadow: 0 2px 10px rgba(28, 27, 24, 0.035);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .stage:focus-within {
+      border-color: var(--surface-focus);
+      box-shadow: 0 4px 16px rgba(28, 27, 24, 0.06);
     }
 
     textarea, .output-box {
       width: 100%;
-      min-height: 320px;
-      padding: 8px 4px;
+      min-height: 260px;
+      padding: 22px 26px;
       border: none;
-      border-radius: 12px;
+      border-radius: 14px;
       background: transparent;
       color: var(--ink);
       font-family: var(--font-serif);
-      font-size: 28px;
+      font-size: 23px;
       line-height: 1.75;
-      resize: none;
+      resize: vertical;
       outline: none;
+      unicode-bidi: plaintext;
     }
     textarea::placeholder {
       color: var(--ink-subtle);
+      direction: ltr;
+      text-align: right;
     }
 
     .output-box {
@@ -233,27 +243,26 @@ DEMO_HTML = """<!DOCTYPE html>
       color: var(--del-fg);
       text-decoration: line-through;
       padding: 1px 6px;
-      border-radius: 6px;
-      font-size: 0.9em;
+      border-radius: 5px;
+      font-size: 0.92em;
     }
     .diff-add {
       background: var(--add-bg);
       color: var(--add-fg);
       text-decoration: none;
-      border-bottom: 2px solid var(--add-fg);
+      border-bottom: 1.5px solid var(--add-fg);
       padding: 1px 6px;
-      border-radius: 6px;
+      border-radius: 5px;
     }
 
-    /* --- Bottom Action & Status Row --- */
+    /* --- Tight Bottom Action & Status Row --- */
     .bottom-bar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding-top: 20px;
-      border-top: 1px solid rgba(0, 0, 0, 0.08);
+      margin-top: 12px;
     }
     .actions {
       display: flex;
@@ -263,16 +272,16 @@ DEMO_HTML = """<!DOCTYPE html>
     }
     button.action-btn {
       appearance: none;
-      border: none;
+      border: 1px solid transparent;
       background: var(--pill-active);
       color: var(--pill-active-fg);
       font-family: var(--font-serif);
-      font-size: 14.5px;
+      font-size: 14px;
       font-weight: 500;
-      padding: 8px 18px;
+      padding: 7px 16px;
       border-radius: 9px;
       cursor: pointer;
-      transition: opacity 0.15s ease, transform 0.08s ease;
+      transition: opacity 0.15s ease, transform 0.08s ease, background 0.15s ease;
     }
     button.action-btn:active:not(:disabled) {
       transform: translateY(1px);
@@ -280,9 +289,13 @@ DEMO_HTML = """<!DOCTYPE html>
     button.action-btn.ghost {
       background: var(--bar-bg);
       color: var(--ink);
+      border-color: var(--surface-border);
+    }
+    button.action-btn.ghost:hover:not(:disabled) {
+      background: var(--track-bg);
     }
     button.action-btn:disabled {
-      opacity: 0.35;
+      opacity: 0.38;
       cursor: not-allowed;
     }
     #editBtn, #copyBtn {
@@ -297,15 +310,15 @@ DEMO_HTML = """<!DOCTYPE html>
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 14px;
-      font-size: 13.5px;
+      gap: 12px;
+      font-size: 13px;
       color: var(--ink-muted);
     }
     .legend {
       display: none;
-      gap: 10px;
+      gap: 8px;
       align-items: center;
-      font-size: 13px;
+      font-size: 12.5px;
     }
   </style>
 </head>
@@ -317,23 +330,27 @@ DEMO_HTML = """<!DOCTYPE html>
       <div class="config-bar">
         <div class="config-group" role="radiogroup" aria-label="Level">
           <span class="config-label">level</span>
-          <button type="button" class="slider-pill" data-level="a1">A1</button>
-          <button type="button" class="slider-pill" data-level="a2">A2</button>
-          <button type="button" class="slider-pill active" data-level="b1">B1</button>
-          <button type="button" class="slider-pill" data-level="b2">B2</button>
-          <button type="button" class="slider-pill" data-level="c1">C1</button>
+          <div class="slider-track">
+            <button type="button" class="slider-pill" data-level="a1">A1</button>
+            <button type="button" class="slider-pill" data-level="a2">A2</button>
+            <button type="button" class="slider-pill active" data-level="b1">B1</button>
+            <button type="button" class="slider-pill" data-level="b2">B2</button>
+            <button type="button" class="slider-pill" data-level="c1">C1</button>
+          </div>
         </div>
 
         <div class="divider"></div>
 
         <div class="config-group" role="radiogroup" aria-label="1-word mode">
           <span class="config-label">1-word</span>
-          <button type="button" class="slider-pill active" data-style="inline">
-            inline
-          </button>
-          <button type="button" class="slider-pill" data-style="parenthesis">
-            gloss
-          </button>
+          <div class="slider-track">
+            <button type="button" class="slider-pill active" data-style="inline">
+              inline
+            </button>
+            <button type="button" class="slider-pill" data-style="parenthesis">
+              parentheses
+            </button>
+          </div>
         </div>
 
         <div class="divider"></div>
@@ -369,7 +386,7 @@ DEMO_HTML = """<!DOCTYPE html>
       <textarea
         id="inputText"
         dir="rtl"
-        placeholder="Paste or type Hebrew text here..."
+        placeholder="Paste or type Hebrew text here"
         autofocus
       ></textarea>
       <div
