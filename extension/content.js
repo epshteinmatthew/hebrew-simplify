@@ -169,19 +169,53 @@ if (!window.__hebsimpLoaded) {
     });
   }
 
-  function wireWordGlossSpan(span, word, replacement, gloss) {
-    span.className = "hebsimp-word-gloss";
+  function initWordSpan(span, word, replacement, gloss) {
+    span.dataset.hebsimpWordItem = "true";
     span.dataset.hebsimpWord = word;
     span.dataset.hebsimpReplacement = replacement || word;
     span.dataset.hebsimpGloss = gloss || replacement || word;
-    span.textContent = word;
-    span.addEventListener("mouseenter", () => showWordPopup(span));
-    span.addEventListener("mouseleave", () => {
-      activePopupHideTimer = setTimeout(hideWordPopup, 260);
-    });
-    span.addEventListener("click", (e) => {
-      e.stopPropagation();
-      showWordPopup(span);
+    if (!span.dataset.hebsimpBound) {
+      span.dataset.hebsimpBound = "true";
+      span.addEventListener("mouseenter", () => {
+        if (span.dataset.hebsimpActiveStyle === "popup") showWordPopup(span);
+      });
+      span.addEventListener("mouseleave", () => {
+        if (span.dataset.hebsimpActiveStyle === "popup") {
+          activePopupHideTimer = setTimeout(hideWordPopup, 260);
+        }
+      });
+      span.addEventListener("click", (e) => {
+        if (span.dataset.hebsimpActiveStyle === "popup") {
+          e.stopPropagation();
+          showWordPopup(span);
+        }
+      });
+    }
+  }
+
+  function renderWordSpan(span, wordStyle, showChanges) {
+    const word = span.dataset.hebsimpWord || "";
+    const rep = span.dataset.hebsimpReplacement || word;
+    const gloss = span.dataset.hebsimpGloss || rep || word;
+    span.dataset.hebsimpActiveStyle = wordStyle;
+
+    if (wordStyle === "popup") {
+      span.className = "hebsimp-word-gloss";
+      delete span.dataset.hebsimpSimplified;
+      span.textContent = word;
+      return;
+    }
+
+    span.className = "";
+    const outText =
+      wordStyle === "parenthesis" ? `${word} (${gloss})` : rep;
+    renderElementContent(span, word, outText, showChanges);
+  }
+
+  function refreshAllWordItems(wordStyle, showChanges) {
+    if (wordStyle !== "popup") hideWordPopup();
+    document.querySelectorAll('[data-hebsimp-word-item="true"]').forEach((span) => {
+      renderWordSpan(span, wordStyle, showChanges);
     });
   }
 
@@ -273,12 +307,16 @@ if (!window.__hebsimpLoaded) {
 
   function refreshAllSimplifiedElements(showChanges) {
     document.querySelectorAll("[data-hebsimp-simplified]").forEach((el) => {
+      if (el.dataset.hebsimpWordItem === "true") return;
       renderElementContent(
         el,
         el.dataset.hebsimpSource || "",
         el.dataset.hebsimpSimplified || "",
         showChanges
       );
+    });
+    getSettings().then(({ wordStyle }) => {
+      refreshAllWordItems(wordStyle, showChanges);
     });
   }
 
@@ -482,16 +520,22 @@ if (!window.__hebsimpLoaded) {
       range.deleteContents();
       const span = document.createElement("span");
       span.dataset.hebsimpPass = String(pass);
-      if (words.length === 1 && wordStyle === "popup" && wordData) {
-        wireWordGlossSpan(
+      if (words.length === 1 && wordData) {
+        const origWord = prevSpan?.dataset?.hebsimpWord || raw;
+        initWordSpan(
           span,
-          raw,
+          origWord,
           wordData.replacement || replacement,
           wordData.gloss || wordData.replacement || replacement
         );
+        renderWordSpan(span, wordStyle, showChanges);
         range.insertNode(span);
         sel.removeAllRanges();
-        showWordPopup(span);
+        if (wordStyle === "popup") {
+          showWordPopup(span);
+        } else {
+          flashChanged(span);
+        }
       } else {
         const origSource = prevSpan?.dataset?.hebsimpSource || raw;
         renderElementContent(span, origSource, replacement, showChanges);
@@ -573,6 +617,15 @@ if (!window.__hebsimpLoaded) {
 
     if (msg.type === "SET_SHOW_CHANGES") {
       refreshAllSimplifiedElements(Boolean(msg.showChanges));
+      sendResponse({ ok: true });
+      return false;
+    }
+
+    if (msg.type === "SET_WORD_STYLE") {
+      const nextStyle = msg.wordStyle || "popup";
+      getSettings().then(({ showChanges }) => {
+        refreshAllWordItems(nextStyle, showChanges);
+      });
       sendResponse({ ok: true });
       return false;
     }

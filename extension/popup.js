@@ -74,7 +74,15 @@ levelEl.addEventListener("change", () => {
 });
 
 wordStyleEl.addEventListener("change", () => {
-  api.storage.local.set({ wordStyle: wordStyleEl.value });
+  const wordStyle = wordStyleEl.value;
+  api.storage.local.set({ wordStyle });
+  if (activeTabId) {
+    api.tabs.sendMessage(
+      activeTabId,
+      { type: "SET_WORD_STYLE", wordStyle },
+      () => { void api.runtime.lastError; }
+    );
+  }
 });
 
 if (showChangesEl) {
