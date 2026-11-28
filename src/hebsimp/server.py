@@ -70,21 +70,20 @@ DEMO_HTML = """<!DOCTYPE html>
   />
   <style>
     :root {
-      --bg: #f4f1ea;
-      --surface: #fbfaf7;
-      --surface-border: #dfdad0;
-      --surface-focus: #b8b0a2;
-      --bar-bg: #e9e4da;
-      --track-bg: #ded8cc;
-      --pill-active: #1c1b18;
-      --pill-active-fg: #fbfaf7;
-      --ink: #1c1b18;
-      --ink-muted: #787267;
-      --ink-subtle: #a8a196;
-      --del-bg: rgba(184, 74, 39, 0.13);
-      --del-fg: #962d12;
-      --add-bg: rgba(36, 106, 73, 0.14);
-      --add-fg: #165336;
+      --bg: #ffffff;
+      --surface: #ffffff;
+      --surface-border: #e5e7eb;
+      --surface-focus: #9ca3af;
+      --bar-bg: #f3f4f6;
+      --track-bg: #e5e7eb;
+      --pill-active: #111827;
+      --pill-active-fg: #ffffff;
+      --ink: #111827;
+      --ink-muted: #6b7280;
+      --del-bg: #fee2e2;
+      --del-fg: #991b1b;
+      --add-bg: #dcfce7;
+      --add-fg: #14532d;
       --font-serif:
         "Newsreader", "Frank Ruhl Libre", "David Libre", "Noto Serif Hebrew",
         Georgia, serif;
@@ -155,8 +154,7 @@ DEMO_HTML = """<!DOCTYPE html>
     .divider {
       width: 1px;
       height: 16px;
-      background: var(--surface-focus);
-      opacity: 0.5;
+      background: #d1d5db;
     }
 
     .slider-pill {
@@ -178,7 +176,7 @@ DEMO_HTML = """<!DOCTYPE html>
     .slider-pill.active {
       background: var(--pill-active);
       color: var(--pill-active-fg);
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
     }
 
     /* Hidden native inputs kept in sync for keyboard/test compatibility */
@@ -190,39 +188,35 @@ DEMO_HTML = """<!DOCTYPE html>
       pointer-events: none;
     }
 
-    /* --- Single Anchored Writing & Reading Box --- */
+    /* --- Seamless Auto-Resizing Single Text Box --- */
     .stage {
       position: relative;
       background: var(--surface);
       border: 1px solid var(--surface-border);
-      border-radius: 14px;
-      box-shadow: 0 2px 10px rgba(28, 27, 24, 0.035);
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      border-radius: 12px;
+      transition: border-color 0.15s ease;
     }
     .stage:focus-within {
       border-color: var(--surface-focus);
-      box-shadow: 0 4px 16px rgba(28, 27, 24, 0.06);
     }
 
     textarea, .output-box {
+      display: block;
       width: 100%;
-      min-height: 260px;
-      padding: 22px 26px;
+      min-height: 150px;
+      padding: 18px 22px;
       border: none;
-      border-radius: 14px;
+      border-radius: 12px;
       background: transparent;
       color: var(--ink);
       font-family: var(--font-serif);
-      font-size: 23px;
+      font-size: 22px;
       line-height: 1.75;
-      resize: vertical;
-      outline: none;
-      unicode-bidi: plaintext;
-    }
-    textarea::placeholder {
-      color: var(--ink-subtle);
-      direction: ltr;
+      direction: rtl;
       text-align: right;
+      resize: none;
+      overflow: hidden;
+      outline: none;
     }
 
     .output-box {
@@ -383,12 +377,7 @@ DEMO_HTML = """<!DOCTYPE html>
     </nav>
 
     <section class="stage">
-      <textarea
-        id="inputText"
-        dir="rtl"
-        placeholder="Paste or type Hebrew text here"
-        autofocus
-      ></textarea>
+      <textarea id="inputText" dir="rtl" rows="3" autofocus></textarea>
       <div
         id="outputBox"
         class="output-box"
@@ -452,10 +441,17 @@ DEMO_HTML = """<!DOCTYPE html>
       return trimmed ? trimmed.split(/\\s+/).length : 0;
     }
 
+    function autoResize() {
+      inputEl.style.height = "auto";
+      inputEl.style.height = Math.max(150, inputEl.scrollHeight) + "px";
+    }
+    inputEl.addEventListener("input", autoResize);
+
     function setView(view) {
       document.body.setAttribute("data-view", view);
       if (view === "input") {
         diffLegendEl.style.display = "none";
+        autoResize();
         inputEl.focus();
       }
     }
@@ -714,6 +710,7 @@ DEMO_HTML = """<!DOCTYPE html>
       againBtn.disabled = true;
       setView("input");
     });
+    autoResize();
   </script>
 </body>
 </html>
