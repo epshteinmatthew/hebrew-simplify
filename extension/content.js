@@ -113,7 +113,7 @@ if (!window.__hebsimpLoaded) {
       border: "1px solid #d1d5db",
       borderRadius: "10px",
       boxShadow: "0 6px 20px rgba(0, 0, 0, 0.14)",
-      fontFamily: '"Newsreader", "Frank Ruhl Libre", Georgia, serif',
+      fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
       direction: "rtl",
       textAlign: "right",
       lineHeight: "1.5",
