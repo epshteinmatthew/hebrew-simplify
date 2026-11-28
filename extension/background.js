@@ -64,9 +64,57 @@ async function fetchWithFallback(path, payload) {
   );
 }
 
+const DICTA_NAKDAN_URL = "https://nakdan-u1-0.loadbalancer.dicta.org.il/api";
+
+async function fetchDictaNikud(word, context = "") {
+  const cleanWord = (word || "").trim();
+  if (!cleanWord) return cleanWord;
+  const ctx = (context || "").trim();
+  const text = ctx && ctx.includes(cleanWord) ? ctx : cleanWord;
+  try {
+    const res = await fetch(DICTA_NAKDAN_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json;charset=UTF-8" },
+      body: JSON.stringify({
+        task: "nakdan",
+        genre: "modern",
+        data: text,
+        addmorph: true,
+        keepqq: false,
+        keepmetagim: false,
+      }),
+    });
+    if (!res.ok) return cleanWord;
+    const tokens = await res.json();
+    if (!Array.isArray(tokens)) return cleanWord;
+    for (const tok of tokens) {
+      if (tok && !tok.sep && tok.word === cleanWord && tok.options?.length) {
+        const top = tok.options[0][0];
+        if (typeof top === "string" && top.trim()) {
+          return top.replace(/\|/g, "").trim();
+        }
+      }
+    }
+    return cleanWord;
+  } catch {
+    return cleanWord;
+  }
+}
+
 async function fetchSimplify(payload) {
   const res = await fetchWithFallback("/simplify", payload);
-  return await res.json();
+  const data = await res.json();
+  if (
+    payload?.mode === "word" &&
+    data &&
+    (!data.vocalized_word || data.vocalized_word === data.word)
+  ) {
+    data.vocalized_word = await fetchDictaNikud(
+      payload.word || data.word,
+      payload.context || ""
+    );
+  }
+  return data;
 }
 
 async function streamPageSimplify(tabId, payload) {

@@ -17,6 +17,7 @@ from typing import Any
 from hebsimp.circumlocution import (
     CircumlocutionModel,
     RemoteCircumlocutionModel,
+    fetch_dicta_nikud,
 )
 from hebsimp.config import (
     A1_C1_RUNG_NAMES,
@@ -857,6 +858,7 @@ class SimplifierService:
     rungs: tuple[ValidationProfile, ...] | None = None
     circumlocution: Any | None = None
     circumlocution_loader: Callable[[], Any] | None = None
+    nikud_function: Callable[[str, str], str] | None = None
     cache_path: Path | None = None
     allow_partial: bool = False
     api_key: str = ""
@@ -1066,6 +1068,11 @@ class SimplifierService:
         if cached is not None:
             return cached
 
+        vocalized = (
+            self.nikud_function(clean_word, context)
+            if self.nikud_function is not None
+            else clean_word
+        )
         with self._lock:
             circ = self._get_circumlocution()
             if circ is not None:
@@ -1075,6 +1082,7 @@ class SimplifierService:
                 payload = {
                     "mode": "word",
                     "word": res.word,
+                    "vocalized_word": vocalized,
                     "replacement": res.replacement,
                     "gloss": res.gloss,
                     "text": res.rendered,
@@ -1091,6 +1099,7 @@ class SimplifierService:
                 payload = {
                     "mode": "word",
                     "word": clean_word,
+                    "vocalized_word": vocalized,
                     "replacement": rep,
                     "gloss": rep,
                     "text": rendered,
@@ -1404,6 +1413,7 @@ def load_default_service(
         tools=wrapped_tools,
         rungs=None,
         circumlocution_loader=circ_loader,
+        nikud_function=fetch_dicta_nikud,
         cache_path=cache_path,
         allow_partial=False,
         api_key=api_key,

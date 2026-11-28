@@ -8,8 +8,10 @@ Handles two tasks without requiring fine-tuning:
 
 from __future__ import annotations
 
+import json
 import os
 import re
+import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -160,6 +162,70 @@ class CircumlocutionResult:
     gloss: str
     rendered: str
     style: str
+
+
+DICTA_NAKDAN_URL = "https://nakdan-u1-0.loadbalancer.dicta.org.il/api"
+
+
+def parse_nakdan_response(tokens: list[dict[str, Any]], target_word: str) -> str:
+    """Extract the top vocalized form of target_word from Dicta Nakdan JSON."""
+    clean_target = target_word.strip()
+    if not clean_target or not isinstance(tokens, list):
+        return clean_target
+    for tok in tokens:
+        if (
+            isinstance(tok, dict)
+            and not tok.get("sep")
+            and tok.get("word") == clean_target
+            and tok.get("options")
+        ):
+            top = tok["options"][0][0]
+            if isinstance(top, str) and top.strip():
+                return top.replace("|", "").strip()
+    parts: list[str] = []
+    for tok in tokens:
+        if not isinstance(tok, dict):
+            continue
+        opts = tok.get("options")
+        if tok.get("sep") or not opts:
+            parts.append(str(tok.get("word", "")))
+        else:
+            parts.append(str(opts[0][0]).replace("|", ""))
+    joined = "".join(parts).strip()
+    return (
+        joined
+        if joined and " " not in clean_target and " " not in joined
+        else clean_target
+    )
+
+
+def fetch_dicta_nikud(word: str, context: str = "", timeout: float = 2.0) -> str:
+    """Vocalize word in context via Dicta's Nakdan API, falling back to word."""
+    clean_word = word.strip()
+    if not clean_word:
+        return clean_word
+    ctx = context.strip()
+    text = ctx if (ctx and clean_word in ctx) else clean_word
+    payload = {
+        "task": "nakdan",
+        "genre": "modern",
+        "data": text,
+        "addmorph": True,
+        "keepqq": False,
+        "keepmetagim": False,
+    }
+    try:
+        req = urllib.request.Request(
+            DICTA_NAKDAN_URL,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json;charset=UTF-8"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            tokens = json.loads(resp.read().decode("utf-8"))
+        return parse_nakdan_response(tokens, clean_word)
+    except Exception:
+        return clean_word
 
 
 def _strip_one_prefix(word: str) -> str:

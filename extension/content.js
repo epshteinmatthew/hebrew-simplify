@@ -98,6 +98,7 @@ if (!window.__hebsimpLoaded) {
     hideWordPopup();
 
     const word = targetEl.dataset.hebsimpWord || targetEl.textContent || "";
+    const vocalized = targetEl.dataset.hebsimpVocalized || word;
     const rep = targetEl.dataset.hebsimpReplacement || "";
     const gloss = targetEl.dataset.hebsimpGloss || rep;
     if (!rep && !gloss) return;
@@ -128,7 +129,7 @@ if (!window.__hebsimpLoaded) {
       color: "#111827",
       marginBottom: gloss && gloss !== rep ? "3px" : "0",
     });
-    header.textContent = rep && rep !== word ? `${word} ← ${rep}` : word;
+    header.textContent = rep && rep !== word ? `${vocalized} ← ${rep}` : vocalized;
     pop.appendChild(header);
 
     if (gloss && gloss !== rep) {
@@ -171,9 +172,10 @@ if (!window.__hebsimpLoaded) {
     });
   }
 
-  function initWordSpan(span, word, replacement, gloss) {
+  function initWordSpan(span, word, replacement, gloss, vocalized) {
     span.dataset.hebsimpWordItem = "true";
     span.dataset.hebsimpWord = word;
+    span.dataset.hebsimpVocalized = vocalized || word;
     span.dataset.hebsimpReplacement = replacement || word;
     span.dataset.hebsimpGloss = gloss || replacement || word;
     if (!span.dataset.hebsimpBound) {
@@ -197,6 +199,7 @@ if (!window.__hebsimpLoaded) {
 
   function renderWordSpan(span, wordStyle, showChanges) {
     const word = span.dataset.hebsimpWord || "";
+    const vocalized = span.dataset.hebsimpVocalized || word;
     const rep = span.dataset.hebsimpReplacement || word;
     const gloss = span.dataset.hebsimpGloss || rep || word;
     span.dataset.hebsimpActiveStyle = wordStyle;
@@ -204,13 +207,13 @@ if (!window.__hebsimpLoaded) {
     if (wordStyle === "popup") {
       span.className = "hebsimp-word-gloss";
       delete span.dataset.hebsimpSimplified;
-      span.textContent = word;
+      span.textContent = vocalized;
       return;
     }
 
     span.className = "";
     const outText =
-      wordStyle === "parenthesis" ? `${word} (${gloss})` : rep;
+      wordStyle === "parenthesis" ? `${vocalized} (${gloss})` : rep;
     renderElementContent(span, word, outText, showChanges);
   }
 
@@ -283,6 +286,7 @@ if (!window.__hebsimpLoaded) {
       if (w) {
         el._hebsimpWords.set(w, {
           word: w,
+          vocalized: child.dataset.hebsimpVocalized || w,
           replacement: child.dataset.hebsimpReplacement || w,
           gloss: child.dataset.hebsimpGloss || w,
           pass: child.dataset.hebsimpPass || "1",
@@ -307,13 +311,18 @@ if (!window.__hebsimpLoaded) {
     }
     for (const node of textNodes) {
       const val = node.nodeValue || "";
-      const idx = val.indexOf(item.word);
+      let needle = item.word;
+      let idx = val.indexOf(needle);
+      if (idx === -1 && item.vocalized) {
+        needle = item.vocalized;
+        idx = val.indexOf(needle);
+      }
       if (idx === -1) continue;
       const before = val.slice(0, idx);
-      const after = val.slice(idx + item.word.length);
+      const after = val.slice(idx + needle.length);
       const span = document.createElement("span");
       span.dataset.hebsimpPass = item.pass;
-      initWordSpan(span, item.word, item.replacement, item.gloss);
+      initWordSpan(span, item.word, item.replacement, item.gloss, item.vocalized);
       renderWordSpan(span, wordStyle, showChanges);
       const frag = document.createDocumentFragment();
       if (before) frag.appendChild(document.createTextNode(before));
@@ -596,9 +605,11 @@ if (!window.__hebsimpLoaded) {
       span.dataset.hebsimpPass = String(pass);
       if (words.length === 1 && wordData) {
         const origWord = prevSpan?.dataset?.hebsimpWord || raw;
+        const vocalizedWord =
+          wordData.vocalized_word || prevSpan?.dataset?.hebsimpVocalized || origWord;
         const repWord = wordData.replacement || replacement;
         const glossWord = wordData.gloss || wordData.replacement || replacement;
-        initWordSpan(span, origWord, repWord, glossWord);
+        initWordSpan(span, origWord, repWord, glossWord, vocalizedWord);
         renderWordSpan(span, wordStyle, showChanges);
         range.insertNode(span);
         const parentBlock = span.parentElement?.closest?.("[data-hebsimp-simplified]");
