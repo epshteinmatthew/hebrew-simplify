@@ -10,25 +10,17 @@ An open-weight Hebrew text and news simplifier for learners. It rewrites complex
 
 ## Preview
 
-### Single-Word Circumlocution Popups & Inline Article Diffs
+### Single-Word Circumlocution Popup & Full-Article Simplification
 
-Highlight any unfamiliar Hebrew word on a web page to underline it and view a floating Hebrew learner explanation (with optional niqqud via Dicta's Nakdan API), or simplify entire articles in-place with word-level diff highlighting:
+Highlight any unfamiliar Hebrew word on a web page to underline it and view a floating Hebrew learner explanation (with niqqud via Dicta's Nakdan API), or simplify entire articles in-place with word-level diff highlighting:
 
 <p align="center">
   <img src="docs/assets/circumlocution_popup.png" alt="Floating Hebrew circumlocution popup over an underlined word in a news article" width="680" />
 </p>
 
 <p align="center">
-  <img src="docs/assets/headline_popup.png" alt="Single-word circumlocution popup on a Hebrew news headline" width="540" />
+  <img src="docs/assets/article_diff.png" alt="Full Hebrew news article simplified in-place with inline word-level additions and removals" width="640" />
 </p>
-
-<details>
-<summary><strong>View full-article simplification with "Show changes" word-level diffs</strong></summary>
-<br />
-<p align="center">
-  <img src="docs/assets/article_diff.png" alt="Full Hebrew news article simplified in-place with inline word-level additions and removals" width="620" />
-</p>
-</details>
 
 ---
 
