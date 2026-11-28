@@ -61,169 +61,680 @@ DEMO_HTML = """<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hebrew Simplifier</title>
+  <title>פַּשְׁטָן · Hebrew Simplifier</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700&family=Heebo:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
   <style>
+    :root {
+      --font-ui: "Heebo", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-reading:
+        "Frank Ruhl Libre", "David Libre", "Noto Serif Hebrew", Georgia, serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    }
+
+    /* --- Mode 2: Ulpan Notebook (Default) --- */
+    body[data-mode="notebook"] {
+      --bg-page: #f3ede0;
+      --bg-card: #fcf9f2;
+      --bg-well: #fcf9f2;
+      --bg-control: #ebe3d3;
+      --ink: #1f1d1a;
+      --ink-muted: #6e6659;
+      --border: #d8cebc;
+      --border-strong: #b8ac96;
+      --accent: #b84a27;
+      --accent-fg: #fffdf9;
+      --rule-line: rgba(164, 180, 198, 0.28);
+      --margin-line: rgba(196, 82, 56, 0.35);
+      --del-bg: rgba(184, 74, 39, 0.12);
+      --del-fg: #962d12;
+      --add-bg: rgba(42, 111, 78, 0.14);
+      --add-fg: #185436;
+      --shadow-card:
+        0 10px 30px rgba(45, 35, 20, 0.07),
+        0 1px 3px rgba(45, 35, 20, 0.08);
+      --btn-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    /* --- Mode 3: White City Bauhaus Instrument --- */
+    body[data-mode="instrument"] {
+      --bg-page: #e5dec9;
+      --bg-card: #f2ece1;
+      --bg-well: #fbf8f1;
+      --bg-control: #dfd7c4;
+      --ink: #181715;
+      --ink-muted: #5c564b;
+      --border: #181715;
+      --border-strong: #181715;
+      --accent: #c84b31;
+      --accent-fg: #fbf8f1;
+      --rule-line: transparent;
+      --margin-line: transparent;
+      --del-bg: #f9d7cf;
+      --del-fg: #8c230e;
+      --add-bg: #d4eadb;
+      --add-fg: #124a2b;
+      --shadow-card: 6px 6px 0 #181715;
+      --btn-shadow: 0 3px 0 #181715;
+    }
+
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 40px 20px;
-      background: #ffffff;
-      color: #111111;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      line-height: 1.6;
+      padding: 28px 18px 56px;
+      background: var(--bg-page);
+      color: var(--ink);
+      font-family: var(--font-ui);
+      line-height: 1.55;
+      transition: background 0.2s ease, color 0.2s ease;
     }
-    main { max-width: 760px; margin: 0 auto; }
-    h1 { margin: 0 0 6px; font-size: 22px; font-weight: 600; }
-    p.sub { margin: 0 0 22px; color: #555555; font-size: 14px; }
-    label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; }
-    textarea {
-      width: 100%;
-      min-height: 150px;
-      padding: 12px;
-      border: 1px solid #111111;
-      border-radius: 10px;
-      background: #ffffff;
-      color: #111111;
-      font-family: inherit;
-      font-size: 16px;
-      line-height: 1.6;
-      resize: vertical;
+    main {
+      max-width: 980px;
+      margin: 0 auto;
     }
-    textarea:focus, select:focus { outline: 2px solid #111111; outline-offset: 1px; }
-    .controls {
+
+    /* --- Top Bar & Mode Switcher --- */
+    .topbar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 10px;
-      margin: 14px 0 22px;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
     }
-    .field {
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-family: var(--font-reading);
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .brand .tag {
+      font-size: 13px;
+      color: var(--ink-muted);
+      font-weight: 400;
+    }
+    .mode-switch {
+      display: inline-flex;
+      background: var(--bg-control);
+      padding: 3px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      gap: 3px;
+    }
+    .mode-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: var(--font-ui);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .mode-btn.active {
+      background: var(--bg-well);
+      color: var(--ink);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    }
+
+    /* --- Instrument Control Console --- */
+    .console-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-card);
+    }
+    .dial-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+    .dial-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--ink-muted);
+    }
+    .level-dial, .style-dial {
+      display: inline-flex;
+      background: var(--bg-control);
+      padding: 3px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      gap: 2px;
+    }
+    .dial-stop {
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: var(--font-ui);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .dial-stop:hover { color: var(--ink); }
+    .dial-stop.active {
+      background: var(--accent);
+      color: var(--accent-fg);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+    }
+    .level-spec {
+      font-size: 12px;
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+    }
+
+    /* Hidden native selects kept in sync for keyboard/test compatibility */
+    .sr-only-select {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* --- Sample Chips Bar --- */
+    .samples-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .sample-chips {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .sample-chips span {
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-right: 2px;
+    }
+    .chip {
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--ink);
+      font-family: var(--font-ui);
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .chip:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* --- Action Buttons --- */
+    .action-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    button.action-btn {
+      padding: 8px 16px;
+      font-size: 13.5px;
+      font-weight: 600;
+      font-family: var(--font-ui);
+      cursor: pointer;
+      border: 1.5px solid var(--ink);
+      border-radius: 9px;
+      background: var(--accent);
+      color: var(--accent-fg);
+      box-shadow: var(--btn-shadow);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, opacity 0.15s;
+    }
+    button.action-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: none;
+    }
+    button.action-btn.secondary {
+      background: var(--bg-well);
+      color: var(--ink);
+    }
+    button.action-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+    .diff-check {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      font-size: 13px;
-    }
-    select {
-      padding: 7px 10px;
-      font-size: 13px;
-      font-family: inherit;
-      border: 1px solid #111111;
-      border-radius: 8px;
-      background: #ffffff;
-      color: #111111;
-    }
-    button {
-      padding: 8px 15px;
-      font-size: 14px;
-      font-weight: 500;
-      font-family: inherit;
+      font-size: 12.5px;
+      color: var(--ink-muted);
       cursor: pointer;
-      border: 1px solid #111111;
-      border-radius: 8px;
-      background: #111111;
-      color: #ffffff;
+      user-select: none;
+      padding: 4px 8px;
     }
-    button.secondary { background: #ffffff; color: #111111; }
-    button:disabled { opacity: 0.4; cursor: not-allowed; }
-    #status { font-size: 13px; color: #555555; margin-left: auto; }
-    .output-box {
-      min-height: 120px;
-      padding: 12px;
-      border: 1px solid #cccccc;
+    .diff-check input { accent-color: var(--accent); }
+
+    /* --- Workspace Surface --- */
+    .workspace {
+      position: relative;
+    }
+
+    /* Notebook Tabs (Visible in Mode 2: Ulpan Notebook) */
+    .notebook-tabs {
+      display: none;
+      gap: 6px;
+      padding-left: 14px;
+      margin-bottom: -1.5px;
+      position: relative;
+      z-index: 2;
+    }
+    body[data-mode="notebook"] .notebook-tabs {
+      display: flex;
+    }
+    .nb-tab {
+      border: 1.5px solid var(--border-strong);
+      border-bottom: none;
+      background: var(--bg-control);
+      color: var(--ink-muted);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 16px;
+      border-radius: 10px 10px 0 0;
+      cursor: pointer;
+    }
+    .nb-tab.active {
+      background: var(--bg-card);
+      color: var(--ink);
+      padding-bottom: 9px;
+    }
+
+    /* Panels Grid: Single-sheet in Notebook, RTL Split in Instrument */
+    .panels {
+      display: grid;
+      gap: 18px;
+    }
+    body[data-mode="notebook"] .panels {
+      grid-template-columns: 1fr;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 14px;
+      box-shadow: var(--shadow-card);
+      padding: 22px 26px 20px;
+      background-image:
+        linear-gradient(
+          to left,
+          transparent 42px,
+          var(--margin-line) 42px,
+          var(--margin-line) 43.5px,
+          transparent 43.5px
+        ),
+        repeating-linear-gradient(
+          to bottom,
+          transparent 0px,
+          transparent 35px,
+          var(--rule-line) 35px,
+          var(--rule-line) 36px
+        );
+      background-attachment: local;
+    }
+    body[data-mode="instrument"] .panels {
+      grid-template-columns: 1fr 1fr;
+      direction: rtl;
+    }
+    @media (max-width: 760px) {
+      body[data-mode="instrument"] .panels {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .pane {
+      display: flex;
+      flex-direction: column;
+      direction: ltr;
+    }
+    body[data-mode="instrument"] .pane {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: var(--shadow-card);
+    }
+
+    /* In Notebook mode, only the active sheet view is shown */
+    body[data-mode="notebook"][data-nb-view="output"] .pane-source {
+      display: none;
+    }
+    body[data-mode="notebook"][data-nb-view="source"] .pane-output {
+      display: none;
+    }
+
+    .pane-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+    }
+    body[data-mode="notebook"] .pane-header {
+      padding-right: 32px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 220px;
+      padding: 12px 14px;
+      border: 1.5px solid var(--border);
       border-radius: 10px;
-      background: #ffffff;
-      font-size: 16px;
-      line-height: 1.7;
+      background: var(--bg-well);
+      color: var(--ink);
+      font-family: var(--font-reading);
+      font-size: 20px;
+      line-height: 1.8;
+      resize: vertical;
+    }
+    body[data-mode="notebook"] textarea {
+      border: none;
+      background: transparent;
+      padding: 4px 36px 4px 8px;
+      line-height: 36px;
+      min-height: 216px;
+    }
+    textarea:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+    body[data-mode="notebook"] textarea:focus {
+      outline: none;
+    }
+
+    .output-box {
+      min-height: 220px;
+      padding: 12px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg-well);
+      font-family: var(--font-reading);
+      font-size: 20px;
+      line-height: 1.8;
       white-space: pre-wrap;
     }
+    body[data-mode="notebook"] .output-box {
+      border: none;
+      background: transparent;
+      padding: 4px 36px 4px 8px;
+      line-height: 36px;
+      min-height: 216px;
+    }
+    .output-box:empty::before {
+      content: "הטקסט המפושט יופיע כאן...";
+      color: var(--ink-muted);
+      opacity: 0.55;
+    }
+
+    /* Editorial Proofreader Diffs */
     .diff-del {
-      background: #fee2e2;
-      color: #991b1b;
+      background: var(--del-bg);
+      color: var(--del-fg);
       text-decoration: line-through;
-      padding: 0 3px;
-      border-radius: 4px;
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-size: 0.92em;
     }
     .diff-add {
-      background: #dcfce7;
-      color: #14532d;
-      text-decoration: underline;
-      text-underline-offset: 3px;
-      padding: 0 3px;
-      border-radius: 4px;
+      background: var(--add-bg);
+      color: var(--add-fg);
+      text-decoration: none;
+      border-bottom: 2px solid var(--add-fg);
+      padding: 1px 5px;
+      border-radius: 5px;
+    }
+
+    /* Notebook Margin Glosses & Footer Readout */
+    .margin-notes {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 36px 4px 8px;
+      border-top: 1px dashed var(--border-strong);
+      font-size: 13px;
+      color: var(--ink-muted);
+      direction: rtl;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .margin-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--bg-control);
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-size: 12px;
+      color: var(--ink);
+    }
+
+    .footer-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
     }
     .legend {
       display: none;
-      margin-top: 6px;
-      font-size: 12px;
-      color: #555555;
       gap: 12px;
       align-items: center;
+      font-family: var(--font-ui);
     }
-    #meta { margin-top: 8px; font-size: 12px; color: #555555; }
+    .copy-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--ink);
+      font-family: var(--font-ui);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
   </style>
 </head>
-<body>
+<body data-mode="notebook" data-nb-view="source">
   <main>
-    <h1>Hebrew Simplifier</h1>
-    <p class="sub">
-      Pick a starting level, then click Simplify. Entering one word uses
-      circumlocution; clicking Simplify again runs a stronger pass.
-    </p>
+    <header class="topbar">
+      <div class="brand">
+        <h1>פַּשְׁטָן</h1>
+        <span class="tag">Hebrew Text &amp; News Simplifier · A1–C1</span>
+      </div>
+      <div class="mode-switch" role="group" aria-label="Interface aesthetic">
+        <button type="button" class="mode-btn active" data-set-mode="notebook">
+          מחברת אולפן · Notebook
+        </button>
+        <button type="button" class="mode-btn" data-set-mode="instrument">
+          העיר הלבנה · White City
+        </button>
+      </div>
+    </header>
 
-    <label for="inputText">Input</label>
-    <textarea id="inputText" dir="rtl" placeholder="הדבק כאן טקסט בעברית..."></textarea>
+    <section class="console-bar">
+      <div class="dial-group">
+        <span class="dial-label">רמה · Level</span>
+        <div class="level-dial" role="radiogroup" aria-label="Proficiency level">
+          <button type="button" class="dial-stop" data-level="a1">א1 · A1</button>
+          <button type="button" class="dial-stop" data-level="a2">א2 · A2</button>
+          <button type="button" class="dial-stop active" data-level="b1">
+            ב1 · B1
+          </button>
+          <button type="button" class="dial-stop" data-level="b2">ב2 · B2</button>
+          <button type="button" class="dial-stop" data-level="c1">ג1 · C1</button>
+        </div>
+        <span id="levelSpec" class="level-spec">4,000 lemmas · ≤20 words/sentence</span>
+      </div>
 
-    <div class="controls">
-      <span class="field">
-        <span>Level</span>
-        <select id="levelSelect" aria-label="Starting level">
-          <option value="c1">C1 (Near-native)</option>
-          <option value="b2">B2 (Light)</option>
-          <option value="b1" selected>B1 (Intermediate)</option>
-          <option value="a2">A2 (1-yr Uni / Politics)</option>
-          <option value="a1">A1 (Beginner)</option>
-        </select>
-      </span>
-      <span class="field">
-        <span>1-word</span>
-        <select id="styleSelect" aria-label="Single word mode">
-          <option value="inline" selected>Inline</option>
-          <option value="parenthesis">Parentheses</option>
-        </select>
-      </span>
-      <button id="simplifyBtn" type="button">Simplify</button>
-      <button id="againBtn" class="secondary" type="button" disabled>
-        Simplify again
-      </button>
-      <button id="clearBtn" class="secondary" type="button">Clear</button>
-      <label class="field" style="margin:0; font-weight:400; cursor:pointer;">
-        <input id="diffToggle" type="checkbox" checked />
-        <span>Show changes</span>
-      </label>
+      <div class="dial-group">
+        <span class="dial-label">מילה · 1-Word</span>
+        <div class="style-dial" role="radiogroup" aria-label="Single word mode">
+          <button type="button" class="dial-stop active" data-style="inline">
+            Inline
+          </button>
+          <button type="button" class="dial-stop" data-style="parenthesis">
+            (Gloss)
+          </button>
+        </div>
+      </div>
+
+      <!-- Synced native selects for test & accessibility compatibility -->
+      <select id="levelSelect" class="sr-only-select" aria-label="Starting level">
+        <option value="c1">C1 (Near-native)</option>
+        <option value="b2">B2 (Light)</option>
+        <option value="b1" selected>B1 (Intermediate)</option>
+        <option value="a2">A2 (1-yr Uni / Politics)</option>
+        <option value="a1">A1 (Beginner)</option>
+      </select>
+      <select id="styleSelect" class="sr-only-select" aria-label="Single word mode">
+        <option value="inline" selected>Inline</option>
+        <option value="parenthesis">Parentheses</option>
+      </select>
+    </section>
+
+    <div class="samples-row">
+      <div class="sample-chips">
+        <span>דוגמאות · Try sample:</span>
+        <button type="button" class="chip" data-sample-key="news">
+          חדשות · News
+        </button>
+        <button type="button" class="chip" data-sample-key="law">
+          משפט · Law
+        </button>
+        <button type="button" class="chip" data-sample-key="word">
+          מילה בודדת · 1-Word
+        </button>
+      </div>
+
+      <div class="action-group">
+        <label class="diff-check">
+          <input id="diffToggle" type="checkbox" checked />
+          <span>הצג שינויים · Show changes</span>
+        </label>
+        <button id="simplifyBtn" class="action-btn" type="button">
+          פַּשֵּׁט · Simplify
+        </button>
+        <button id="againBtn" class="action-btn secondary" type="button" disabled>
+          פַּשֵּׁט עוד · Deeper pass
+        </button>
+        <button id="clearBtn" class="action-btn secondary" type="button">
+          נקה · Clear
+        </button>
+      </div>
+    </div>
+
+    <div class="workspace">
+      <div class="notebook-tabs" role="tablist">
+        <button type="button" class="nb-tab active" data-nb-tab="source">
+          מקור · Source Sheet
+        </button>
+        <button type="button" class="nb-tab" data-nb-tab="clean">
+          פשוט · Simplified
+        </button>
+        <button type="button" class="nb-tab" data-nb-tab="diff">
+          השוואה · Redline Notes
+        </button>
+      </div>
+
+      <div class="panels">
+        <div class="pane pane-source">
+          <div class="pane-header">
+            <span>טקסט מקור · Source Hebrew</span>
+            <span id="srcWordCount">0 מילים</span>
+          </div>
+          <textarea
+            id="inputText"
+            dir="rtl"
+            placeholder="הדבק כאן משפט, כתבה או מילה בודדת בעברית..."
+          ></textarea>
+        </div>
+
+        <div class="pane pane-output">
+          <div class="pane-header">
+            <span>תוצאה · Simplified Output</span>
+            <button id="copyBtn" type="button" class="copy-btn">העתק · Copy</button>
+          </div>
+          <div id="outputBox" class="output-box" dir="rtl"></div>
+          <div id="marginNotes" class="margin-notes"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-bar">
+      <div id="diffLegend" class="legend">
+        <span><del class="diff-del">נמחק · removed</del></span>
+        <span><ins class="diff-add">נוסף · added</ins></span>
+      </div>
+      <div id="meta"></div>
       <span id="status">Ready</span>
     </div>
-
-    <label for="outputBox">Output</label>
-    <div id="outputBox" class="output-box" dir="rtl"></div>
-    <div id="diffLegend" class="legend">
-      <span><del class="diff-del">removed</del></span>
-      <span><ins class="diff-add">added</ins></span>
-    </div>
-    <div id="meta"></div>
   </main>
 
   <script>
     const inputEl = document.getElementById("inputText");
     const outputEl = document.getElementById("outputBox");
+    const marginNotesEl = document.getElementById("marginNotes");
     const diffLegendEl = document.getElementById("diffLegend");
     const metaEl = document.getElementById("meta");
     const statusEl = document.getElementById("status");
     const levelEl = document.getElementById("levelSelect");
     const styleEl = document.getElementById("styleSelect");
+    const levelSpecEl = document.getElementById("levelSpec");
+    const srcWordCountEl = document.getElementById("srcWordCount");
     const diffToggleEl = document.getElementById("diffToggle");
     const simplifyBtn = document.getElementById("simplifyBtn");
     const againBtn = document.getElementById("againBtn");
     const clearBtn = document.getElementById("clearBtn");
+    const copyBtn = document.getElementById("copyBtn");
+
+    const LEVEL_SPECS = {
+      a1: "1,000 lemmas · ≤12 words/sentence",
+      a2: "2,000 lemmas · ≤16 words/sentence",
+      b1: "4,000 lemmas · ≤20 words/sentence",
+      b2: "7,500 lemmas · ≤30 words/sentence",
+      c1: "12,000 lemmas · ≤40 words/sentence",
+    };
+
     let passCount = 0;
     let lastSourceText = "";
     let lastOutputText = "";
@@ -232,6 +743,103 @@ DEMO_HTML = """<!DOCTYPE html>
       const trimmed = str.trim();
       return trimmed ? trimmed.split(/\\s+/).length : 0;
     }
+
+    function updateSourceCount() {
+      const count = wordCount(inputEl.value);
+      srcWordCountEl.textContent =
+        count === 1 ? "מילה אחת (Circumlocution)" : `${count} מילים`;
+    }
+    inputEl.addEventListener("input", updateSourceCount);
+
+    /* --- Mode Switcher (Option 2 Notebook <-> Option 3 White City) --- */
+    function setUiMode(mode) {
+      document.body.setAttribute("data-mode", mode);
+      document.querySelectorAll("[data-set-mode]").forEach((btn) => {
+        btn.classList.toggle("active", btn.getAttribute("data-set-mode") === mode);
+      });
+      try { localStorage.setItem("hebsimp_ui_mode", mode); } catch (_) {}
+    }
+    document.querySelectorAll("[data-set-mode]").forEach((btn) => {
+      btn.addEventListener("click", () => setUiMode(btn.getAttribute("data-set-mode")));
+    });
+    try {
+      const savedMode = localStorage.getItem("hebsimp_ui_mode");
+      if (savedMode === "notebook" || savedMode === "instrument") setUiMode(savedMode);
+    } catch (_) {}
+
+    /* --- Notebook Sheet Tabs --- */
+    function setNotebookTab(tab) {
+      document.querySelectorAll("[data-nb-tab]").forEach((btn) => {
+        btn.classList.toggle("active", btn.getAttribute("data-nb-tab") === tab);
+      });
+      if (tab === "source") {
+        document.body.setAttribute("data-nb-view", "source");
+      } else {
+        document.body.setAttribute("data-nb-view", "output");
+        diffToggleEl.checked = (tab === "diff");
+        renderOutput();
+      }
+    }
+    document.querySelectorAll("[data-nb-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        setNotebookTab(btn.getAttribute("data-nb-tab"));
+      });
+    });
+
+    /* --- Level & 1-Word Segmented Dials --- */
+    function syncLevelDial(level) {
+      levelEl.value = level;
+      levelSpecEl.textContent = LEVEL_SPECS[level] || "";
+      document.querySelectorAll("[data-level]").forEach((btn) => {
+        btn.classList.toggle("active", btn.getAttribute("data-level") === level);
+      });
+    }
+    document.querySelectorAll("[data-level]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        syncLevelDial(btn.getAttribute("data-level"));
+      });
+    });
+    levelEl.addEventListener("change", () => syncLevelDial(levelEl.value));
+
+    function syncStyleDial(style) {
+      styleEl.value = style;
+      document.querySelectorAll("[data-style]").forEach((btn) => {
+        btn.classList.toggle("active", btn.getAttribute("data-style") === style);
+      });
+    }
+    document.querySelectorAll("[data-style]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        syncStyleDial(btn.getAttribute("data-style"));
+      });
+    });
+    styleEl.addEventListener("change", () => syncStyleDial(styleEl.value));
+
+    /* --- Sample Chips --- */
+    const SAMPLES = {
+      news:
+        "הוועדה המוניטרית של בנק ישראל החליטה להותיר את הריבית ללא שינוי, " +
+        "נוכח אי-הוודאות הגיאופוליטית והתמתנות האינפלציה.",
+      law: "נאשמים דרשו תשלומים תוך ניצול מצוקת החברה.",
+      word: "התחייבנו",
+    };
+    document.querySelectorAll("[data-sample-key]").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        const key = chip.getAttribute("data-sample-key");
+        inputEl.value = SAMPLES[key] || "";
+        updateSourceCount();
+        setNotebookTab("source");
+      });
+    });
+
+    /* --- Copy Button --- */
+    copyBtn.addEventListener("click", async () => {
+      if (!lastOutputText.trim()) return;
+      try {
+        await navigator.clipboard.writeText(lastOutputText);
+        copyBtn.textContent = "הועתק ✓";
+        setTimeout(() => { copyBtn.textContent = "העתק · Copy"; }, 1400);
+      } catch (_) {}
+    });
 
     function computeWordDiff(src, out) {
       const a = src.trim() ? src.trim().split(/\\s+/) : [];
@@ -279,11 +887,36 @@ DEMO_HTML = """<!DOCTYPE html>
       return merged;
     }
 
+    function renderMarginNotes(ops) {
+      const edits = [];
+      for (let i = 0; i < ops.length; i++) {
+        if (ops[i].type === "del" && ops[i + 1] && ops[i + 1].type === "add") {
+          edits.push({ from: ops[i].text, to: ops[i + 1].text });
+          i++;
+        }
+      }
+      if (!edits.length) {
+        marginNotesEl.style.display = "none";
+        marginNotesEl.replaceChildren();
+        return;
+      }
+      const frag = document.createDocumentFragment();
+      edits.slice(0, 6).forEach((item) => {
+        const pill = document.createElement("span");
+        pill.className = "margin-pill";
+        pill.textContent = `${item.from} ← ${item.to}`;
+        frag.appendChild(pill);
+      });
+      marginNotesEl.replaceChildren(frag);
+      marginNotesEl.style.display = "flex";
+    }
+
     function renderOutput() {
       const hasResult = Boolean(lastOutputText.trim());
       if (!hasResult || !diffToggleEl.checked) {
         outputEl.textContent = lastOutputText;
         diffLegendEl.style.display = "none";
+        marginNotesEl.style.display = "none";
         return;
       }
       const srcLines = lastSourceText
@@ -295,6 +928,7 @@ DEMO_HTML = """<!DOCTYPE html>
         .map((s) => s.trim())
         .filter(Boolean);
       const frag = document.createDocumentFragment();
+      const allOps = [];
       const total = Math.max(srcLines.length, outLines.length);
       for (let lineIdx = 0; lineIdx < total; lineIdx++) {
         if (lineIdx > 0) frag.appendChild(document.createTextNode("\\n"));
@@ -304,6 +938,7 @@ DEMO_HTML = """<!DOCTYPE html>
           ? computeWordDiff(sLine, oLine)
           : (lineIdx === 0 ? computeWordDiff(lastSourceText, lastOutputText) : []);
         ops.forEach((op, idx) => {
+          allOps.push(op);
           if (idx > 0) frag.appendChild(document.createTextNode(" "));
           if (op.type === "del") {
             const el = document.createElement("del");
@@ -323,6 +958,7 @@ DEMO_HTML = """<!DOCTYPE html>
       }
       outputEl.replaceChildren(frag);
       diffLegendEl.style.display = "flex";
+      renderMarginNotes(allOps);
     }
 
     async function runStream(text, level, passNum) {
@@ -383,6 +1019,7 @@ DEMO_HTML = """<!DOCTYPE html>
       simplifyBtn.disabled = true;
       againBtn.disabled = true;
       statusEl.textContent = `Simplifying (pass ${passNum})...`;
+      setNotebookTab(diffToggleEl.checked ? "diff" : "clean");
       try {
         let out = "";
         if (wordCount(text) === 1) {
@@ -395,8 +1032,9 @@ DEMO_HTML = """<!DOCTYPE html>
         passCount = passNum;
         const srcWords = wordCount(text);
         const outWords = wordCount(out);
+        const lv = level.toUpperCase();
         metaEl.textContent =
-          `Pass ${passCount} (${level}) · ${srcWords} -> ${outWords} words`;
+          `Pass ${passCount} (${lv}) · ${srcWords} -> ${outWords} words`;
         statusEl.textContent = "Done";
         againBtn.disabled = !(out && out.trim());
       } catch (err) {
@@ -406,7 +1044,13 @@ DEMO_HTML = """<!DOCTYPE html>
       }
     }
 
-    diffToggleEl.addEventListener("change", renderOutput);
+    diffToggleEl.addEventListener("change", () => {
+      if (document.body.getAttribute("data-nb-view") === "output") {
+        setNotebookTab(diffToggleEl.checked ? "diff" : "clean");
+      } else {
+        renderOutput();
+      }
+    });
 
     simplifyBtn.addEventListener("click", () => {
       passCount = 0;
@@ -419,6 +1063,7 @@ DEMO_HTML = """<!DOCTYPE html>
       const current = lastOutputText.trim();
       if (!current) return;
       inputEl.value = current;
+      updateSourceCount();
       handleRun(current, passCount + 1);
     });
 
@@ -426,11 +1071,13 @@ DEMO_HTML = """<!DOCTYPE html>
       inputEl.value = "";
       lastSourceText = "";
       lastOutputText = "";
+      updateSourceCount();
       renderOutput();
       metaEl.textContent = "";
       statusEl.textContent = "Ready";
       passCount = 0;
       againBtn.disabled = true;
+      setNotebookTab("source");
     });
   </script>
 </body>
