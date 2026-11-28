@@ -55,12 +55,3 @@ and modification notices for each component.
 - Original Author: DICTA (Shaltiel Shmidman, Avi Shmidman, Moshe Koppel)
 - License: Creative Commons Attribution 4.0 International (CC BY 4.0)
   (https://creativecommons.org/licenses/by/4.0/)
-
-================================================================================
-5. mT5-base (`models/best/`)
-================================================================================
-- Base Model: `google/mt5-base`
-- Original Author: Google Research (Linting Xue et al.)
-- License: Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0)
-- Notice of Modification (Apache 2.0 Section 4(b)):
-  Fine-tuned on Hebrew Wikipedia sentence simplification pairs.

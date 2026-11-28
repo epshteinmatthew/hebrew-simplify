@@ -12,7 +12,6 @@ By default this fetches:
 Usage:
     uv run python scripts/download_models.py
     uv run python scripts/download_models.py --minimal
-    uv run python scripts/download_models.py --include-seq2seq
 """
 
 import argparse
@@ -38,7 +37,6 @@ def download_project_models(
     repo_id: str,
     models_dir: Path,
     include_nli: bool = True,
-    include_seq2seq: bool = False,
     include_circumlocution: bool = True,
     warm_validator_cache: bool = True,
 ) -> None:
@@ -48,8 +46,6 @@ def download_project_models(
     allow_patterns = ["news_student/*"]
     if include_nli:
         allow_patterns.append("factuality_nli/*")
-    if include_seq2seq:
-        allow_patterns.append("best/*")
 
     print(f"Downloading {', '.join(allow_patterns)} from {repo_id} -> {models_dir} ...")
     snapshot_download(
@@ -106,14 +102,6 @@ def main() -> None:
         ),
     )
     parser.add_argument(
-        "--include-seq2seq",
-        action="store_true",
-        help=(
-            "Also download models/best/ (2.2 GB mT5-base seq2seq model for "
-            "--generator seq2seq)"
-        ),
-    )
-    parser.add_argument(
         "--skip-validator-cache",
         action="store_true",
         help="Skip pre-caching DictaBERT and LaBSE in the Hugging Face cache",
@@ -124,7 +112,6 @@ def main() -> None:
         repo_id=args.repo,
         models_dir=args.models_dir,
         include_nli=not args.minimal,
-        include_seq2seq=args.include_seq2seq,
         include_circumlocution=not args.minimal,
         warm_validator_cache=not args.skip_validator_cache,
     )

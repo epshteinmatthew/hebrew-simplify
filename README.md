@@ -28,7 +28,6 @@ uv run python scripts/download_models.py
 **Download options:**
 - `uv run python scripts/download_models.py` — Downloads the Pass 1 student (`1.1 GB`), Tier 1 NLI factuality verifier (`1.4 GB`), 7B circumlocution model (`4.1 GB` from `dicta-il/dictalm2.0-instruct-GGUF`), and caches `dictabert-joint`, `dictabert`, and `LaBSE`.
 - `uv run python scripts/download_models.py --minimal` — Downloads only the `1.1 GB` Pass 1 student GGUF and validator cache (skips the 7B circumlocution and NLI verifier models).
-- `uv run python scripts/download_models.py --include-seq2seq` — Also downloads `models/best/` (`2.2 GB` fine-tuned `mT5-base` checkpoint for `--generator seq2seq`).
 - Or download directly via the Hugging Face CLI:
   ```bash
   uv run hf download epshteinmatthew/hebrew-simplify --local-dir models
