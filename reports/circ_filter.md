@@ -1,0 +1,47 @@
+# Track 3 C1 & Circumlocution Filter Report
+
+- New valid pairs kept: 4,541
+- Rejected items: 3,569
+- Merged splits: train 6,626, dev 483, test 355
+
+## New valid pairs by (task, level)
+
+- simplify/c1: 518
+- unpack/a1: 236
+- unpack/a2: 352
+- unpack/b1: 304
+- unpack/b2: 308
+- unpack/c1: 330
+- word/a1: 385
+- word/a2: 573
+- word/b1: 569
+- word/b2: 505
+- word/c1: 461
+
+## Top rejection reasons
+
+- GLOSS_TOO_HARD: 1,910
+- ROOT_ECHO: 493
+- NEW_PRONOUN: 220
+- MEANING_DRIFT: 199
+- DICTIONARY_CHATTER: 179
+- NAME_MISSING: 163
+- CORRUPTED_VERB: 145
+- NOUN_DROPPED: 125
+- NEGATION_MISMATCH: 117
+- UNSUPPORTED_CLAIM: 79
+- UNCHANGED: 75
+- ATTRIBUTION_ERROR: 70
+- TENSE_CHANGED: 65
+- SENTENCE_TOO_LONG: 50
+- CAUSAL_OR_CONDITIONAL_ERROR: 44
+- TOO_SHORT_OVERALL: 38
+- NUMBER_MISSING: 26
+- NLI_CONTRADICTION: 15
+- TOO_MANY_SENTENCES: 12
+- TOO_LONG_OVERALL: 7
+- JSON_PARSE_ERROR: 7
+- TEMPORAL_OR_COMPARATIVE_ERROR: 7
+- QUANTIFIER_CHANGED: 7
+- MODALITY_CHANGED: 2
+- META_PREFIX: 1
