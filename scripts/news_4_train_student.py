@@ -12,6 +12,7 @@ Usage:
 """
 
 import json
+import random
 import subprocess
 import sys
 from collections import Counter
@@ -26,9 +27,9 @@ from hebsimp.config import (
 )
 from hebsimp.device import set_seed
 from hebsimp.jsonl_io import read_jsonl
-from hebsimp.news_pipeline import format_student_sft_messages
+from hebsimp.news_pipeline import format_multitask_sft_messages
 
-MAX_SEQ_LEN = 384
+MAX_SEQ_LEN = 512
 
 
 def _extract_token_ids(encoded) -> list[int]:
@@ -40,9 +41,7 @@ def _extract_token_ids(encoded) -> list[int]:
 
 
 def encode_sft_example(row: dict, tokenizer) -> dict:
-    messages = format_student_sft_messages(
-        row["source"], row["output"], level=row.get("level", "intermediate")
-    )
+    messages = format_multitask_sft_messages(row)
     prompt_ids = _extract_token_ids(
         tokenizer.apply_chat_template(
             messages[:-1], add_generation_prompt=True, tokenize=True
@@ -105,6 +104,18 @@ def main() -> None:
         type=int,
         help="cap training rows per <level> to keep multi-level SFT balanced",
     )
+    parser.add_argument(
+        "--max-per-bucket",
+        type=int,
+        help="cap training rows per (task, level) bucket for balanced multitask SFT",
+    )
+    parser.add_argument(
+        "--multitask",
+        action="store_true",
+        help="read data/multitask_{train,dev}.jsonl (simplify + unpack + word)",
+    )
+    parser.add_argument("--train-file", type=Path, help="override train JSONL path")
+    parser.add_argument("--dev-file", type=Path, help="override dev JSONL path")
     parser.add_argument("--resume", action="store_true")
     parser.add_argument(
         "--export-gguf", type=Path, help="path to cloned llama.cpp repo"
@@ -125,11 +136,28 @@ def main() -> None:
         TrainingArguments,
     )
 
-    train_rows = read_jsonl(args.data_dir / "news_pairs_train.jsonl")
-    dev_rows = read_jsonl(args.data_dir / "news_pairs_dev.jsonl")
-    if args.max_per_level:
-        seen_by_level: Counter[str] = Counter()
+    prefix = "multitask" if args.multitask else "news_pairs"
+    train_path = args.train_file or (args.data_dir / f"{prefix}_train.jsonl")
+    dev_path = args.dev_file or (args.data_dir / f"{prefix}_dev.jsonl")
+    train_rows = read_jsonl(train_path)
+    dev_rows = read_jsonl(dev_path)
+    random.Random(RANDOM_SEED).shuffle(train_rows)
+
+    if args.max_per_bucket:
+        seen_by_bucket: Counter[tuple[str, str]] = Counter()
         balanced: list[dict] = []
+        for row in train_rows:
+            key = (
+                str(row.get("task", "simplify")).lower(),
+                str(row.get("level", "intermediate")).lower(),
+            )
+            if seen_by_bucket[key] < args.max_per_bucket:
+                balanced.append(row)
+                seen_by_bucket[key] += 1
+        train_rows = balanced
+    elif args.max_per_level:
+        seen_by_level: Counter[str] = Counter()
+        balanced = []
         for row in train_rows:
             lv = row.get("level", "intermediate")
             if seen_by_level[lv] < args.max_per_level:
@@ -143,8 +171,12 @@ def main() -> None:
     trained_levels = sorted(
         {str(r.get("level", "intermediate")).lower() for r in train_rows}
     )
-    level_counts = dict(Counter(r.get("level", "intermediate") for r in train_rows))
-    print(f"Train rows by level: {level_counts}")
+    trained_tasks = sorted({str(r.get("task", "simplify")).lower() for r in train_rows})
+    bucket_counts = Counter(
+        f"{r.get('task', 'simplify')}/{r.get('level', 'intermediate')}"
+        for r in train_rows
+    )
+    print(f"Train rows by task/level: {dict(sorted(bucket_counts.items()))}")
 
     tokenizer = AutoTokenizer.from_pretrained(args.base_model)
     if tokenizer.pad_token_id is None:
@@ -207,11 +239,18 @@ def main() -> None:
     merged = model.merge_and_unload()
     merged.save_pretrained(merged_dir)
     tokenizer.save_pretrained(merged_dir)
-    meta = {"base_model": args.base_model, "levels": trained_levels}
+    meta = {
+        "base_model": args.base_model,
+        "levels": trained_levels,
+        "tasks": trained_tasks,
+    }
     meta_json = json.dumps(meta, ensure_ascii=False, indent=2) + "\n"
     (merged_dir / "model_meta.json").write_text(meta_json, encoding="utf-8")
     (args.output_dir / "model_meta.json").write_text(meta_json, encoding="utf-8")
-    print(f"Saved merged student model to {merged_dir} (levels={trained_levels})")
+    print(
+        f"Saved merged student model to {merged_dir} "
+        f"(levels={trained_levels}, tasks={trained_tasks})"
+    )
 
     if args.export_gguf:
         gguf_out = args.output_dir / "hebsimp-news-q4_k_m.gguf"

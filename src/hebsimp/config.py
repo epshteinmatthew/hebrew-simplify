@@ -485,12 +485,21 @@ B2_MAX_WORDS = 30
 C1_MAX_WORDS = 40
 A1_C1_RUNG_NAMES = ("a1", "a2", "b1", "b2", "c1")
 NEWS_TRAINING_LEVELS = ("a1", "a2", "b1", "b2")
+CIRCUMLOCUTION_LEVEL_NAMES = ("a1", "a2", "b1", "b2", "c1")
 
 # --- Track 2: open-weight Hebrew news simplification pipeline ----------------
 
 NEWS_RAW_DIR = DATA_DIR / "news_raw"
 NEWS_SOURCES_PATH = DATA_DIR / "news_sources.jsonl"
 NEWS_RAW_PAIRS_PATH = DATA_DIR / "news_raw_pairs.jsonl"
+NEWS_C1_SOURCES_PATH = DATA_DIR / "news_c1_sources.jsonl"
+NEWS_C1_RAW_PAIRS_PATH = DATA_DIR / "news_c1_raw_pairs.jsonl"
+WIKTIONARY_XML_PATH = DATA_DIR / "hewiktionary-latest-pages-articles.xml.bz2"
+WIKTIONARY_INDEX_PATH = DATA_DIR / "wiktionary_he.jsonl"
+CIRC_WORD_SOURCES_PATH = DATA_DIR / "circ_word_sources.jsonl"
+CIRC_WORD_RAW_PAIRS_PATH = DATA_DIR / "circ_word_raw_pairs.jsonl"
+CIRC_UNPACK_SOURCES_PATH = DATA_DIR / "circ_unpack_sources.jsonl"
+CIRC_UNPACK_RAW_PAIRS_PATH = DATA_DIR / "circ_unpack_raw_pairs.jsonl"
 NEWS_DATASETS = ("biunlp/HeSum", "imvladikon/hebrew_news")
 NEWS_STUDENT_MODEL = "dicta-il/DictaLM-3.0-1.7B-Instruct"
 NEWS_STUDENT_OUTPUT_DIR = MODELS_DIR / "news_student"

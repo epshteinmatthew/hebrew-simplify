@@ -264,16 +264,69 @@ def profiles_for_level(level: str) -> tuple[ValidationProfile, ...]:
 
 def circumlocution_profile(
     whitelist: frozenset[str] | None = None,
+    level: str | None = None,
 ) -> ValidationProfile:
     """Validation profile for Stage 1 circumlocution (keeps names/numbers/tense)."""
     active = load_whitelist() if whitelist is None else whitelist
+    lv = (level or "").strip().lower()
+    if lv == "n1":
+        lv = "c1"
+    if lv in ("b1", "intermediate"):
+        return ValidationProfile(
+            name="circumlocution_b1",
+            whitelist=active,
+            max_words=35,
+            max_sentences=4,
+            min_length_ratio=0.70,
+            max_length_ratio=1.60,
+            min_similarity=0.78,
+            allow_kept_source_lemmas=True,
+            check_offlist=False,
+            require_simplification_progress=False,
+            forbid_new_pronouns=True,
+            min_noun_retention=0.40,
+            forbid_tense_shift=True,
+        )
+    if lv in ("b2", "light"):
+        return ValidationProfile(
+            name="circumlocution_b2",
+            whitelist=active,
+            max_words=38,
+            max_sentences=3,
+            min_length_ratio=0.75,
+            max_length_ratio=1.45,
+            min_similarity=0.80,
+            allow_kept_source_lemmas=True,
+            check_offlist=False,
+            require_simplification_progress=False,
+            forbid_new_pronouns=True,
+            min_noun_retention=0.55,
+            forbid_tense_shift=True,
+        )
+    if lv == "c1":
+        return ValidationProfile(
+            name="circumlocution_c1",
+            whitelist=active,
+            max_words=42,
+            max_sentences=3,
+            min_length_ratio=0.80,
+            max_length_ratio=1.35,
+            min_similarity=0.84,
+            allow_kept_source_lemmas=True,
+            check_offlist=False,
+            require_simplification_progress=False,
+            forbid_new_pronouns=True,
+            min_noun_retention=0.70,
+            forbid_tense_shift=True,
+        )
+    max_ratio = 2.00 if lv == "a2" else 2.20
     return ValidationProfile(
-        name="circumlocution",
+        name=f"circumlocution_{lv}" if lv else "circumlocution",
         whitelist=active,
         max_words=45,
         max_sentences=5,
         min_length_ratio=0.70,
-        max_length_ratio=2.20,
+        max_length_ratio=max_ratio,
         min_similarity=0.75,
         allow_kept_source_lemmas=True,
         check_offlist=False,
