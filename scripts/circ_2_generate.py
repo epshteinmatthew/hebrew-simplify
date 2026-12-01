@@ -47,7 +47,8 @@ from hebsimp.teacher import (
 
 CIRC_WORD_SYSTEM_PATH = PROMPTS_DIR / "circ_word_system.md"
 CIRC_UNPACK_SYSTEM_PATH = PROMPTS_DIR / "circ_unpack_system.md"
-CONTRASTIVE_MAX_NEW_TOKENS = 420
+WORD_MAX_NEW_TOKENS = 520
+UNPACK_MAX_NEW_TOKENS = 1200
 
 
 def _done_ids(path: Path) -> set[str]:
@@ -56,9 +57,8 @@ def _done_ids(path: Path) -> set[str]:
     return {str(row["id"]) for row in read_jsonl(path)}
 
 
-def _load_batcher(args, *, json_mode: bool):
+def _load_batcher(args, *, max_tokens: int, json_mode: bool):
     postprocess = (lambda s: s.strip()) if json_mode else extract_teacher_reply
-    max_tokens = CONTRASTIVE_MAX_NEW_TOKENS if json_mode else 192
     if REHEARSAL:
         if not json_mode:
 
@@ -239,13 +239,15 @@ def main() -> None:
     print_mode()
 
     if args.task in ("all", "c1"):
-        _run_c1(args, _load_batcher(args, json_mode=False))
-    if args.task in ("all", "unpack", "word"):
-        json_batcher = _load_batcher(args, json_mode=True)
-        if args.task in ("all", "unpack"):
-            _run_unpack(args, json_batcher)
-        if args.task in ("all", "word"):
-            _run_word(args, json_batcher)
+        _run_c1(args, _load_batcher(args, max_tokens=192, json_mode=False))
+    if args.task in ("all", "unpack"):
+        _run_unpack(
+            args, _load_batcher(args, max_tokens=UNPACK_MAX_NEW_TOKENS, json_mode=True)
+        )
+    if args.task in ("all", "word"):
+        _run_word(
+            args, _load_batcher(args, max_tokens=WORD_MAX_NEW_TOKENS, json_mode=True)
+        )
 
 
 if __name__ == "__main__":
