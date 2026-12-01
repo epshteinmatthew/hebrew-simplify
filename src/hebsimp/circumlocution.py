@@ -22,6 +22,10 @@ from hebsimp.config import (
     RANDOM_SEED,
 )
 from hebsimp.local_llm_generator import post_chat_completion, resolve_gpu_layers
+from hebsimp.news_pipeline import (
+    format_unpack_user_message,
+    format_word_user_message,
+)
 from hebsimp.pair_filter import clean_output
 
 WORD_EXPLAIN_PROMPT = """אתה מורה לעברית למתחילים (רמה א').
@@ -66,7 +70,24 @@ CIRCUMLOCUTION_LEVEL_HINTS: dict[str, str] = {
         "משפטיים ופורמליים במילים קלות)"
     ),
     "b1": "B1 (רמת ביניים - עברית חדשותית ברורה ופשוטה)",
+    "b2": "B2 (רמת ביניים-מתקדמת - פירוק משפטים דחוסים תוך שמירה על מונחים תקניים)",
+    "c1": "C1 (מתקדמים - פירוק תחביר מסורבל בלבד תוך שמירה על משלב עיתונאי)",
+    "n1": "C1 (מתקדמים - פירוק תחביר מסורבל בלבד תוך שמירה על משלב עיתונאי)",
     "beginner": "מתחילים (רמה בסיסית, להסביר מילים קשות במילים קלות)",
+    "intermediate": "B1 (רמת ביניים - עברית חדשותית ברורה ופשוטה)",
+    "light": "B2 (רמת ביניים-מתקדמת - פירוק משפטים דחוסים תוך שמירה על מונחים תקניים)",
+}
+
+WORD_LEVEL_HINTS: dict[str, str] = {
+    "a1": "רמה A1 (מתחילים - מילים יומיומיות בסיסיות בלבד)",
+    "a2": "רמה A2 (עברית בסיסית, מותר מילים כמו ממשלה/משטרה/חוק/בית משפט)",
+    "b1": "רמה B1 (ביניים - הסבר קצר וברור בעברית פשוטה)",
+    "b2": "רמה B2 (ביניים-מתקדמים - מילה נרדפת או הסבר תמציתי בעברית תקנית)",
+    "c1": "רמה C1 (מתקדמים - מילה נרדפת מדויקת או ביטוי ברור במשלב תקין)",
+    "n1": "רמה C1 (מתקדמים - מילה נרדפת מדויקת או ביטוי ברור במשלב תקין)",
+    "beginner": "רמה A2 (עברית בסיסית)",
+    "intermediate": "רמה B1 (ביניים - הסבר קצר וברור בעברית פשוטה)",
+    "light": "רמה B2 (ביניים-מתקדמים - מילה נרדפת או הסבר תמציתי בעברית תקנית)",
 }
 
 SENTENCE_UNPACK_PROMPT = """אתה מורה לעברית פשוטה. פשט את המשפט הבא לרמת "{level}".
@@ -266,19 +287,69 @@ class _BaseCircumlocution:
     def _ask(self, prompt: str, max_tokens: int, temperature: float = 0.2) -> str:
         raise NotImplementedError
 
+    def _word_prompt(self, word: str, context: str, level: str) -> str:
+        prompt = WORD_EXPLAIN_PROMPT.format(context=context, target=word)
+        lv = level.strip().lower()
+        if lv and lv not in ("a1", "beginner") and lv in WORD_LEVEL_HINTS:
+            prompt = prompt.replace("למתחילים (רמה א')", WORD_LEVEL_HINTS[lv], 1)
+        return prompt
+
+    def _word_retry(
+        self, word: str, context: str, level: str
+    ) -> tuple[str, str] | None:
+        bare_target = _strip_one_prefix(word)
+        hint = WORD_LEVEL_HINTS.get(level.strip().lower(), "2 עד 5 מילים קלות בלבד")
+        retry_prompt = (
+            f"תן פירוש קצר ופשוט מאוד ({hint}) "
+            f'עבור "{word}" בלי להשתמש במילה "{word}" ובלי "זה אומר". '
+            "החזר רק את הפירוש:"
+        )
+        retry_raw = self._ask(retry_prompt, max_tokens=36, temperature=0.0)
+        retry_clean = _trim_dictionary_chatter(clean_output(retry_raw), word)
+        prefix_pat = (
+            rf'^\s*["\']?(?:{re.escape(word)}|{re.escape(bare_target)})'
+            r'["\']?\s+(?:היא|הוא|הם|הן|זה|זאת)\s+'
+        )
+        retry_clean = re.sub(prefix_pat, "", retry_clean).strip()
+        if retry_clean and not _echoes_target(retry_clean, word):
+            return retry_clean, retry_clean
+        return None
+
+    def _unpack_prompt(
+        self,
+        sentence: str,
+        hard_words: list[str] | None,
+        level: str,
+        prev_context: str,
+    ) -> str:
+        hard_str = ", ".join(hard_words) if hard_words else "ללא"
+        context_block = (
+            f"הקשר מהמשפט הקודם (לידיעה בלבד, אל תכתוב אותו מחדש): "
+            f"{prev_context.strip()}\n"
+            if prev_context.strip()
+            else ""
+        )
+        level_hint = CIRCUMLOCUTION_LEVEL_HINTS.get(level.strip().lower(), level)
+        return SENTENCE_UNPACK_PROMPT.format(
+            level=level_hint,
+            context_block=context_block,
+            sentence=sentence.strip(),
+            hard_words=hard_str,
+        )
+
     def circumlocute_word(
         self,
         word: str,
         context: str = "",
         style: str = "inline",
+        level: str = "a1",
     ) -> CircumlocutionResult:
         """Return an inline replacement or parenthetical gloss for word."""
         clean_word = word.strip()
         ctx = context.strip() or clean_word
-        prompt = WORD_EXPLAIN_PROMPT.format(context=ctx, target=clean_word)
+        prompt = self._word_prompt(clean_word, ctx, level)
         raw = self._ask(prompt, max_tokens=48, temperature=0.0)
         replacement, gloss = parse_word_circumlocution(raw, clean_word)
-        bare_target = _strip_one_prefix(clean_word)
         ctx_words = {
             w.strip(".,:;!?\"'")
             for w in ctx.split()
@@ -299,21 +370,9 @@ class _BaseCircumlocution:
         elif (echoes or gloss_echoes) and not echoes:
             gloss = replacement
         elif echoes and gloss_echoes:
-            retry_prompt = (
-                f"תן פירוש קצר ופשוט מאוד למתחילים (2 עד 5 מילים קלות בלבד) "
-                f'עבור "{clean_word}" בלי להשתמש במילה "{clean_word}" ובלי "זה אומר". '
-                "החזר רק את הפירוש:"
-            )
-            retry_raw = self._ask(retry_prompt, max_tokens=36, temperature=0.0)
-            retry_clean = _trim_dictionary_chatter(clean_output(retry_raw), clean_word)
-            prefix_pat = (
-                rf'^\s*["\']?(?:{re.escape(clean_word)}|{re.escape(bare_target)})'
-                r'["\']?\s+(?:היא|הוא|הם|הן|זה|זאת)\s+'
-            )
-            retry_clean = re.sub(prefix_pat, "", retry_clean).strip()
-            if retry_clean and not _echoes_target(retry_clean, clean_word):
-                replacement = retry_clean
-                gloss = retry_clean
+            retried = self._word_retry(clean_word, ctx, level)
+            if retried is not None:
+                replacement, gloss = retried
         replacement = _strip_repeated_neighbor(replacement, clean_word, ctx)
         rendered = f"{clean_word} ({gloss})" if style == "parenthesis" else replacement
         return CircumlocutionResult(
@@ -332,20 +391,7 @@ class _BaseCircumlocution:
         prev_context: str = "",
     ) -> str:
         """Unpack hard concepts in sentence into plainer everyday Hebrew."""
-        hard_str = ", ".join(hard_words) if hard_words else "ללא"
-        context_block = (
-            f"הקשר מהמשפט הקודם (לידיעה בלבד, אל תכתוב אותו מחדש): "
-            f"{prev_context.strip()}\n"
-            if prev_context.strip()
-            else ""
-        )
-        level_hint = CIRCUMLOCUTION_LEVEL_HINTS.get(level.strip().lower(), level)
-        prompt = SENTENCE_UNPACK_PROMPT.format(
-            level=level_hint,
-            context_block=context_block,
-            sentence=sentence.strip(),
-            hard_words=hard_str,
-        )
+        prompt = self._unpack_prompt(sentence, hard_words, level, prev_context)
         cap = min(CIRCUMLOCUTION_MAX_NEW_TOKENS, max(72, len(sentence.split()) * 6))
         raw = self._ask(prompt, max_tokens=cap, temperature=0.0)
         first_block = raw.split("\n\n", 1)[0]
@@ -416,4 +462,53 @@ class RemoteCircumlocutionModel(_BaseCircumlocution):
             max_tokens=max_tokens,
             api_key=self.api_key,
             timeout_s=self.timeout_s,
+        )
+
+
+@dataclass(frozen=True)
+class StudentCircumlocutionModel(_BaseCircumlocution):
+    """Unified 1.7B student backend supporting word and unpack tasks."""
+
+    generator: Any
+
+    def _ask(self, prompt: str, max_tokens: int, temperature: float = 0.0) -> str:
+        return self.generator.complete(
+            prompt, temperature=temperature, max_tokens=max_tokens
+        )
+
+    def _resolve_level(self, level: str) -> str:
+        if hasattr(self.generator, "resolve_prompt_level"):
+            return self.generator.resolve_prompt_level(level)
+        lv = level.strip().lower()
+        return "c1" if lv == "n1" else (lv or "a2")
+
+    def _word_prompt(self, word: str, context: str, level: str) -> str:
+        return format_word_user_message(
+            word, context=context, level=self._resolve_level(level)
+        )
+
+    def _word_retry(
+        self, word: str, context: str, level: str
+    ) -> tuple[str, str] | None:
+        prompt = self._word_prompt(word, context, level)
+        raw = self._ask(prompt, max_tokens=48, temperature=0.35)
+        rep, gloss = parse_word_circumlocution(raw, word)
+        if rep and not _echoes_target(rep, word):
+            return rep, (gloss if gloss and not _echoes_target(gloss, word) else rep)
+        if gloss and not _echoes_target(gloss, word):
+            return gloss, gloss
+        return None
+
+    def _unpack_prompt(
+        self,
+        sentence: str,
+        hard_words: list[str] | None,
+        level: str,
+        prev_context: str,
+    ) -> str:
+        del hard_words
+        return format_unpack_user_message(
+            sentence,
+            level=self._resolve_level(level),
+            prev_context=prev_context,
         )

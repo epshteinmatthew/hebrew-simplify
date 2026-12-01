@@ -244,6 +244,7 @@ def training_filter_profiles() -> dict[str, ValidationProfile]:
     a2 = profile_by_name("a2")
     b1 = profile_by_name("b1")
     b2 = profile_by_name("b2")
+    c1 = profile_by_name("c1")
     return {
         "a1": ValidationProfile(
             **{**a1.__dict__, "max_words": 18, "check_offlist": False}
@@ -262,6 +263,9 @@ def training_filter_profiles() -> dict[str, ValidationProfile]:
         ),
         "b2": ValidationProfile(
             **{**b2.__dict__, "max_words": 32, "min_noun_retention": 0.35}
+        ),
+        "c1": ValidationProfile(
+            **{**c1.__dict__, "max_words": 42, "min_noun_retention": 0.65}
         ),
         "intermediate": news_training_filter_profile(),
         "beginner": profile_by_name("beginner"),
@@ -303,6 +307,42 @@ def format_student_user_message(source: str, level: str = "intermediate") -> str
     return f"<level>{level}</level>\n<sentence>{source.strip()}</sentence>"
 
 
+def format_unpack_user_message(
+    source: str,
+    level: str = "a2",
+    prev_context: str = "",
+) -> str:
+    """Format the student prompt for Pass 2+ sentence unpacking."""
+    ctx = prev_context.strip()
+    if ctx and starts_with_pronoun(source):
+        return (
+            f"<task>unpack</task>\n"
+            f"<level>{level}</level>\n"
+            f"<context>{ctx}</context>\n"
+            f"<sentence>{source.strip()}</sentence>"
+        )
+    return (
+        f"<task>unpack</task>\n"
+        f"<level>{level}</level>\n"
+        f"<sentence>{source.strip()}</sentence>"
+    )
+
+
+def format_word_user_message(
+    word: str,
+    context: str = "",
+    level: str = "a2",
+) -> str:
+    """Format the student prompt for 1-word contextual circumlocution."""
+    ctx = context.strip() or word.strip()
+    return (
+        f"<task>word</task>\n"
+        f"<level>{level}</level>\n"
+        f"<sentence>{ctx}</sentence>\n"
+        f"<target>{word.strip()}</target>"
+    )
+
+
 def format_student_sft_messages(
     source: str,
     target: str,
@@ -316,6 +356,41 @@ def format_student_sft_messages(
         {"role": "system", "content": sys_prompt},
         {"role": "user", "content": user},
         {"role": "assistant", "content": target.strip()},
+    ]
+
+
+def format_multitask_sft_messages(
+    row: dict,
+    system_prompt: str | None = None,
+) -> list[dict[str, str]]:
+    """Format simplify, unpack, or word training rows into student SFT messages."""
+    task = str(row.get("task", "simplify")).strip().lower()
+    level = str(row.get("level", "intermediate")).strip().lower()
+    sys_prompt = system_prompt or STUDENT_SYSTEM_PROMPT
+    if task == "unpack":
+        user = format_unpack_user_message(
+            row["source"],
+            level=level,
+            prev_context=str(row.get("prev_context", "")),
+        )
+        assistant = str(row["output"]).strip()
+    elif task == "word":
+        user = format_word_user_message(
+            row["target"],
+            context=str(row.get("sentence", row.get("source", ""))),
+            level=level,
+        )
+        assistant = str(
+            row.get("output")
+            or f"החלפה: {row['replace'].strip()}\nהסבר: {row['gloss'].strip()}"
+        ).strip()
+    else:
+        user = format_student_user_message(row["source"], level=level)
+        assistant = str(row["output"]).strip()
+    return [
+        {"role": "system", "content": sys_prompt},
+        {"role": "user", "content": user},
+        {"role": "assistant", "content": assistant},
     ]
 
 

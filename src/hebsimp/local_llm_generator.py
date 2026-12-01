@@ -111,14 +111,31 @@ class LocalLLMGenerator:
         return candidates
 
 
-def read_supported_levels(meta_path: Path | None) -> frozenset[str]:
-    """Read supported proficiency rungs from model_meta.json when present."""
+def read_model_meta(
+    meta_path: Path | None,
+) -> tuple[frozenset[str], frozenset[str]]:
+    """Read supported (levels, tasks) from model_meta.json when present."""
     if meta_path is not None and meta_path.exists():
         meta = json.loads(meta_path.read_text(encoding="utf-8"))
-        levels = meta.get("levels")
-        if isinstance(levels, list) and levels:
-            return frozenset(str(lv).lower() for lv in levels)
-    return frozenset({"intermediate"})
+        raw_levels = meta.get("levels")
+        levels = (
+            frozenset(str(lv).lower() for lv in raw_levels)
+            if isinstance(raw_levels, list) and raw_levels
+            else frozenset({"intermediate"})
+        )
+        raw_tasks = meta.get("tasks")
+        tasks = (
+            frozenset(str(t).lower() for t in raw_tasks)
+            if isinstance(raw_tasks, list) and raw_tasks
+            else frozenset({"simplify"})
+        )
+        return levels, tasks
+    return frozenset({"intermediate"}), frozenset({"simplify"})
+
+
+def read_supported_levels(meta_path: Path | None) -> frozenset[str]:
+    """Read supported proficiency rungs from model_meta.json when present."""
+    return read_model_meta(meta_path)[0]
 
 
 def gpu_offload_supported() -> bool:
@@ -176,6 +193,7 @@ class _StudentChatMixin:
     hard_words_function: HardWordsFunction
     system_prompt: str
     supported_levels: frozenset[str]
+    supported_tasks: frozenset[str] = frozenset({"simplify"})
 
     def complete(
         self,
@@ -234,6 +252,7 @@ class LlamaCppGenerator(_StudentChatMixin):
     n_ctx: int = 1024
     name: str = "gguf"
     supported_levels: frozenset[str] = frozenset({"intermediate"})
+    supported_tasks: frozenset[str] = frozenset({"simplify"})
 
     @classmethod
     def load(
@@ -252,7 +271,9 @@ class LlamaCppGenerator(_StudentChatMixin):
             raise FileNotFoundError(
                 f"GGUF model not found at {path}. Pass --gguf <path/to/model.gguf>."
             )
-        supported_levels = read_supported_levels(path.with_name("model_meta.json"))
+        supported_levels, supported_tasks = read_model_meta(
+            path.with_name("model_meta.json")
+        )
         threads = n_threads or max(1, (os.cpu_count() or 4) // 2)
         gpu_layers = resolve_gpu_layers(n_gpu_layers)
         llm = Llama(
@@ -269,6 +290,7 @@ class LlamaCppGenerator(_StudentChatMixin):
             system_prompt=system_prompt or STUDENT_SYSTEM_PROMPT,
             n_ctx=n_ctx,
             supported_levels=supported_levels,
+            supported_tasks=supported_tasks,
         )
 
     def complete(
@@ -299,6 +321,7 @@ class RemoteLLMGenerator(_StudentChatMixin):
     timeout_s: float = 60.0
     name: str = "remote"
     supported_levels: frozenset[str] = frozenset({"a1", "a2", "b1", "b2"})
+    supported_tasks: frozenset[str] = frozenset({"simplify"})
 
     def complete(
         self,

@@ -73,7 +73,7 @@ def main() -> None:
     source.add_argument("--input", type=Path, help="file with one paragraph per line")
     parser.add_argument("--output", type=Path, help="JSONL file for --input results")
     parser.add_argument(
-        "--generator", choices=GENERATOR_NAMES, default="seq2seq", help="see above"
+        "--generator", choices=GENERATOR_NAMES, default="gguf", help="see above"
     )
     parser.add_argument("--model-dir", type=Path, help="trained model (default best)")
     parser.add_argument(

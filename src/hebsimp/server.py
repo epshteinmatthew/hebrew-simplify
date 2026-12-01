@@ -17,6 +17,7 @@ from typing import Any
 from hebsimp.circumlocution import (
     CircumlocutionModel,
     RemoteCircumlocutionModel,
+    StudentCircumlocutionModel,
     fetch_dicta_nikud,
 )
 from hebsimp.config import (
@@ -30,7 +31,7 @@ from hebsimp.hebrew_text import count_words, normalize_for_dedup, split_sentence
 from hebsimp.local_llm_generator import (
     RemoteLLMGenerator,
     gpu_offload_supported,
-    read_supported_levels,
+    read_model_meta,
 )
 from hebsimp.news_pipeline import starts_with_pronoun
 from hebsimp.records import AnalyzedSentence, ValidationResult
@@ -1016,7 +1017,7 @@ class SimplifierService:
             src_a,
             unp_a,
             sim,
-            profile=circumlocution_profile(),
+            profile=circumlocution_profile(level=target_level),
             nli_function=self.tools.nli_function,
             run_nli=self.tools.run_nli,
         )
@@ -1076,9 +1077,17 @@ class SimplifierService:
         with self._lock:
             circ = self._get_circumlocution()
             if circ is not None:
-                res = circ.circumlocute_word(
-                    clean_word, context=context, style=clean_style
-                )
+                try:
+                    res = circ.circumlocute_word(
+                        clean_word,
+                        context=context,
+                        style=clean_style,
+                        level=level,
+                    )
+                except TypeError:
+                    res = circ.circumlocute_word(
+                        clean_word, context=context, style=clean_style
+                    )
                 payload = {
                     "mode": "word",
                     "word": res.word,
@@ -1362,10 +1371,11 @@ def load_default_service(
 
     active_gguf = gguf_path or NEWS_GGUF_DEFAULT_PATH
     if llm_url:
+        meta_levels, supported_tasks = read_model_meta(
+            active_gguf.with_name("model_meta.json")
+        )
         supported = (
-            frozenset(lv.lower() for lv in llm_levels)
-            if llm_levels
-            else read_supported_levels(active_gguf.with_name("model_meta.json"))
+            frozenset(lv.lower() for lv in llm_levels) if llm_levels else meta_levels
         )
         if supported == frozenset({"intermediate"}):
             supported = frozenset({"a1", "a2", "b1", "b2"})
@@ -1375,6 +1385,7 @@ def load_default_service(
             hard_words_function=fast_hard_words,
             api_key=llm_api_key,
             supported_levels=supported,
+            supported_tasks=supported_tasks,
         )
     elif generator_name == "gguf":
         from hebsimp.local_llm_generator import LlamaCppGenerator
@@ -1388,6 +1399,11 @@ def load_default_service(
     else:
         generator = build_generator(generator_name, gguf_path=active_gguf)
 
+    gen_tasks = getattr(generator, "supported_tasks", frozenset({"simplify"}))
+    custom_circ_gguf = (
+        circumlocution_gguf_path is not None
+        and circumlocution_gguf_path != CIRCUMLOCUTION_GGUF_DEFAULT_PATH
+    )
     if circ_url:
         remote_circ = RemoteCircumlocutionModel(
             base_url=circ_url, model=circ_model, api_key=llm_api_key
@@ -1397,6 +1413,13 @@ def load_default_service(
             return remote_circ
 
         circ_loader: Callable[[], Any] | None = _load_remote_circ
+    elif {"word", "unpack"}.issubset(gen_tasks) and not custom_circ_gguf:
+        student_circ = StudentCircumlocutionModel(generator)
+
+        def _load_student_circ() -> Any:
+            return student_circ
+
+        circ_loader = _load_student_circ
     else:
         circ_path = circumlocution_gguf_path or CIRCUMLOCUTION_GGUF_DEFAULT_PATH
         circ_loader = (

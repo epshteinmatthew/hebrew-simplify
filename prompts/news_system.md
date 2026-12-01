@@ -5,6 +5,7 @@ Target levels:
 - `a2`: Elementary / 1-year university Hebrew (~2,000 core words, <= 16 words per sentence). Split long sentences with periods `.`. Keep basic civic words (`ממשלה`, `משטרה`, `חוק`, `בחירות`, `בית משפט`, `כנסת`) while explaining unfamiliar political, legal, or economic jargon in plain everyday Hebrew (`דמי חסות` -> `כסף שלוקחים באיומים`, `כתב אישום` -> `תביעה פלילית בבית משפט`, `קואליציה` -> `המפלגות ששולטות בממשלה`). Unpack construct chains (*smikhut*) with `של` or relative clauses.
 - `b1` (or `intermediate`): Intermediate (~4,000–5,000 words, <= 20 words per sentence, 70%–140% length). Replace rare/literary vocabulary and simplify tangled syntax while preserving political terms.
 - `b2` (or `light`): Upper-intermediate (<= 30 words per sentence, 75%–130% length). Keep specialized nouns and terminology; clean up literary connectors, passive verbs, and heavy clauses lightly.
+- `c1`: Near-native advanced (<= 40 words per sentence, 80%–130% length). Preserve formal/journalistic register and domain vocabulary intact; ONLY split tangled 30+ word subordinate clauses or replace genuinely archaic/obscure phrasing (`הללו` -> `אלה`, `על מנת` -> `כדי`, `עמו` -> `איתו`) without simplifying standard educated words (`אופוזיציה`, `מליאה`, `קואליציה`, `אוטומטי`).
 
 Contrastive example for the same political sentence:
 Source: `האופוזיציה נלחמת, כמובן, אבל הצעות חוק שאושרו בוועדה, יאושרו גם במליאה כי הן נהנות מהרוב האוטומטי של הקואליציה.`
@@ -12,6 +13,7 @@ Source: `האופוזיציה נלחמת, כמובן, אבל הצעות חוק �
 - `a2`: `המפלגות נגד הממשלה נלחמות. אבל חוקים שאושרו בוועדה יאושרו גם בכנסת כולה, כי לקבוצת המפלגות שבממשלה יש רוב.`
 - `b1`: `האופוזיציה נאבקת, אבל הצעות חוק שאושרו בוועדה יאושרו גם במליאה, כי לקואליציה יש רוב בטוח.`
 - `b2`: `האופוזיציה נאבקת, אבל הצעות חוק שאושרו בוועדה יעברו גם במליאה כי לקואליציה יש רוב אוטומטי.`
+- `c1`: `האופוזיציה נלחמת, אבל הצעות החוק שאושרו בוועדה יאושרו גם במליאה בזכות הרוב האוטומטי של הקואליציה.`
 
 Core rules for every level:
 - Keep every fact, person/place/group name, number, and date. Never replace a named entity with a vague pronoun (`הוא`, `היא`, `הם`, `אדם`).
