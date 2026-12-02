@@ -491,6 +491,9 @@ CIRCUMLOCUTION_LEVEL_NAMES = ("a1", "a2", "b1", "b2", "c1")
 
 NEWS_RAW_DIR = DATA_DIR / "news_raw"
 NEWS_SOURCES_PATH = DATA_DIR / "news_sources.jsonl"
+SUBTITLES_FREQ_PATH = DATA_DIR / "he_subtitles_50k.txt"
+# Spoken (OpenSubtitles), news, and Wikipedia Zipf-log blend for learner ranks.
+LEMMA_BLEND_WEIGHTS = (0.55, 0.25, 0.20)
 NEWS_RAW_PAIRS_PATH = DATA_DIR / "news_raw_pairs.jsonl"
 NEWS_C1_SOURCES_PATH = DATA_DIR / "news_c1_sources.jsonl"
 NEWS_C1_RAW_PAIRS_PATH = DATA_DIR / "news_c1_raw_pairs.jsonl"

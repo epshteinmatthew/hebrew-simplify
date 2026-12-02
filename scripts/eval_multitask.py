@@ -477,6 +477,9 @@ def main() -> None:
         default=0,
         help="optional stratified cap for 7B baseline (0 = all test items)",
     )
+    parser.add_argument("--skip-v1", action="store_true")
+    parser.add_argument("--skip-7b", action="store_true")
+    parser.add_argument("--report-name", default="unified_1.7b_eval.md")
     args = parser.parse_args()
 
     rows = read_jsonl(args.test_file)
@@ -550,7 +553,7 @@ def main() -> None:
     # 2. v1 1.7B regression evaluation on simplify.
     simp_v1_sum: list[dict[str, Any]] = []
     simp_v1_items: list[dict[str, Any]] = []
-    if args.v1_gguf.exists():
+    if not args.skip_v1 and args.v1_gguf.exists():
         print("\n[2/3] Evaluating v1 1.7B on simplify...")
         gen_v1_raw = LlamaCppGenerator.load(args.v1_gguf, fast_hard_words)
         gen_v1 = replace(
@@ -572,7 +575,7 @@ def main() -> None:
     word_7b_items: list[dict[str, Any]] = []
     unpack_eval_set = _stratified_cap(unpack_rows, args.__dict__["7b_limit"])
     word_eval_set = _stratified_cap(word_rows, args.__dict__["7b_limit"])
-    if args.circ_7b_gguf.exists():
+    if not args.skip_7b and args.circ_7b_gguf.exists():
         print(
             f"\n[3/3] Evaluating DictaLM-2.0-7B on "
             f"{len(unpack_eval_set)} unpack + {len(word_eval_set)} word..."
@@ -728,7 +731,7 @@ def main() -> None:
             )
 
     print("\n".join(lines[:60]))
-    write_report("unified_1.7b_eval.md", lines)
+    write_report(args.report_name, lines)
 
 
 if __name__ == "__main__":

@@ -15,15 +15,21 @@ Sentence analysis is the slow part, so it is cached to disk in chunks
 """
 
 import functools
+import math
 import random
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
 from itertools import islice
 from pathlib import Path
 
 from hebsimp.analyzer import analyze
-from hebsimp.config import ANALYSIS_CHUNK_SIZE, CONTENT_WORD_TAGS, DATA_DIR
+from hebsimp.config import (
+    ANALYSIS_CHUNK_SIZE,
+    CONTENT_WORD_TAGS,
+    DATA_DIR,
+    LEMMA_BLEND_WEIGHTS,
+)
 from hebsimp.hebrew_text import is_hebrew_letter
 from hebsimp.jsonl_io import append_jsonl_many, read_jsonl, write_lines_atomic
 from hebsimp.records import AnalyzedSentence, Token, analyzed_sentence_from_dict
@@ -75,6 +81,85 @@ def count_content_lemmas(sentences: Iterable[AnalyzedSentence]) -> Counter[str]:
 def ranked_lemmas(counts: Counter[str]) -> list[tuple[str, int]]:
     """Return (lemma, count) pairs, most frequent first, ties by lemma."""
     return sorted(counts.items(), key=lambda pair: (-pair[1], pair[0]))
+
+
+def build_blended_lemma_scores(
+    wiki_sentences: Iterable[AnalyzedSentence],
+    news_sentences: Iterable[AnalyzedSentence],
+    extra_sentences: Iterable[AnalyzedSentence],
+    subtitle_word_counts: Iterable[tuple[str, int]],
+    weights: tuple[float, float, float] = LEMMA_BLEND_WEIGHTS,
+    min_corpus_count: int = 2,
+    score_scale: int = 10_000,
+) -> Counter[str]:
+    """Rank content lemmas using spoken subtitles + news + Wikipedia ppm log-blend.
+
+    Requires majority content-POS votes per lemma and surface (plus at least
+    min_corpus_count contextual occurrences) so stray tagger glitches on
+    function words or hapaxes do not enter beginner whitelists.
+    """
+    surf_to_lemma: dict[str, Counter[str]] = defaultdict(Counter)
+    surf_votes: dict[str, Counter[bool]] = defaultdict(Counter)
+    lemma_votes: dict[str, Counter[bool]] = defaultdict(Counter)
+    wiki_counts: Counter[str] = Counter()
+    news_counts: Counter[str] = Counter()
+
+    def _ingest(sent: AnalyzedSentence, *, is_wiki: bool, is_news: bool) -> None:
+        for tok in sent.tokens:
+            surf = tok.surface.strip(".,:;!?\"'()-")
+            lem = countable_lemma(tok)
+            is_content = lem is not None
+            if surf:
+                surf_votes[surf][is_content] += 1
+            if tok.lemma:
+                lemma_votes[tok.lemma][is_content] += 1
+            if lem is not None:
+                if surf:
+                    surf_to_lemma[surf][lem] += 1
+                if is_wiki:
+                    wiki_counts[lem] += 1
+                if is_news:
+                    news_counts[lem] += 1
+
+    for sent in wiki_sentences:
+        _ingest(sent, is_wiki=True, is_news=False)
+    for sent in news_sentences:
+        _ingest(sent, is_wiki=False, is_news=True)
+    for sent in extra_sentences:
+        _ingest(sent, is_wiki=False, is_news=False)
+
+    sub_counts: Counter[str] = Counter()
+    sub_total = 0
+    for surface, count in subtitle_word_counts:
+        if count <= 0:
+            continue
+        sub_total += count
+        votes = surf_votes.get(surface)
+        if not votes:
+            continue
+        if votes[True] >= 2 * votes[False] and votes[True] > votes[False]:
+            lem = surf_to_lemma[surface].most_common(1)[0][0]
+            if lemma_votes[lem][True] > lemma_votes[lem][False]:
+                sub_counts[lem] += count
+
+    wiki_total = max(sum(wiki_counts.values()), 1)
+    news_total = max(sum(news_counts.values()), 1)
+    sub_total = max(sub_total, 1)
+    w_sub, w_news, w_wiki = weights
+
+    blended: Counter[str] = Counter()
+    all_lemmas = set(wiki_counts) | set(news_counts) | set(sub_counts)
+    for lem in all_lemmas:
+        if wiki_counts[lem] + news_counts[lem] < min_corpus_count:
+            continue
+        if lemma_votes[lem][True] <= lemma_votes[lem][False]:
+            continue
+        s_sub = math.log10(1.0 + (sub_counts[lem] / sub_total) * 1_000_000)
+        s_news = math.log10(1.0 + (news_counts[lem] / news_total) * 1_000_000)
+        s_wiki = math.log10(1.0 + (wiki_counts[lem] / wiki_total) * 1_000_000)
+        score = w_sub * s_sub + w_news * s_news + w_wiki * s_wiki
+        blended[lem] = max(1, int(round(score * score_scale)))
+    return blended
 
 
 def write_lemma_counts(counts: Counter[str], path: Path, force: bool) -> None:
