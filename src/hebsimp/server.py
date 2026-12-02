@@ -1160,6 +1160,7 @@ class SimplifierService:
                 forbid_new_pronouns=True,
                 min_noun_retention=0.0,
                 forbid_tense_shift=True,
+                max_subclauses_per_sent=2 if eff_level == "a1" else 3,
             )
             active_rungs = active_rungs + (distilled_relax,)
 

@@ -33,6 +33,7 @@ from hebsimp.substitutor import (
     real_fallback_tools,
     substitute_hard_words,
 )
+from hebsimp.syntax import measure_syntax
 from hebsimp.validator import (
     ValidationProfile,
     check_pair,
@@ -127,9 +128,10 @@ def simplicity_rank_key(
     similarity: float,
     whitelist: frozenset[str],
     lemma_ranks: dict[str, int] | None,
-) -> tuple[int, float, int, float]:
-    """Rank passing candidates: fewest hard words, common lemmas, short sentences."""
+) -> tuple[int, int, float, int, float]:
+    """Rank passing candidates: fewest hard words, flattest syntax, shortest."""
     offlist_count = len(offlist_lemmas(output, whitelist))
+    subclauses = measure_syntax(output).max_subclauses_per_sent
     ranks = []
     if lemma_ranks:
         for token in output.tokens:
@@ -141,7 +143,7 @@ def simplicity_rank_key(
     max_words = max(
         (count_words(s) for s in sentences), default=count_words(output.text)
     )
-    return (offlist_count, mean_rank, max_words, -similarity)
+    return (offlist_count, subclauses, mean_rank, max_words, -similarity)
 
 
 def evaluate_candidates_for_profile(
