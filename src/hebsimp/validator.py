@@ -71,6 +71,7 @@ from hebsimp.records import (
     Token,
     ValidationResult,
 )
+from hebsimp.syntax import measure_syntax
 from hebsimp.whitelist import countable_lemma, load_top_whitelist, load_whitelist
 
 # A comma between two digits is a thousands separator: "1,000" -> "1000".
@@ -104,6 +105,8 @@ class ValidationProfile:
     forbid_tense_shift: bool = False
     enforce_factuality: bool = True
     nli_thresholds: NLIThresholds = NLIThresholds()
+    max_subclauses_per_sent: int | None = None
+    max_smixut_per_sent: int | None = None
 
 
 def default_profile(whitelist: frozenset[str] | None = None) -> ValidationProfile:
@@ -174,6 +177,8 @@ def profile_by_name(name: str) -> ValidationProfile:
             forbid_new_pronouns=True,
             min_noun_retention=0.0,
             forbid_tense_shift=True,
+            max_subclauses_per_sent=1,
+            max_smixut_per_sent=2,
         )
     if key == "a2":
         return ValidationProfile(
@@ -189,6 +194,8 @@ def profile_by_name(name: str) -> ValidationProfile:
             forbid_new_pronouns=True,
             min_noun_retention=0.0,
             forbid_tense_shift=True,
+            max_subclauses_per_sent=2,
+            max_smixut_per_sent=3,
         )
     if key == "b1":
         return ValidationProfile(
@@ -203,6 +210,7 @@ def profile_by_name(name: str) -> ValidationProfile:
             forbid_new_pronouns=True,
             min_noun_retention=0.60,
             forbid_tense_shift=True,
+            max_subclauses_per_sent=3,
         )
     if key == "b2":
         return ValidationProfile(
@@ -367,14 +375,20 @@ def needs_simplifying(
     whitelist: frozenset[str] | None = None,
     profile: ValidationProfile | None = None,
 ) -> bool:
-    """Return True when the source has an off-list content lemma or is too long."""
+    """Return True when source is too long, off-list, or syntactically nested."""
     if profile is not None:
         active_whitelist = profile.whitelist
         max_words = profile.max_words
+        max_subclauses = profile.max_subclauses_per_sent
     else:
         active_whitelist = load_whitelist() if whitelist is None else whitelist
         max_words = SIMPLE_MAX_WORDS_PER_SENTENCE
+        max_subclauses = None
     if count_words(source.text) > max_words:
+        return True
+    if max_subclauses is not None and (
+        measure_syntax(source).max_subclauses_per_sent > max_subclauses
+    ):
         return True
     return len(offlist_lemmas(source, active_whitelist)) > 0
 
@@ -775,6 +789,36 @@ def contains_unknown_verb(source: AnalyzedSentence, output: AnalyzedSentence) ->
     return check_unknown_verb(source, output) is not None
 
 
+def check_syntax_complexity(
+    output: AnalyzedSentence,
+    max_subclauses_per_sent: int | None,
+    max_smixut_per_sent: int | None,
+) -> Failure | None:
+    """Reject outputs exceeding the target level's UD clause or smikhut bounds."""
+    if max_subclauses_per_sent is None and max_smixut_per_sent is None:
+        return None
+    metrics = measure_syntax(output)
+    reasons: list[str] = []
+    if (
+        max_subclauses_per_sent is not None
+        and metrics.max_subclauses_per_sent > max_subclauses_per_sent
+    ):
+        reasons.append(
+            f"subclauses/sent {metrics.max_subclauses_per_sent} > "
+            f"{max_subclauses_per_sent}"
+        )
+    if (
+        max_smixut_per_sent is not None
+        and metrics.smixut_per_sent > max_smixut_per_sent
+    ):
+        reasons.append(
+            f"smixut/sent {metrics.smixut_per_sent:.1f} > {max_smixut_per_sent}"
+        )
+    if reasons:
+        return Failure(FailureReason.TOO_COMPLEX_SYNTAX, "; ".join(reasons))
+    return None
+
+
 def check_pair(
     source: AnalyzedSentence,
     output: AnalyzedSentence,
@@ -818,6 +862,9 @@ def check_pair(
         check_noun_retention(source, output, active.min_noun_retention),
         check_tense_kept(source, output, active.forbid_tense_shift),
         check_meaning_kept(similarity, active.min_similarity),
+        check_syntax_complexity(
+            output, active.max_subclauses_per_sent, active.max_smixut_per_sent
+        ),
     ]
     failures: list[Failure] = [o for o in outcomes if o is not None]
 

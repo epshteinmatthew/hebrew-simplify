@@ -47,6 +47,7 @@ from hebsimp.records import AnalyzedSentence
 from hebsimp.server import SimplifierService
 from hebsimp.simplifier import UNKNOWN_LEMMA_RANK, LadderTools, real_ladder_tools
 from hebsimp.substitutor import SubstitutionResult
+from hebsimp.syntax import measure_syntax
 from hebsimp.validator import (
     check_pair,
     circumlocution_profile,
@@ -121,6 +122,9 @@ def _eval_simplify(
         off_out = []
         out_ranks = []
         out_wps = []
+        out_sub = []
+        out_smix = []
+        out_depth = []
         nli_ok = 0
 
         for r, out_obj, sa, oa, sim, nli in zip(
@@ -136,6 +140,10 @@ def _eval_simplify(
             out_ranks.append(_mean_lemma_rank(oa, ranks))
             sents = split_sentences(out_obj["text"]) or [out_obj["text"]]
             out_wps.append(statistics.mean(count_words(s) for s in sents))
+            syn = measure_syntax(oa)
+            out_sub.append(syn.subclauses_per_sent)
+            out_smix.append(syn.smixut_per_sent)
+            out_depth.append(syn.max_tree_depth)
             if nli.entailment >= 0.5 and nli.contradiction < 0.5:
                 nli_ok += 1
             per_item.append(
@@ -165,6 +173,9 @@ def _eval_simplify(
                 "offlist_out": statistics.mean(off_out),
                 "mean_rank": statistics.mean(out_ranks),
                 "wps": statistics.mean(out_wps),
+                "sub_s": statistics.mean(out_sub),
+                "smix_s": statistics.mean(out_smix),
+                "depth": statistics.mean(out_depth),
                 "sim": statistics.mean(sims),
                 "nli_pct": nli_ok / n,
                 "ms_per_sent": (elapsed / n) * 1000,
@@ -200,6 +211,7 @@ def _eval_monotonicity(
         off_b1 = [len(offlist_lemmas(oa, wl_b1)) for oa in out_a]
         src_off_b1 = statistics.mean(len(offlist_lemmas(sa, wl_b1)) for sa in src_a)
         mean_r = [_mean_lemma_rank(oa, ranks) for oa in out_a]
+        syns = [measure_syntax(oa) for oa in out_a]
         rows.append(
             {
                 "level": lv,
@@ -209,6 +221,9 @@ def _eval_monotonicity(
                 "offlist_b1": statistics.mean(off_b1),
                 "src_offlist_b1": src_off_b1,
                 "mean_rank": statistics.mean(mean_r),
+                "sub_s": statistics.mean(x.subclauses_per_sent for x in syns),
+                "smix_s": statistics.mean(x.smixut_per_sent for x in syns),
+                "depth": statistics.mean(x.max_tree_depth for x in syns),
                 "ms": (dt / len(sources)) * 1000,
             }
         )
@@ -260,6 +275,8 @@ def _eval_unpack(
         off_out = []
         out_ranks = []
         sent_counts = []
+        out_sub = []
+        out_smix = []
         for r, sa, oa, unp, sim in zip(
             lv_rows, src_a, out_a, unpacked_texts, sims, strict=True
         ):
@@ -280,6 +297,9 @@ def _eval_unpack(
             off_out.append(len(offlist_lemmas(oa, wl_check)))
             out_ranks.append(_mean_lemma_rank(oa, ranks))
             sent_counts.append(len(split_sentences(unp) or [unp]))
+            syn = measure_syntax(oa)
+            out_sub.append(syn.subclauses_per_sent)
+            out_smix.append(syn.smixut_per_sent)
             per_item.append(
                 {
                     "id": r["id"],
@@ -304,6 +324,8 @@ def _eval_unpack(
                 "offlist_src": statistics.mean(off_src),
                 "offlist_out": statistics.mean(off_out),
                 "mean_rank": statistics.mean(out_ranks),
+                "sub_s": statistics.mean(out_sub),
+                "smix_s": statistics.mean(out_smix),
                 "sim": statistics.mean(sims),
                 "ms": (elapsed / n) * 1000,
                 "top_fails": top_fail,
@@ -601,8 +623,9 @@ def main() -> None:
         "## 1. Pass 1 `simplify`: Unified 1.7B vs v1 1.7B",
         "",
         "| Model | Level | N | MODEL% | Simple% | Unch% | StrictRung% | "
-        "OffSrc->Out | MeanRank | WPS | LaBSE | NLI% | ms/sent |",
-        "|---|---|---:|---:|---:|---:|---:|---|---:|---:|---:|---:|---:|",
+        "OffSrc->Out | MeanRank | WPS | SubCl/s | Smix/s | Depth | "
+        "LaBSE | NLI% | ms/sent |",
+        "|---|---|---:|---:|---:|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for r in simp_u_sum + simp_v1_sum:
         off_str = f"{r['offlist_src']:.1f}->{r['offlist_out']:.1f}"
@@ -610,7 +633,8 @@ def main() -> None:
             f"| {r['model']} | {r['level']} | {r['n']} | {r['model_pct']:.1%} | "
             f"{r['simple_pct']:.1%} | {r['unchanged_pct']:.1%} | "
             f"{r['target_rung_pct']:.1%} | {off_str} | "
-            f"{r['mean_rank']:.0f} | {r['wps']:.1f} | {r['sim']:.3f} | "
+            f"{r['mean_rank']:.0f} | {r['wps']:.1f} | {r['sub_s']:.2f} | "
+            f"{r['smix_s']:.2f} | {r['depth']:.1f} | {r['sim']:.3f} | "
             f"{r['nli_pct']:.1%} | {r['ms_per_sent']:.0f} |"
         )
 
@@ -620,15 +644,17 @@ def main() -> None:
             "## 2. Same-30-Sentence Calibration (`Unified 1.7B`, A1 -> C1)",
             "",
             "| Level | Changed% | Avg Sents | Avg Words/Sent | "
-            "Off-B1 (Src->Out) | Mean Lemma Rank | ms/sent |",
-            "|---|---:|---:|---:|---|---:|---:|",
+            "Off-B1 (Src->Out) | Mean Lemma Rank | SubCl/s | Smix/s | "
+            "Depth | ms/sent |",
+            "|---|---:|---:|---:|---|---:|---:|---:|---:|---:|",
         ]
     )
     for r in mono_rows:
         lines.append(
             f"| {r['level']} | {r['changed_pct']:.1%} | {r['sents']:.2f} | "
             f"{r['wps']:.1f} | {r['src_offlist_b1']:.1f}->{r['offlist_b1']:.1f} | "
-            f"{r['mean_rank']:.0f} | {r['ms']:.0f} |"
+            f"{r['mean_rank']:.0f} | {r['sub_s']:.2f} | {r['smix_s']:.2f} | "
+            f"{r['depth']:.1f} | {r['ms']:.0f} |"
         )
 
     lines.extend(
@@ -637,8 +663,8 @@ def main() -> None:
             "## 3. Pass 2+ `unpack`: Unified 1.7B vs DictaLM-2.0-7B",
             "",
             "| Model | Level | N | Pass% | Avg Sents | OffSrc->Out | "
-            "MeanRank | LaBSE | ms/sent | Top Fails |",
-            "|---|---|---:|---:|---:|---|---:|---:|---:|---|",
+            "MeanRank | SubCl/s | Smix/s | LaBSE | ms/sent | Top Fails |",
+            "|---|---|---:|---:|---:|---|---:|---:|---:|---:|---:|---|",
         ]
     )
     for r in unpack_u_sum + unpack_7b_sum:
@@ -646,7 +672,8 @@ def main() -> None:
         lines.append(
             f"| {r['model']} | {r['level']} | {r['n']} | {r['pass_pct']:.1%} | "
             f"{r['sents']:.2f} | {off_str} | {r['mean_rank']:.0f} | "
-            f"{r['sim']:.3f} | {r['ms']:.0f} | {r['top_fails']} |"
+            f"{r['sub_s']:.2f} | {r['smix_s']:.2f} | {r['sim']:.3f} | "
+            f"{r['ms']:.0f} | {r['top_fails']} |"
         )
 
     lines.extend(
