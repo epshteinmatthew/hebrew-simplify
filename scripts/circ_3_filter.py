@@ -247,7 +247,9 @@ def main() -> None:
             else None
         )
         unpack_profiles = {
-            lv: circumlocution_profile(whitelist=fallback_wl, level=lv)
+            lv: circumlocution_profile(
+                whitelist=fallback_wl, level=lv, strict_syntax=True
+            )
             for lv in ("a1", "a2", "b1", "b2", "c1")
         }
         u_valid, u_rej = _filter_sentence_task(

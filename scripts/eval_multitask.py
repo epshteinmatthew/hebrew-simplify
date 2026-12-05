@@ -36,6 +36,7 @@ from hebsimp.cli import make_parser, write_report
 from hebsimp.config import (
     CIRCUMLOCUTION_GGUF_DEFAULT_PATH,
     DATA_DIR,
+    FIXTURES_DIR,
     NEWS_GGUF_DEFAULT_PATH,
     RANDOM_SEED,
 )
@@ -125,6 +126,9 @@ def _eval_simplify(
         out_sub = []
         out_smix = []
         out_depth = []
+        out_pass = []
+        out_clit = []
+        out_lit = []
         nli_ok = 0
 
         for r, out_obj, sa, oa, sim, nli in zip(
@@ -144,6 +148,9 @@ def _eval_simplify(
             out_sub.append(syn.subclauses_per_sent)
             out_smix.append(syn.smixut_per_sent)
             out_depth.append(syn.max_tree_depth)
+            out_pass.append(syn.passives_per_sent)
+            out_clit.append(syn.bound_clitics_per_sent)
+            out_lit.append(syn.literary_per_sent)
             if nli.entailment >= 0.5 and nli.contradiction < 0.5:
                 nli_ok += 1
             per_item.append(
@@ -176,6 +183,9 @@ def _eval_simplify(
                 "sub_s": statistics.mean(out_sub),
                 "smix_s": statistics.mean(out_smix),
                 "depth": statistics.mean(out_depth),
+                "pass_s": statistics.mean(out_pass),
+                "clit_s": statistics.mean(out_clit),
+                "lit_s": statistics.mean(out_lit),
                 "sim": statistics.mean(sims),
                 "nli_pct": nli_ok / n,
                 "ms_per_sent": (elapsed / n) * 1000,
@@ -224,6 +234,9 @@ def _eval_monotonicity(
                 "sub_s": statistics.mean(x.subclauses_per_sent for x in syns),
                 "smix_s": statistics.mean(x.smixut_per_sent for x in syns),
                 "depth": statistics.mean(x.max_tree_depth for x in syns),
+                "pass_s": statistics.mean(x.passives_per_sent for x in syns),
+                "clit_s": statistics.mean(x.bound_clitics_per_sent for x in syns),
+                "lit_s": statistics.mean(x.literary_per_sent for x in syns),
                 "ms": (dt / len(sources)) * 1000,
             }
         )
@@ -499,6 +512,12 @@ def main() -> None:
         default=0,
         help="optional stratified cap for 7B baseline (0 = all test items)",
     )
+    parser.add_argument(
+        "--cefr-suite",
+        type=Path,
+        default=FIXTURES_DIR / "cefr_diagnostic.jsonl",
+        help="optional external CEFR diagnostic fixture JSONL",
+    )
     parser.add_argument("--skip-v1", action="store_true")
     parser.add_argument("--skip-7b", action="store_true")
     parser.add_argument("--report-name", default="unified_1.7b_eval.md")
@@ -569,6 +588,18 @@ def main() -> None:
     word_u_sum, word_u_items = _eval_word(
         "Unified-1.7B", circ_u, word_rows, tools, ranks
     )
+    cefr_u_sum: list[dict[str, Any]] = []
+    cefr_u_items: list[dict[str, Any]] = []
+    if args.cefr_suite and args.cefr_suite.exists():
+        cefr_raw = read_jsonl(args.cefr_suite)
+        cefr_expanded = [
+            {"id": r["id"], "level": lv, "source": r["source"]}
+            for r in cefr_raw
+            for lv in LEVELS
+        ]
+        cefr_u_sum, cefr_u_items = _eval_simplify(
+            "CEFR-Suite", svc_u, cefr_expanded, tools, ranks
+        )
     del svc_u, circ_u, gen_u
     gc.collect()
 
@@ -623,9 +654,9 @@ def main() -> None:
         "## 1. Pass 1 `simplify`: Unified 1.7B vs v1 1.7B",
         "",
         "| Model | Level | N | MODEL% | Simple% | Unch% | StrictRung% | "
-        "OffSrc->Out | MeanRank | WPS | SubCl/s | Smix/s | Depth | "
-        "LaBSE | NLI% | ms/sent |",
-        "|---|---|---:|---:|---:|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+        "OffSrc->Out | MeanRank | WPS | SubCl/s | Smix/s | Pass/s | Clit/s | "
+        "Lit/s | Depth | LaBSE | NLI% | ms/sent |",
+        "|---|---|---:|---:|---:|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for r in simp_u_sum + simp_v1_sum:
         off_str = f"{r['offlist_src']:.1f}->{r['offlist_out']:.1f}"
@@ -634,7 +665,8 @@ def main() -> None:
             f"{r['simple_pct']:.1%} | {r['unchanged_pct']:.1%} | "
             f"{r['target_rung_pct']:.1%} | {off_str} | "
             f"{r['mean_rank']:.0f} | {r['wps']:.1f} | {r['sub_s']:.2f} | "
-            f"{r['smix_s']:.2f} | {r['depth']:.1f} | {r['sim']:.3f} | "
+            f"{r['smix_s']:.2f} | {r['pass_s']:.2f} | {r['clit_s']:.2f} | "
+            f"{r['lit_s']:.2f} | {r['depth']:.1f} | {r['sim']:.3f} | "
             f"{r['nli_pct']:.1%} | {r['ms_per_sent']:.0f} |"
         )
 
@@ -645,8 +677,8 @@ def main() -> None:
             "",
             "| Level | Changed% | Avg Sents | Avg Words/Sent | "
             "Off-B1 (Src->Out) | Mean Lemma Rank | SubCl/s | Smix/s | "
-            "Depth | ms/sent |",
-            "|---|---:|---:|---:|---|---:|---:|---:|---:|---:|",
+            "Pass/s | Clit/s | Lit/s | Depth | ms/sent |",
+            "|---|---:|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|",
         ]
     )
     for r in mono_rows:
@@ -654,6 +686,7 @@ def main() -> None:
             f"| {r['level']} | {r['changed_pct']:.1%} | {r['sents']:.2f} | "
             f"{r['wps']:.1f} | {r['src_offlist_b1']:.1f}->{r['offlist_b1']:.1f} | "
             f"{r['mean_rank']:.0f} | {r['sub_s']:.2f} | {r['smix_s']:.2f} | "
+            f"{r['pass_s']:.2f} | {r['clit_s']:.2f} | {r['lit_s']:.2f} | "
             f"{r['depth']:.1f} | {r['ms']:.0f} |"
         )
 
@@ -756,6 +789,44 @@ def main() -> None:
                 f"  - **7B (`reasons={w_it['reasons']}`, sim={w_it['sim']:.3f}):** "
                 f"rep=`{w_it['replace']}` | gloss=`{w_it['gloss']}`"
             )
+
+    if cefr_u_sum:
+        lines.extend(
+            [
+                "",
+                "## 6. External CEFR Diagnostic Suite "
+                "(`A1` -> `C1`, same 20 sentences)",
+                "",
+                "| Level | N | MODEL% | Simple% | Unch% | StrictRung% | "
+                "OffSrc->Out | MeanRank | WPS | SubCl/s | Smix/s | Pass/s | "
+                "Clit/s | Lit/s | Depth | LaBSE | NLI% | ms/sent |",
+                "|---|---:|---:|---:|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+            ]
+        )
+        for r in cefr_u_sum:
+            off_str = f"{r['offlist_src']:.1f}->{r['offlist_out']:.1f}"
+            lines.append(
+                f"| {r['level']} | {r['n']} | {r['model_pct']:.1%} | "
+                f"{r['simple_pct']:.1%} | {r['unchanged_pct']:.1%} | "
+                f"{r['target_rung_pct']:.1%} | {off_str} | "
+                f"{r['mean_rank']:.0f} | {r['wps']:.1f} | {r['sub_s']:.2f} | "
+                f"{r['smix_s']:.2f} | {r['pass_s']:.2f} | {r['clit_s']:.2f} | "
+                f"{r['lit_s']:.2f} | {r['depth']:.1f} | {r['sim']:.3f} | "
+                f"{r['nli_pct']:.1%} | {r['ms_per_sent']:.0f} |"
+            )
+        sample_ids = ("cefr-01", "cefr-02", "cefr-07")
+        by_cid = {(x["id"], x["level"]): x for x in cefr_u_items}
+        lines.extend(["", "### CEFR Suite Sample Outputs"])
+        for cid in sample_ids:
+            first = by_cid.get((cid, "a1"))
+            if not first:
+                continue
+            lines.append(f"- **[{cid}] Src:** {first['source']}")
+            for lv in LEVELS:
+                it = by_cid.get((cid, lv))
+                if it:
+                    tag = f"{it['path']}/{it['rung']}, sim={it['sim']:.3f}"
+                    lines.append(f"  - **{lv} (`{tag}`):** {it['output']}")
 
     print("\n".join(lines[:60]))
     write_report(args.report_name, lines)

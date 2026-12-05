@@ -25,6 +25,7 @@ from hebsimp.hebrew_text import (
 from hebsimp.news_pipeline import starts_with_pronoun
 from hebsimp.records import AnalyzedSentence
 from hebsimp.simplifier import UNKNOWN_LEMMA_RANK
+from hebsimp.syntax import measure_syntax
 from hebsimp.whitelist import countable_lemma
 
 REDIRECT_RE = re.compile(r"^\s*#(?:הפניה|redirect)\s*\[\[([^\]|#]+)", re.IGNORECASE)
@@ -214,11 +215,20 @@ def pick_c1_sources(
         n_words = count_words(row["source"])
         rare_c1 = _rare_lemmas(analyzed, lemma_ranks, min_rank=7_500)
         rare_b1 = _rare_lemmas(analyzed, lemma_ranks, min_rank=4_000)
-        if n_words < 22 and len(rare_c1) < 2 and len(rare_b1) < 3:
+        syn = measure_syntax(analyzed)
+        syntax_density = (
+            syn.subordinate_clauses + syn.smixut_count + syn.literary_register_count
+        )
+        if (
+            n_words < 22
+            and len(rare_c1) < 2
+            and len(rare_b1) < 3
+            and syntax_density < 3
+        ):
             continue
         score = (
             1 if row.get("domain") == "news" else 0,
-            len(rare_c1) * 3 + len(rare_b1),
+            len(rare_c1) * 3 + len(rare_b1) + syntax_density,
             n_words,
         )
         candidates.append((score, row))
@@ -241,12 +251,20 @@ def pick_unpack_sources(
             continue
         n_words = count_words(row["source"])
         hard = _rare_lemmas(analyzed, lemma_ranks, min_rank=3_000)
-        if n_words < 16 and len(hard) < 2:
+        syn = measure_syntax(analyzed)
+        syntax_density = (
+            syn.subordinate_clauses
+            + syn.smixut_count
+            + syn.passive_total
+            + syn.bound_clitic_count
+            + syn.literary_register_count
+        )
+        if n_words < 16 and len(hard) < 2 and syntax_density < 2:
             continue
         enriched = {**row, "hard_words": hard[:8]}
         score = (
             1 if row.get("domain") == "news" else 0,
-            len(hard),
+            len(hard) + syntax_density,
             n_words,
         )
         candidates.append((score, enriched))

@@ -107,6 +107,9 @@ class ValidationProfile:
     nli_thresholds: NLIThresholds = NLIThresholds()
     max_subclauses_per_sent: int | None = None
     max_smixut_per_sent: int | None = None
+    max_passives_per_sent: int | None = None
+    max_bound_clitics_per_sent: int | None = None
+    forbid_literary_register: bool = False
 
 
 def default_profile(whitelist: frozenset[str] | None = None) -> ValidationProfile:
@@ -179,6 +182,9 @@ def profile_by_name(name: str) -> ValidationProfile:
             forbid_tense_shift=True,
             max_subclauses_per_sent=1,
             max_smixut_per_sent=2,
+            max_passives_per_sent=0,
+            max_bound_clitics_per_sent=0,
+            forbid_literary_register=True,
         )
     if key == "a2":
         return ValidationProfile(
@@ -196,6 +202,9 @@ def profile_by_name(name: str) -> ValidationProfile:
             forbid_tense_shift=True,
             max_subclauses_per_sent=2,
             max_smixut_per_sent=3,
+            max_passives_per_sent=1,
+            max_bound_clitics_per_sent=1,
+            forbid_literary_register=True,
         )
     if key == "b1":
         return ValidationProfile(
@@ -211,6 +220,7 @@ def profile_by_name(name: str) -> ValidationProfile:
             min_noun_retention=0.60,
             forbid_tense_shift=True,
             max_subclauses_per_sent=3,
+            max_smixut_per_sent=3,
         )
     if key == "b2":
         return ValidationProfile(
@@ -224,6 +234,8 @@ def profile_by_name(name: str) -> ValidationProfile:
             forbid_new_pronouns=True,
             min_noun_retention=0.70,
             forbid_tense_shift=True,
+            max_subclauses_per_sent=3,
+            max_smixut_per_sent=4,
         )
     if key == "c1":
         return ValidationProfile(
@@ -273,6 +285,7 @@ def profiles_for_level(level: str) -> tuple[ValidationProfile, ...]:
 def circumlocution_profile(
     whitelist: frozenset[str] | None = None,
     level: str | None = None,
+    strict_syntax: bool = False,
 ) -> ValidationProfile:
     """Validation profile for Stage 1 circumlocution (keeps names/numbers/tense)."""
     active = load_whitelist() if whitelist is None else whitelist
@@ -294,6 +307,9 @@ def circumlocution_profile(
             forbid_new_pronouns=True,
             min_noun_retention=0.40,
             forbid_tense_shift=True,
+            max_subclauses_per_sent=2 if strict_syntax else None,
+            max_smixut_per_sent=3 if strict_syntax else None,
+            forbid_literary_register=strict_syntax,
         )
     if lv in ("b2", "light"):
         return ValidationProfile(
@@ -310,6 +326,8 @@ def circumlocution_profile(
             forbid_new_pronouns=True,
             min_noun_retention=0.55,
             forbid_tense_shift=True,
+            max_subclauses_per_sent=3 if strict_syntax else None,
+            max_smixut_per_sent=4 if strict_syntax else None,
         )
     if lv == "c1":
         return ValidationProfile(
@@ -328,6 +346,8 @@ def circumlocution_profile(
             forbid_tense_shift=True,
         )
     max_ratio = 2.00 if lv == "a2" else 2.20
+    is_a1 = lv in ("a1", "beginner")
+    is_a2 = lv == "a2"
     return ValidationProfile(
         name=f"circumlocution_{lv}" if lv else "circumlocution",
         whitelist=active,
@@ -342,6 +362,17 @@ def circumlocution_profile(
         forbid_new_pronouns=False,
         min_noun_retention=0.0,
         forbid_tense_shift=True,
+        max_subclauses_per_sent=(2 if (strict_syntax and (is_a1 or is_a2)) else None),
+        max_smixut_per_sent=(
+            (2 if is_a1 else 3) if (strict_syntax and (is_a1 or is_a2)) else None
+        ),
+        max_passives_per_sent=(
+            (0 if is_a1 else 1) if (strict_syntax and (is_a1 or is_a2)) else None
+        ),
+        max_bound_clitics_per_sent=(
+            (0 if is_a1 else 1) if (strict_syntax and (is_a1 or is_a2)) else None
+        ),
+        forbid_literary_register=(strict_syntax and (is_a1 or is_a2)),
     )
 
 
@@ -375,21 +406,43 @@ def needs_simplifying(
     whitelist: frozenset[str] | None = None,
     profile: ValidationProfile | None = None,
 ) -> bool:
-    """Return True when source is too long, off-list, or syntactically nested."""
+    """Return True if source exceeds length, vocab, syntax, or register limits."""
     if profile is not None:
         active_whitelist = profile.whitelist
         max_words = profile.max_words
         max_subclauses = profile.max_subclauses_per_sent
+        max_smixut = profile.max_smixut_per_sent
+        max_passives = profile.max_passives_per_sent
+        max_clitics = profile.max_bound_clitics_per_sent
+        forbid_lit = profile.forbid_literary_register
     else:
         active_whitelist = load_whitelist() if whitelist is None else whitelist
         max_words = SIMPLE_MAX_WORDS_PER_SENTENCE
         max_subclauses = None
+        max_smixut = None
+        max_passives = None
+        max_clitics = None
+        forbid_lit = False
     if count_words(source.text) > max_words:
         return True
-    if max_subclauses is not None and (
-        measure_syntax(source).max_subclauses_per_sent > max_subclauses
+    if (
+        any(
+            cond is not None
+            for cond in (max_subclauses, max_smixut, max_passives, max_clitics)
+        )
+        or forbid_lit
     ):
-        return True
+        syn = measure_syntax(source)
+        if max_subclauses is not None and syn.max_subclauses_per_sent > max_subclauses:
+            return True
+        if max_smixut is not None and syn.smixut_per_sent > max_smixut:
+            return True
+        if max_passives is not None and syn.passives_per_sent > max_passives:
+            return True
+        if max_clitics is not None and syn.bound_clitics_per_sent > max_clitics:
+            return True
+        if forbid_lit and syn.literary_register_count > 0:
+            return True
     return len(offlist_lemmas(source, active_whitelist)) > 0
 
 
@@ -819,6 +872,43 @@ def check_syntax_complexity(
     return None
 
 
+def check_register_and_voice(
+    output: AnalyzedSentence,
+    max_passives_per_sent: int | None,
+    max_bound_clitics_per_sent: int | None,
+    forbid_literary_register: bool,
+) -> Failure | None:
+    """Reject outputs breaking target CEFR voice, clitic, or register limits."""
+    if (
+        max_passives_per_sent is None
+        and max_bound_clitics_per_sent is None
+        and not forbid_literary_register
+    ):
+        return None
+    metrics = measure_syntax(output)
+    reasons: list[str] = []
+    if (
+        max_passives_per_sent is not None
+        and metrics.passives_per_sent > max_passives_per_sent
+    ):
+        reasons.append(
+            f"passives/sent {metrics.passives_per_sent:.1f} > {max_passives_per_sent}"
+        )
+    if (
+        max_bound_clitics_per_sent is not None
+        and metrics.bound_clitics_per_sent > max_bound_clitics_per_sent
+    ):
+        reasons.append(
+            f"clitics/sent {metrics.bound_clitics_per_sent:.1f} > "
+            f"{max_bound_clitics_per_sent}"
+        )
+    if forbid_literary_register and metrics.literary_register_count > 0:
+        reasons.append(f"literary={metrics.literary_register_count}")
+    if reasons:
+        return Failure(FailureReason.REGISTER_TOO_FORMAL, "; ".join(reasons))
+    return None
+
+
 def check_pair(
     source: AnalyzedSentence,
     output: AnalyzedSentence,
@@ -864,6 +954,12 @@ def check_pair(
         check_meaning_kept(similarity, active.min_similarity),
         check_syntax_complexity(
             output, active.max_subclauses_per_sent, active.max_smixut_per_sent
+        ),
+        check_register_and_voice(
+            output,
+            active.max_passives_per_sent,
+            active.max_bound_clitics_per_sent,
+            active.forbid_literary_register,
         ),
     ]
     failures: list[Failure] = [o for o in outcomes if o is not None]

@@ -259,6 +259,9 @@ def training_filter_profiles() -> dict[str, ValidationProfile]:
                 "allow_kept_source_lemmas": True,
                 "require_simplification_progress": False,
                 "min_noun_retention": 0.30,
+                "max_subclauses_per_sent": 2,
+                "max_smixut_per_sent": 3,
+                "forbid_literary_register": True,
             }
         ),
         "b2": ValidationProfile(
