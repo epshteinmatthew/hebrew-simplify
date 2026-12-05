@@ -20,11 +20,31 @@ SUBORDINATE_CLAUSE_DEPS = frozenset(
 )
 CONSTRUCT_CHAIN_DEPS = frozenset({"compound:smixut"})
 PASSIVE_CLAUSE_DEPS = frozenset({"csubj:pass", "nsubj:pass"})
+# Literary/formal function words inappropriate at beginner/lower-intermediate levels.
+LITERARY_FUNCTION_WORDS = frozenset(
+    {
+        "אך",
+        "אולם",
+        "אשר",
+        "הללו",
+        "עמו",
+        "עימו",
+        "שכן",
+        "טרם",
+        "בטרם",
+        "לשם",
+        "חרף",
+        "מאידך",
+        "לפיכך",
+        "ברם",
+    }
+)
+FUNCTION_REGISTER_POS = frozenset({"CCONJ", "SCONJ", "ADP", "ADV", "PRON"})
 
 
 @dataclass(frozen=True)
 class SyntaxMetrics:
-    """Per-block and per-sentence UD syntactic complexity summary."""
+    """Per-block and per-sentence UD syntactic complexity and register summary."""
 
     sentence_count: int
     subordinate_clauses: int
@@ -34,6 +54,26 @@ class SyntaxMetrics:
     smixut_per_sent: float
     passive_clause_count: int
     max_tree_depth: int
+    passive_agent_count: int = 0
+    bound_clitic_count: int = 0
+    literary_register_count: int = 0
+
+    @property
+    def passive_total(self) -> int:
+        """Total passive clauses plus explicit 'על ידי' passive-agent phrases."""
+        return self.passive_clause_count + self.passive_agent_count
+
+    @property
+    def passives_per_sent(self) -> float:
+        return self.passive_total / max(self.sentence_count, 1)
+
+    @property
+    def bound_clitics_per_sent(self) -> float:
+        return self.bound_clitic_count / max(self.sentence_count, 1)
+
+    @property
+    def literary_per_sent(self) -> float:
+        return self.literary_register_count / max(self.sentence_count, 1)
 
 
 def split_analyzed_sentences(
@@ -74,8 +114,16 @@ def _segment_tree_depth(segment: list[tuple[int, Token]]) -> int:
     return max_depth
 
 
+def _is_literary_function_token(tok: Token) -> bool:
+    if tok.pos not in FUNCTION_REGISTER_POS:
+        return False
+    return tok.surface in LITERARY_FUNCTION_WORDS or (
+        tok.lemma is not None and tok.lemma in LITERARY_FUNCTION_WORDS
+    )
+
+
 def measure_syntax(analyzed: AnalyzedSentence) -> SyntaxMetrics:
-    """Compute UD subordinate clause, construct-chain, passive, and depth metrics."""
+    """Compute UD syntax, passive voice, clitic, and literary register metrics."""
     segments = split_analyzed_sentences(analyzed)
     if not segments:
         return SyntaxMetrics(0, 0, 0, 0.0, 0, 0.0, 0, 0)
@@ -84,6 +132,9 @@ def measure_syntax(analyzed: AnalyzedSentence) -> SyntaxMetrics:
     max_sub = 0
     total_smixut = 0
     total_passive = 0
+    total_passive_agent = 0
+    total_clitics = 0
+    total_literary = 0
     max_depth = 0
 
     for seg in segments:
@@ -99,6 +150,19 @@ def measure_syntax(analyzed: AnalyzedSentence) -> SyntaxMetrics:
         total_passive += sum(
             1 for _idx, tok in seg if tok.dep_func in PASSIVE_CLAUSE_DEPS
         )
+        total_clitics += sum(
+            1 for _idx, tok in seg if tok.has_suffix and tok.pos in ("NOUN", "VERB")
+        )
+        total_literary += sum(
+            1 for _idx, tok in seg if _is_literary_function_token(tok)
+        )
+        seg_toks = [tok for _idx, tok in seg]
+        for pos_i in range(len(seg_toks) - 1):
+            pair = (seg_toks[pos_i].surface, seg_toks[pos_i + 1].surface)
+            if pair == ("על", "ידי"):
+                total_passive_agent += 1
+            elif pair == ("על", "מנת"):
+                total_literary += 1
         seg_depth = _segment_tree_depth(seg)
         if seg_depth > max_depth:
             max_depth = seg_depth
@@ -113,4 +177,7 @@ def measure_syntax(analyzed: AnalyzedSentence) -> SyntaxMetrics:
         smixut_per_sent=total_smixut / n_sents,
         passive_clause_count=total_passive,
         max_tree_depth=max_depth,
+        passive_agent_count=total_passive_agent,
+        bound_clitic_count=total_clitics,
+        literary_register_count=total_literary,
     )

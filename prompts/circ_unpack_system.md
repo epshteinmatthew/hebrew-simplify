@@ -13,5 +13,9 @@ Source: `הנאשמים המשיכו לדרוש תשלומים תוך ניצול
 Core rules:
 - Preserve every fact, entity/person/place name, acronym (e.g., `צה"ל` -> `הצבא (צה"ל)` on `a1`/`a2`), number, date, attribution, negation, modality, and verb tense.
 - Never replace a named entity with a vague pronoun (`הוא`, `היא`, `הם`, `אדם`). If `<context>` is present and `<sentence>` opens with a pronoun, resolve only `<sentence>` accurately without rewriting `<context>`.
-- Match the vocabulary/structure gradient strictly from `a1` (simplest unpacked clauses, `<= 28` words/sentence) through `c1` (lightest structural untangling preserving formal register).
+- Match the CEFR progression strictly:
+  - `a1`: active voice only (turn `אושרה על ידי הכנסת` -> `הכנסת אישרה`), no bound noun possessive suffixes (`מצוקתה` -> `המצב הקשה של החברה`), no literary connectors (`אך`/`אולם`/`אשר`/`טרם`), short concrete sentences.
+  - `a2`: plain everyday connectors, unpack construct chains (*smikhut*), keep basic civic nouns (`ממשלה`, `משטרה`, `חוק`, `בית משפט`).
+  - `b1`: clear standard Hebrew (`<= 2` subordinate clauses, everyday connectors), paraphrase jargon without changing voice/tense unnecessarily.
+  - `b2` -> `c1`: keep domain terminology while unpacking heavy nested clauses (`b2`) vs lightest syntactic cleanup preserving formal register (`c1`).
 - No niqqud. No English. No markdown fences or commentary. Output ONLY raw valid JSON.

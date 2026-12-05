@@ -37,16 +37,18 @@ Input text / web page
 
 Vocabulary and length targets are organized into graded levels defined in `src/hebsimp/config.py` and `src/hebsimp/validator.py`:
 
-| Level | Lemma Whitelist | Max Words / Sentence | Max Sentences | Max Length Ratio | Min LaBSE Sim |
-|---|---:|---:|---:|---:|---:|
-| `a1` | 1,000 | 12 | 5 | 2.20 | 0.75 |
-| `a2` | 2,000 | 16 | 4 | 1.90 | 0.77 |
-| `b1` | 4,000 | 20 | 3 | 1.40 | 0.78 |
-| `b2` | 7,500 | 30 | 3 | 1.30 | 0.80 |
-| `c1` | 12,000 | 40 | 3 | 1.30 | 0.85 |
+| Level | Lemma Whitelist | Max Words / Sentence | Max Sentences | Max Length Ratio | Min LaBSE Sim | Max SubCl / Smix / Pass |
+|---|---:|---:|---:|---:|---:|---|
+| `a1` | 1,000 | 12 | 5 | 2.20 | 0.75 | 1 / 2 / 0 (no clitics/lit) |
+| `a2` | 2,000 | 16 | 4 | 1.90 | 0.77 | 2 / 3 / 1 (no lit) |
+| `b1` | 4,000 | 20 | 3 | 1.40 | 0.78 | 3 / 3 / - (train: 2 / 3 / no lit) |
+| `b2` | 7,500 | 30 | 3 | 1.30 | 0.80 | 3 / 4 / - |
+| `c1` | 12,000 | 40 | 3 | 1.30 | 0.85 | uncapped |
 
+- **Blended Learner Whitelist (`src/hebsimp/whitelist.py`, `scripts/build_blended_whitelist.py`):** `data/lemma_counts.tsv` and `data/whitelist.txt` blend spoken OpenSubtitles (`0.55`), Hebrew news (`0.25`), and Wikipedia (`0.20`) Zipf-log frequencies so everyday words anchor `A1`/`A2` rather than encyclopedic trivia.
+- **UD Syntax, Passives & Register (`src/hebsimp/syntax.py`):** Per-sentence analysis (split at terminal punctuation to avoid cross-period `parataxis` inflation) tracks subordinate clauses, `compound:smixut`, passives (`csubj:pass`, `nsubj:pass`, and `"על ידי"` phrases), noun/verb bound clitics (`has_suffix`), and formal literary function words (`אך`, `אולם`, `אשר`, `הללו`, `טרם`, `על מנת`, etc.). Violations emit `TOO_COMPLEX_SYNTAX` or `REGISTER_TOO_FORMAL`, and `simplicity_rank_key()` prefers flatter, active, plain-register candidates.
 - `a1` and `a2` set `min_noun_retention = 0.0` so noun-to-verb/clause circumlocution passes cleanly; `b1`, `b2`, and `c1` require `0.60`, `0.70`, and `0.75` noun retention respectively. (Legacy `"n1"` values remain aliased to `"c1"` internally.)
-- When Pass 1 serves `a1` or `a2` with a student model declaring those levels in `model_meta.json`, `SimplifierService` appends a `distilled_relax` profile (`max_words=28`, `max_sentences=5`, `max_length_ratio=2.20`, `min_similarity=0.77`, `min_noun_retention=0.0`, `forbid_new_pronouns=True`, `forbid_tense_shift=True`).
+- When Pass 1 serves `a1` or `a2` with a student model declaring those levels in `model_meta.json`, `SimplifierService` appends a `distilled_relax` profile (`max_words=28`, `max_sentences=5`, `max_length_ratio=2.20`, `min_similarity=0.77`, `min_noun_retention=0.0`, `forbid_new_pronouns=True`, `forbid_tense_shift=True`, `max_subclauses_per_sent=2`/`3`).
 - Legacy cascade rungs (`strict`, `beginner` 2,500 / 15w, `intermediate` 5,000 / 20w, `light` 5,000 / 35w) are also kept in `validator.py` for CLI cascade compatibility (`--rungs`).
 
 ### How `validator.py` Checks Every Candidate (`check_pair`)
@@ -125,14 +127,15 @@ A single Manifest V3 codebase compatible with Chrome/Edge (`service_worker`) and
 
 The repository contains two complete training tracks.
 
-### Track 2 (Active): 100% Open-Weight Multi-Level News + Wikipedia Distillation
+### Track 2 & Track 3 (Active): Open-Weight Multitask News + Circumlocution Distillation
 
-Produces `models/news_student/hebsimp-news-q4_k_m.gguf` + `model_meta.json`:
+Produces the unified `A1–C1` `simplify` + `unpack` + `word` student (`models/news_student/hebsimp-news-q4_k_m.gguf` + `model_meta.json`):
 
 1. `scripts/news_1_collect.py` (`src/hebsimp/news_pipeline.py`) — Mixes Hebrew news (`biunlp/HeSum`, `imvladikon/hebrew_news`, optional `.txt`/`.md` files in `data/news_raw/`) with Wikipedia sentences, storing preceding-sentence context (`prev_context`) in `data/news_sources.jsonl`.
-2. `scripts/news_2_generate.py` — Generates multi-level (`a1`, `a2`, `b1`, `b2`) silver pairs from an open-weight teacher using `prompts/news_system.md` (either locally via Transformers / `4-bit` or against an OpenAI-compatible `--teacher-url` server such as `llama-server` hosting `Gemma-3-27B-it-Q4_K_M`), writing `data/news_raw_pairs.jsonl` with `--resume`.
-3. `scripts/news_3_filter.py` — Applies strict level-specific anti-omission & morphology filters via `training_filter_profiles()`, outputting `data/news_pairs_{train,dev,test}.jsonl` and `reports/news_filter.md`. (Current distilled run: `6,000` raw `Gemma-3-27B-it` outputs -> `2,923` valid `48.7%` across `a1: 808`, `a2: 930`, `b1: 414`, `b2: 771`.)
-4. `scripts/news_4_train_student.py` — LoRA fine-tunes `dicta-il/DictaLM-3.0-1.7B-Instruct` across balanced per-level samples, merges weights, optionally exports & quantizes `Q4_K_M` via `llama.cpp` (`--export-gguf /opt/llama.cpp`), and writes `models/news_student/model_meta.json`.
+2. `scripts/circ_1_collect.py` (`src/hebsimp/circ_pipeline.py`) — Runs locally on CPU using `data/analyzer_cache.jsonl`, blended `data/lemma_counts.tsv`, and Hebrew Wiktionary (`hewiktionary-latest-pages-articles.xml.bz2` -> `data/wiktionary_he.jsonl`) to select `news_c1_sources.jsonl`, `circ_unpack_sources.jsonl`, and `circ_word_sources.jsonl`.
+3. **GPU Teacher Generation:** `scripts/news_2_generate.py` (`a1–b2` `simplify`) and `scripts/circ_2_generate.py --task all` (`c1`, `unpack`, `word` across `a1–c1`) run against an open-weight teacher (e.g., `Gemma-3-27B-it` via `--teacher-url` `llama-server` or `DictaLM-3.0-12B`) using `prompts/news_system.md`, `prompts/circ_unpack_system.md`, and `prompts/circ_word_system.md`.
+4. **CEFR Filtering & Merge:** `scripts/news_3_filter.py --nli` and `scripts/circ_3_filter.py --nli --force` apply `training_filter_profiles()`, `circumlocution_profile()`, `check_word_circumlocution()`, UD syntax/register limits, and Tier 1 NLI to write `data/multitask_{train,dev,test}.jsonl`.
+5. **GPU LoRA Training & GGUF Export:** `scripts/news_4_train_student.py --multitask --max-per-bucket 1000 --export-gguf /opt/llama.cpp` fine-tunes `dicta-il/DictaLM-3.0-1.7B-Instruct`, merges weights, quantizes `Q4_K_M`, and writes `models/news_student/model_meta.json`.
 
 ### Track 1 (Earlier): Claude API -> mT5 Seq2Seq Pipeline
 

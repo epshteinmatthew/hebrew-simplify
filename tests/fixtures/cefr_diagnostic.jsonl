@@ -1,0 +1,20 @@
+{"id": "cefr-01", "domain": "municipal", "target_features": ["passive", "literary", "smixut"], "source": "תושבי השכונה מתבקשים לפנות את הרכבים מהרחוב עד השעה שבע בבוקר על מנת לאפשר את עבודות הניקיון."}
+{"id": "cefr-02", "domain": "education", "target_features": ["literary", "subclause", "smixut"], "source": "אולם, מי אשר יאחר להירשם לקורס טרם פתיחת שנת הלימודים יידרש לשלם דמי רישום נוספים."}
+{"id": "cefr-03", "domain": "health", "target_features": ["smixut", "passive"], "source": "תוצאות בדיקות הדם של המטופלים יועברו לרופא המשפחה באמצעות המערכת המקוונת החדשה."}
+{"id": "cefr-04", "domain": "housing", "target_features": ["literary", "smixut"], "source": "הדיירים חתמו על חוזה השכירות לתקופה של שנתיים, אך בעל הדירה שמר לעצמו את הזכות להעלות את המחיר."}
+{"id": "cefr-05", "domain": "workplace", "target_features": ["smixut", "subclause"], "source": "עובדי הרכבת הקלה הכריזו על שביתה חלקית בעקבות כישלון המשא ומתן עם הנהלת החברה."}
+{"id": "cefr-06", "domain": "education", "target_features": ["literary", "clitic", "passive"], "source": "מלגת הלימודים תוענק לסטודנטים מצטיינים אשר הגישו את בקשתם במועד שנקבע מראש."}
+{"id": "cefr-07", "domain": "civic", "target_features": ["passive_agent", "literary", "clitic", "smixut"], "source": "הצעת החוק אושרה אתמול במליאת הכנסת על ידי רוב חברי הקואליציה, חרף התנגדותם הנחרצת של נציגי האופוזיציה."}
+{"id": "cefr-08", "domain": "municipal", "target_features": ["subclause", "smixut"], "source": "ראש העיר הודיע כי העירייה תפתח מרכז ספורט חדש בשכונה הצפונית, לאחר שתושבים רבים התלוננו על מחסור במקומות בילוי לילדים."}
+{"id": "cefr-09", "domain": "economy", "target_features": ["smixut", "nominalization"], "source": "הירידה החדה בשיעור האבטלה במשק נובעת מעלייה בביקוש לעובדים בענף הטכנולוגיה ובשירותים הציבוריים."}
+{"id": "cefr-10", "domain": "civic", "target_features": ["acronym", "subclause"], "source": "דובר צה\"ל מסר כי כוחות הביטחון עצרו שלושה חשודים שפעלו באזור במהלך הלילה."}
+{"id": "cefr-11", "domain": "health", "target_features": ["literary", "passive"], "source": "נמסר ממשרד הבריאות כי החיסון החדש אושר לשימוש, ועמו יופצו הנחיות מעודכנות לצוותים הרפואיים."}
+{"id": "cefr-12", "domain": "legal", "target_features": ["subclause", "smixut"], "source": "בית המשפט המחוזי דחה את הערעור שהגיש עורך דינו של הנאשם וקבע כי העונש שהוטל עליו יישאר בעינו."}
+{"id": "cefr-13", "domain": "everyday", "target_features": ["idiom", "smixut"], "source": "למרות הקשיים הכלכליים בשנים האחרונות, בעלי המסעדה הצליחו להרים את הראש ולפתוח סניף נוסף."}
+{"id": "cefr-14", "domain": "everyday", "target_features": ["simple_baseline"], "source": "דני הלך בבוקר לשוק הגדול וקנה ירקות טריים לארוחת הערב עם המשפחה."}
+{"id": "cefr-15", "domain": "weather", "target_features": ["subclause", "smixut"], "source": "אם הגשמים הכבדים יימשכו גם בסוף השבוע הקרוב, קיים חשש ממשי להצפות בכבישים המרכזיים."}
+{"id": "cefr-16", "domain": "culture", "target_features": ["passive", "smixut"], "source": "המוזיאון העירוני נפתח לציבור בשנת 1998, ומאז מבקרים בו עשרות אלפי תיירים מרחבי העולם מדי שנה."}
+{"id": "cefr-17", "domain": "consumer", "target_features": ["subclause", "smixut"], "source": "חברות הסלולר מחויבות ליידע את הלקוחות מראש על כל שינוי במחיר החבילה לפני שהוא נכנס לתוקף."}
+{"id": "cefr-18", "domain": "environment", "target_features": ["smixut"], "source": "השימוש ההולך וגובר באנרגיה סולארית מפחית את פליטת גזי החממה ותורם לשמירה על איכות הסביבה."}
+{"id": "cefr-19", "domain": "civic", "target_features": ["smixut", "nominalization"], "source": "הממשלה הקימה ועדה מקצועית לבחינת דרכים להוזלת יוקר המחיה ולחיזוק התחבורה הציבורית בפריפריה."}
+{"id": "cefr-20", "domain": "policy", "target_features": ["literary", "clitic", "passive"], "source": "חרף אזהרות המומחים מפני השלכות הצעד, הוחלט לאשר את התוכנית במתכונתה הנוכחית עד לסוף השנה."}

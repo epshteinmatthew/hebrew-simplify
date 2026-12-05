@@ -128,10 +128,16 @@ def simplicity_rank_key(
     similarity: float,
     whitelist: frozenset[str],
     lemma_ranks: dict[str, int] | None,
-) -> tuple[int, int, float, int, float]:
-    """Rank passing candidates: fewest hard words, flattest syntax, shortest."""
+) -> tuple[int, int, int, float, int, float]:
+    """Rank passing candidates: fewest hard words, flattest syntax & register."""
     offlist_count = len(offlist_lemmas(output, whitelist))
-    subclauses = measure_syntax(output).max_subclauses_per_sent
+    metrics = measure_syntax(output)
+    subclauses = metrics.max_subclauses_per_sent
+    register_penalty = (
+        metrics.literary_register_count
+        + metrics.passive_total
+        + metrics.bound_clitic_count
+    )
     ranks = []
     if lemma_ranks:
         for token in output.tokens:
@@ -143,7 +149,14 @@ def simplicity_rank_key(
     max_words = max(
         (count_words(s) for s in sentences), default=count_words(output.text)
     )
-    return (offlist_count, subclauses, mean_rank, max_words, -similarity)
+    return (
+        offlist_count,
+        subclauses,
+        register_penalty,
+        mean_rank,
+        max_words,
+        -similarity,
+    )
 
 
 def evaluate_candidates_for_profile(
