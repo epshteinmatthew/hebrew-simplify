@@ -27,7 +27,7 @@ from hebsimp.config import (
 )
 from hebsimp.device import set_seed
 from hebsimp.jsonl_io import read_jsonl
-from hebsimp.news_pipeline import format_multitask_sft_messages
+from hebsimp.news_pipeline import balance_multitask_rows, format_multitask_sft_messages
 
 MAX_SEQ_LEN = 512
 
@@ -97,7 +97,9 @@ def main() -> None:
     parser.add_argument("--base-model", default=NEWS_STUDENT_MODEL)
     parser.add_argument("--max-epochs", type=int, default=4)
     parser.add_argument("--batch-size", type=int, default=8)
-    parser.add_argument("--lr", type=float, default=2e-4)
+    parser.add_argument("--grad-accum", type=int, default=2)
+    parser.add_argument("--lr", type=float, default=8e-5)
+    parser.add_argument("--lora-r", type=int, default=32)
     parser.add_argument("--sanity", action="store_true")
     parser.add_argument(
         "--max-per-level",
@@ -108,6 +110,11 @@ def main() -> None:
         "--max-per-bucket",
         type=int,
         help="cap training rows per (task, level) bucket for balanced multitask SFT",
+    )
+    parser.add_argument(
+        "--min-per-bucket",
+        type=int,
+        help="upsample scarce (task, level) buckets (up to 3x) toward this floor",
     )
     parser.add_argument(
         "--multitask",
@@ -143,18 +150,12 @@ def main() -> None:
     dev_rows = read_jsonl(dev_path)
     random.Random(RANDOM_SEED).shuffle(train_rows)
 
-    if args.max_per_bucket:
-        seen_by_bucket: Counter[tuple[str, str]] = Counter()
-        balanced: list[dict] = []
-        for row in train_rows:
-            key = (
-                str(row.get("task", "simplify")).lower(),
-                str(row.get("level", "intermediate")).lower(),
-            )
-            if seen_by_bucket[key] < args.max_per_bucket:
-                balanced.append(row)
-                seen_by_bucket[key] += 1
-        train_rows = balanced
+    if args.max_per_bucket or args.min_per_bucket:
+        train_rows = balance_multitask_rows(
+            train_rows,
+            max_per_bucket=args.max_per_bucket,
+            min_per_bucket=args.min_per_bucket,
+        )
     elif args.max_per_level:
         seen_by_level: Counter[str] = Counter()
         balanced = []
@@ -190,8 +191,8 @@ def main() -> None:
     )
     lora = LoraConfig(
         task_type="CAUSAL_LM",
-        r=16,
-        lora_alpha=32,
+        r=args.lora_r,
+        lora_alpha=args.lora_r * 2,
         lora_dropout=0.05,
         target_modules=[
             "q_proj",
@@ -207,16 +208,22 @@ def main() -> None:
     model.print_trainable_parameters()
 
     ckpt_dir = args.output_dir / "checkpoints"
+    steps_per_epoch = max(1, len(train_ds) // max(1, args.batch_size * args.grad_accum))
+    warmup_steps = max(1, int(steps_per_epoch * args.max_epochs * 0.05))
     train_args = TrainingArguments(
         output_dir=str(ckpt_dir),
         num_train_epochs=args.max_epochs,
         per_device_train_batch_size=args.batch_size,
         per_device_eval_batch_size=args.batch_size,
-        gradient_accumulation_steps=2,
+        gradient_accumulation_steps=args.grad_accum,
         learning_rate=args.lr,
+        lr_scheduler_type="cosine",
+        warmup_steps=warmup_steps,
+        weight_decay=0.01,
         bf16=torch.cuda.is_available() and torch.cuda.is_bf16_supported(),
         eval_strategy="epoch",
         save_strategy="epoch",
+        save_total_limit=3,
         load_best_model_at_end=True,
         metric_for_best_model="eval_loss",
         greater_is_better=False,

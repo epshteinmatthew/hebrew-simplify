@@ -82,6 +82,20 @@ def test_a1_c1_profiles_and_model_meta_routing(
     assert profile_by_name("n1").name == "c1"
     assert profile_by_name("a1").max_words < profile_by_name("a2").max_words
     assert training_filter_profiles()["a2"].min_noun_retention == 0.0
+    assert training_filter_profiles()["a1"].check_offlist is True
+    assert training_filter_profiles()["a1"].allow_kept_source_lemmas is True
+
+    from hebsimp.news_pipeline import balance_multitask_rows
+
+    skewed = [{"task": "word", "level": "a2", "i": i} for i in range(10)] + [
+        {"task": "unpack", "level": "a1", "i": i} for i in range(2)
+    ]
+    bal = balance_multitask_rows(skewed, max_per_bucket=5, min_per_bucket=4)
+    from collections import Counter
+
+    counts = Counter((r["task"], r["level"]) for r in bal)
+    assert counts[("word", "a2")] == 5
+    assert counts[("unpack", "a1")] == 4
 
     # When model_meta.json lists A1-B2, LlamaCppGenerator uses those level tags;
     # otherwise it safely falls back to intermediate.

@@ -247,10 +247,22 @@ def training_filter_profiles() -> dict[str, ValidationProfile]:
     c1 = profile_by_name("c1")
     return {
         "a1": ValidationProfile(
-            **{**a1.__dict__, "max_words": 18, "check_offlist": False}
+            **{
+                **a1.__dict__,
+                "whitelist": b1.whitelist,
+                "max_words": 15,
+                "allow_kept_source_lemmas": True,
+                "check_offlist": True,
+            }
         ),
         "a2": ValidationProfile(
-            **{**a2.__dict__, "max_words": 22, "check_offlist": False}
+            **{
+                **a2.__dict__,
+                "whitelist": b1.whitelist,
+                "max_words": 19,
+                "allow_kept_source_lemmas": True,
+                "check_offlist": True,
+            }
         ),
         "b1": ValidationProfile(
             **{
@@ -395,6 +407,43 @@ def format_multitask_sft_messages(
         {"role": "user", "content": user},
         {"role": "assistant", "content": assistant},
     ]
+
+
+def balance_multitask_rows(
+    rows: list[dict],
+    *,
+    max_per_bucket: int | None = None,
+    min_per_bucket: int | None = None,
+    max_repeat: int = 3,
+    seed: int = RANDOM_SEED,
+) -> list[dict]:
+    """Balance (task, level) buckets via ceiling cap and bounded upsampling."""
+    by_bucket: dict[tuple[str, str], list[dict]] = {}
+    for row in rows:
+        key = (
+            str(row.get("task", "simplify")).lower(),
+            str(row.get("level", "intermediate")).lower(),
+        )
+        by_bucket.setdefault(key, []).append(row)
+
+    rng = random.Random(seed)
+    balanced: list[dict] = []
+    for key in sorted(by_bucket):
+        items = list(by_bucket[key])
+        rng.shuffle(items)
+        if max_per_bucket and len(items) > max_per_bucket:
+            items = items[:max_per_bucket]
+        elif min_per_bucket and 0 < len(items) < min_per_bucket:
+            cap = min(min_per_bucket, len(items) * max(1, max_repeat))
+            expanded = list(items)
+            idx = 0
+            while len(expanded) < cap:
+                expanded.append(items[idx % len(items)])
+                idx += 1
+            items = expanded
+        balanced.extend(items)
+    rng.shuffle(balanced)
+    return balanced
 
 
 def rehearsal_news_articles() -> list[NewsArticle]:
